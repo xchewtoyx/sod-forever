@@ -35,7 +35,7 @@ func TestTank(t *testing.T) {
 	}))
 }
 
-var P5TankTalents = "30532312-0230550100050140231"
+var P5TankTalents = "0053230000001-3230330010002321401"
 
 var ItemFilters = core.ItemFilter{
 	ArmorType: proto.ArmorType_ArmorTypeLeather,

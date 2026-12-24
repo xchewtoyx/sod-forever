@@ -155,10 +155,10 @@ func TestEnhancement(t *testing.T) {
 	}))
 }
 
-var Phase1Talents = "-5005202101"
-var Phase2Talents = "-5005202105023051"
-var Phase3Talents = "05003-5005132105023051"
-var Phase4Talents = "25003105003-5005032105023051"
+var Phase1Talents = "-0550000000102"
+var Phase2Talents = "-0550003000512"
+var Phase3Talents = "050003-0550033000511"
+var Phase4Talents = "2530031000001-055003300051"
 
 var PlayerOptionsSyncDelayOH = &proto.Player_EnhancementShaman{
 	EnhancementShaman: &proto.EnhancementShaman{

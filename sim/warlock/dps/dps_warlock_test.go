@@ -273,25 +273,25 @@ func TestDestruction(t *testing.T) {
 	}))
 }
 
-var Phase1DestructionTalents = "-03-0550201"
+var Phase1DestructionTalents = "-03-00503"
 
-var Phase2AfflictionTalents = "3500253012201105--1"
-var Phase2DemonologyTalents = "-2050033132501051"
-var Phase2DestructionTalents = "-01-055020512000415"
+var Phase2AfflictionTalents = "2352002010021135--01"
+var Phase2DemonologyTalents = "-005500303120100105"
+var Phase2DestructionTalents = "-01-005030112"
 
-var Phase3BackdraftTalents = "-032004-5050205102005151"
-var Phase3NFRuinTalents = "25002500102-03-50502051020001"
+var Phase3BackdraftTalents = "-0320003-25500011001"
+var Phase3NFRuinTalents = "225000001002003-03-25500011"
 
-var Phase4AffTalents = "4500253012201005--50502051020001"
-var Phase4DestroTalents = "05002-035004-5050205102005151"
+var Phase4AffTalents = "2452002010020135--25500011"
+var Phase4DestroTalents = "205-0350003-25500011001"
 
-var Phase5AffTalents = "4500253012201005--50502051020001"
-var Phase5DemoTalents = "-230205015250005-52500051020001"
-var Phase5DestroTalents = "05002-23-5550205122005151"
+var Phase5AffTalents = "2452002010020135--25500011"
+var Phase5DemoTalents = "-230500300020100005-25502011"
+var Phase5DestroTalents = "205-03-25503011201"
 
-var Phase6AffTalents = "3500243212201005-2302050152001"
-var Phase6DemoTalents = "-230205015250005-52500051020001"
-var Phase6DestroTalents = "05002-23-5550205122005151"
+var Phase6AffTalents = "2352002210020135-2300003001201"
+var Phase6DemoTalents = "-230500300020100005-25502011"
+var Phase6DestroTalents = "205-03-25503011201"
 
 var DefaultDestroWarlock = &proto.Player_Warlock{
 	Warlock: &proto.Warlock{

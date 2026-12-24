@@ -45,6 +45,7 @@ func simMain(cmd *cobra.Command, args []string) {
 		}
 	}
 
+	reportTalentOrder(cmd.ErrOrStderr(), input.Raid)
 	var output []byte
 	reporter := make(chan *proto.ProgressMetrics, 10)
 	core.RunRaidSimConcurrentAsync(input, reporter, "cmd-raid-sim")

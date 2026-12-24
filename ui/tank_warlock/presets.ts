@@ -152,33 +152,33 @@ export const DefaultAPLs: Record<number, Record<number, PresetUtils.PresetRotati
 //                                 Talent Presets
 ///////////////////////////////////////////////////////////////////////////
 
-export const TalentsAfflictionTankPhase1 = PresetUtils.makePresetTalents('25 Aff', SavedTalents.create({ talentsString: '050025001-003' }), {
+export const TalentsAfflictionTankPhase1 = PresetUtils.makePresetTalents('25 Aff', SavedTalents.create({ talentsString: '205000001000003-003' }), {
 	customCondition: (player: Player<any>) => player.getLevel() === 25,
 });
 
-export const TalentsDestructionTankPhase1 = PresetUtils.makePresetTalents('25 Destro', SavedTalents.create({ talentsString: '-03-0550201' }), {
+export const TalentsDestructionTankPhase1 = PresetUtils.makePresetTalents('25 Destro', SavedTalents.create({ talentsString: '-03-00503' }), {
 	customCondition: (player: Player<any>) => player.getLevel() === 25,
 });
 
-export const TalentsDemonologyTankPhase2 = PresetUtils.makePresetTalents('40 Demo', SavedTalents.create({ talentsString: '-2050033112501251' }), {
+export const TalentsDemonologyTankPhase2 = PresetUtils.makePresetTalents('40 Demo', SavedTalents.create({ talentsString: '-005500303120100105' }), {
 	customCondition: (player: Player<any>) => player.getLevel() === 40,
 });
 
-export const TalentsDestructionTankPhase2 = PresetUtils.makePresetTalents('40 Destro', SavedTalents.create({ talentsString: '-035-05500050025001' }), {
+export const TalentsDestructionTankPhase2 = PresetUtils.makePresetTalents('40 Destro', SavedTalents.create({ talentsString: '-035-2050301003' }), {
 	customCondition: (player: Player<any>) => player.getLevel() === 40,
 });
 
-export const TalentsTankPhase3 = PresetUtils.makePresetTalents('50 Destro', SavedTalents.create({ talentsString: '05-03-505020500050515' }), {
+export const TalentsTankPhase3 = PresetUtils.makePresetTalents('50 Destro', SavedTalents.create({ talentsString: '005-03-0550001003' }), {
 	customCondition: (player: Player<any>) => player.getLevel() === 50,
 });
 
-export const TalentsAffTankPhase4 = PresetUtils.makePresetTalents('60 Aff', SavedTalents.create({ talentsString: '5500253011201002-03-50502051002001' }), {
+export const TalentsAffTankPhase4 = PresetUtils.makePresetTalents('60 Aff', SavedTalents.create({ talentsString: '2551002010020132-03-0550001102' }), {
 	customCondition: (player: Player<any>) => player.getLevel() === 60,
 });
-export const TalentsDemoTankPhase4 = PresetUtils.makePresetTalents('60 Demo', SavedTalents.create({ talentsString: '-205004015250105-50500050005001' }), {
+export const TalentsDemoTankPhase4 = PresetUtils.makePresetTalents('60 Demo', SavedTalents.create({ talentsString: '-005500300120100005-0550001003' }), {
 	customCondition: (player: Player<any>) => player.getLevel() === 60,
 });
-export const TalentsDestroTankPhase4 = PresetUtils.makePresetTalents('60 Destro', SavedTalents.create({ talentsString: '45002400102-03-505020510050115' }), {
+export const TalentsDestroTankPhase4 = PresetUtils.makePresetTalents('60 Destro', SavedTalents.create({ talentsString: '245000001002003-03-0550001103' }), {
 	customCondition: (player: Player<any>) => player.getLevel() === 60,
 });
 

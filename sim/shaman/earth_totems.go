@@ -36,14 +36,13 @@ func (shaman *Shaman) newStrengthOfEarthTotemSpellConfig(rank int) core.SpellCon
 	level := StrengthOfEarthTotemLevel[rank]
 
 	duration := time.Second * 120
-	multiplier := []float64{1, 1.08, 1.15}[shaman.Talents.EnhancingTotems]
 
 	hasFeralSpirit := shaman.HasRune(proto.ShamanRune_RuneCloakFeralSpirit)
 
 	strengthOfEarthTotemAuras := make([]*core.Aura, core.TernaryInt32(hasFeralSpirit, 2, 1))
-	strengthOfEarthTotemAuras[0] = core.StrengthOfEarthTotemAura(&shaman.Unit, shaman.Level, multiplier, core.CharacterBuildPhaseNone)
+	strengthOfEarthTotemAuras[0] = core.StrengthOfEarthTotemAura(&shaman.Unit, shaman.Level, 1, core.CharacterBuildPhaseNone)
 	if hasFeralSpirit {
-		strengthOfEarthTotemAuras[1] = core.StrengthOfEarthTotemAura(&shaman.SpiritWolves.Unit, shaman.Level, multiplier, core.CharacterBuildPhaseNone)
+		strengthOfEarthTotemAuras[1] = core.StrengthOfEarthTotemAura(&shaman.SpiritWolves.Unit, shaman.Level, 1, core.CharacterBuildPhaseNone)
 	}
 
 	spell := shaman.newTotemSpellConfig(ClassSpellMask_ShamanStrengthOfEarthTotem, spellId, manaCost)

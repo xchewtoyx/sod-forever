@@ -48,7 +48,7 @@ func (warrior *Warrior) registerBattleShout() {
 	actionId := core.BattleShoutSpellId[rank]
 
 	warrior.BattleShout = warrior.newShoutSpellConfig(core.ActionID{SpellID: actionId}, rank, warrior.NewPartyAuraArray(func(unit *core.Unit) *core.Aura {
-		return core.BattleShoutAura(unit, warrior.Talents.ImprovedBattleShout, warrior.Talents.BoomingVoice)
+		return core.BattleShoutAura(unit, 0, warrior.Talents.BoomingVoice)
 	}))
 }
 

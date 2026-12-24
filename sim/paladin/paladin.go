@@ -9,8 +9,6 @@ import (
 	"github.com/wowsims/sod/sim/core/stats"
 )
 
-var TalentTreeSizes = [3]int{14, 15, 15}
-
 const (
 	SpellFlag_RV          = core.SpellFlagAgentReserved1
 	SpellFlag_Forbearance = core.SpellFlagAgentReserved2
@@ -71,9 +69,6 @@ type Paladin struct {
 	Options *proto.PaladinOptions
 
 	primarySeal             *core.Spell // the seal configured in options, available via "Cast Primary Seal"
-	primaryPaladinAura      proto.PaladinAura
-	currentPaladinAura      *core.Aura
-	sanctityAura            *core.Aura
 	blessingOfSanctuaryAura *core.Aura
 
 	currentSeal       *core.Aura
@@ -244,16 +239,11 @@ func (paladin *Paladin) Initialize() {
 	paladin.enableMultiJudge = false // Was previously true in Phase 4 but disabled in Phase 5
 	paladin.lingerDuration = time.Millisecond * 400
 	paladin.consumeSealsOnJudge = true
-	if (paladin.Options.Aura == proto.PaladinAura_SanctityAura || paladin.HasAura("Sanctity Aura")) && paladin.Talents.SanctityAura {
-		paladin.sanctityAura = core.SanctityAuraAura(paladin.GetCharacter())
-	}
 
-	paladin.ResetCurrentPaladinAura()
 	paladin.ResetPrimarySeal(paladin.Options.PrimarySeal)
 }
 
 func (paladin *Paladin) Reset(_ *core.Simulation) {
-	paladin.ResetCurrentPaladinAura()
 	paladin.ResetPrimarySeal(paladin.Options.PrimarySeal)
 }
 
@@ -264,11 +254,7 @@ func NewPaladin(character *core.Character, options *proto.Player, paladinOptions
 		Talents:   &proto.PaladinTalents{},
 		Options:   paladinOptions,
 	}
-	core.FillTalentsProto(paladin.Talents.ProtoReflect(), options.TalentsString, TalentTreeSizes)
-
-	if paladin.Options.Aura == proto.PaladinAura_SanctityAura {
-		paladin.primaryPaladinAura = paladin.Options.Aura
-	}
+	core.FillTalentsProto(paladin.Talents.ProtoReflect(), options.TalentsString)
 
 	paladin.PseudoStats.CanParry = true
 	paladin.EnableManaBar()
@@ -299,13 +285,6 @@ func (paladin *Paladin) has2hEquipped() bool {
 func (paladin *Paladin) ResetPrimarySeal(primarySeal proto.PaladinSeal) {
 	paladin.currentSeal = nil
 	paladin.primarySeal = paladin.getPrimarySealSpell(primarySeal)
-}
-
-func (paladin *Paladin) ResetCurrentPaladinAura() {
-	paladin.currentPaladinAura = nil
-	if paladin.primaryPaladinAura == proto.PaladinAura_SanctityAura && paladin.Talents.SanctityAura {
-		paladin.currentPaladinAura = paladin.sanctityAura
-	}
 }
 
 func (paladin *Paladin) getPrimarySealSpell(primarySeal proto.PaladinSeal) *core.Spell {

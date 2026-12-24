@@ -50,8 +50,6 @@ const (
 	ClassSpellMask_WarriorWhirlwindOH
 )
 
-var TalentTreeSizes = [3]int{18, 17, 17}
-
 type WarriorInputs struct {
 	QueueDelay     int32
 	StanceSnapshot bool
@@ -329,7 +327,7 @@ func NewWarrior(character *core.Character, talents string, inputs WarriorInputs)
 		Talents:       &proto.WarriorTalents{},
 		WarriorInputs: inputs,
 	}
-	core.FillTalentsProto(warrior.Talents.ProtoReflect(), talents, TalentTreeSizes)
+	core.FillTalentsProto(warrior.Talents.ProtoReflect(), talents)
 
 	warrior.PseudoStats.CanParry = true
 

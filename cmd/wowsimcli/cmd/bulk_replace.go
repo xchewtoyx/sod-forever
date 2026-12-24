@@ -49,10 +49,11 @@ func bulkSimMain(cmd *cobra.Command, args []string) {
 		log.Fatalf("failed to load input json file: %s", err)
 	}
 
+	reportTalentOrder(cmd.ErrOrStderr(), input.Raid)
 	output := BulkSim(input, replacefile, verbose)
 
 	if outfile == "" {
-		print(string(output))
+		fmt.Fprint(cmd.OutOrStdout(), output)
 	} else {
 		err = os.WriteFile(outfile, []byte(output), 0666)
 		if err != nil {
@@ -111,10 +112,12 @@ func BulkSim(input *proto.RaidSimRequest, replaceFile string, verbose bool) stri
 			}
 			if status.FinalBulkResult != nil {
 				if status.FinalBulkResult.Error != nil {
-					fmt.Printf("Failed: %s\n", status.FinalBulkResult.Error.Message)
-				} else {
-					return printCombos(status.FinalBulkResult)
+					log.Fatalf("bulk simulation failed: %s", status.FinalBulkResult.Error.Message)
 				}
+				if names := status.FinalBulkResult.UnmodelledTalents; len(names) > 0 {
+					log.Printf("unmodelledTalents: %q", names)
+				}
+				return printCombos(status.FinalBulkResult)
 			}
 
 			if verbose {

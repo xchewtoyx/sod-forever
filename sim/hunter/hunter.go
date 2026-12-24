@@ -10,8 +10,6 @@ import (
 	"github.com/wowsims/sod/sim/core/stats"
 )
 
-var TalentTreeSizes = [3]int{16, 14, 16}
-
 const (
 	SpellFlagStrike = core.SpellFlagAgentReserved1
 	SpellFlagSting  = core.SpellFlagAgentReserved2
@@ -252,7 +250,7 @@ func NewHunter(character *core.Character, options *proto.Player) *Hunter {
 		Talents:   &proto.HunterTalents{},
 		Options:   hunterOptions.Options,
 	}
-	core.FillTalentsProto(hunter.Talents.ProtoReflect(), options.TalentsString, TalentTreeSizes)
+	core.FillTalentsProto(hunter.Talents.ProtoReflect(), options.TalentsString)
 	hunter.EnableManaBar()
 
 	hunter.PseudoStats.CanParry = true

@@ -14,8 +14,6 @@ const (
 	SpellFlagBuilder = core.SpellFlagAgentReserved2
 )
 
-var TalentTreeSizes = [3]int{16, 16, 15}
-
 const (
 	ClassSpellMask_DruidNone uint64 = 0
 
@@ -181,9 +179,6 @@ func (druid *Druid) GetCharacter() *core.Character {
 }
 
 func (druid *Druid) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
-	if (raidBuffs.GiftOfTheWild == proto.TristateEffect_TristateEffectRegular) && (druid.Talents.ImprovedMarkOfTheWild > 0) {
-		druid.AddStats(core.BuffSpellByLevel[core.MarkOfTheWild][druid.Level].Multiply(0.07 * float64(druid.Talents.ImprovedMarkOfTheWild)))
-	}
 
 	// TODO: These should really be aura attached to the actual forms
 	if druid.InForm(Moonkin) {
@@ -297,7 +292,7 @@ func New(character *core.Character, form DruidForm, selfBuffs SelfBuffs, talents
 		StartingForm: form,
 		form:         form,
 	}
-	core.FillTalentsProto(druid.Talents.ProtoReflect(), talents, TalentTreeSizes)
+	core.FillTalentsProto(druid.Talents.ProtoReflect(), talents)
 	druid.EnableManaBar()
 
 	druid.AddStatDependency(stats.Strength, stats.AttackPower, core.APPerStrength[character.Class])

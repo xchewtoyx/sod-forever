@@ -128,10 +128,10 @@ func TestElemental(t *testing.T) {
 	}))
 }
 
-var Phase1Talents = "25003105"
-var Phase2Talents = "550031550000151"
-var Phase3Talents = "550031550000151-500203"
-var Phase4Talents = "550301550000151--50205300005"
+var Phase1Talents = "2500031000001"
+var Phase2Talents = "5505331000001011"
+var Phase3Talents = "5505331000001011-025003"
+var Phase4Talents = "5505301300001011--5000520005"
 
 var PlayerOptionsAdaptive = &proto.Player_ElementalShaman{
 	ElementalShaman: &proto.ElementalShaman{

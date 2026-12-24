@@ -192,17 +192,17 @@ func TestSV(t *testing.T) {
 	}))
 }
 
-var Phase1BMTalents = "53000200501"
-var Phase1MMTalents = "-050515"
-var Phase1SVTalents = "--33502001101"
+var Phase1BMTalents = "5300200501"
+var Phase1MMTalents = "-00505005"
+var Phase1SVTalents = "--350210011"
 
-var Phase2BMTalents = "5300021150501251"
-var Phase2MMTalents = "-05551001503051"
-var Phase2SVTalents = "--335020051030315"
+var Phase2BMTalents = "5300211505001251"
+var Phase2MMTalents = "-005050000150305"
+var Phase2SVTalents = "--35025003100100005"
 
-var Phase4WeaveTalents = "-055500005-3305202202303051"
-var Phase4RangedMMTalents = "-05451002503051-33400023023"
-var Phase4RangedSVTalents = "1-054510005-334000250230305"
+var Phase4WeaveTalents = "-00505000005-30522023020000005"
+var Phase4RangedMMTalents = "-005050000150305-3400302302"
+var Phase4RangedSVTalents = "1-00505000005-34005023020000005"
 
 var Phase1Consumes = core.ConsumesCombo{
 	Label: "P1-Consumes",

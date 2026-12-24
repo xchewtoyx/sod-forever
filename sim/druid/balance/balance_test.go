@@ -128,10 +128,10 @@ func TestBalance(t *testing.T) {
 	}))
 }
 
-var Phase1Talents = "50005003021"
-var Phase2Talents = "5000500302541051"
-var Phase3Talents = "5000550012551351--3"
-var Phase4Talents = "5000550012551251--5005031"
+var Phase1Talents = "5002020001"
+var Phase2Talents = "5002020005201001"
+var Phase3Talents = "5032020005201001"
+var Phase4Talents = "5022020015201001--5003"
 
 var Phase1Consumes = core.ConsumesCombo{
 	Label: "P1-Consumes",

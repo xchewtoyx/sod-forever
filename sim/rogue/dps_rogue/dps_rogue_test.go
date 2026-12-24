@@ -49,7 +49,7 @@ func TestCombat(t *testing.T) {
 		},
 		{
 			Class:      proto.Class_ClassRogue,
-			Phase:		5,
+			Phase:      5,
 			Level:      60,
 			Race:       proto.Race_RaceHuman,
 			OtherRaces: []proto.Race{proto.Race_RaceOrc},
@@ -106,7 +106,7 @@ func TestAssassination(t *testing.T) {
 		},
 		{
 			Class:      proto.Class_ClassRogue,
-			Phase:		5,
+			Phase:      5,
 			Level:      60,
 			Race:       proto.Race_RaceHuman,
 			OtherRaces: []proto.Race{proto.Race_RaceOrc},
@@ -125,12 +125,12 @@ func TestAssassination(t *testing.T) {
 	}))
 }
 
-var CombatDagger25Talents = "-025305000001"
-var CombatDagger40Talents = "-0053052020550100201"
-var Assassination25Talents = "0053021--05"
-var Assassination40Talents = "005303103551--05"
-var P4DaggersTalents = "005323105551051-023302-05"
-var P4DeadlyPoisonTalents = "00532310155104-02330520000501" 
+var CombatDagger25Talents = "-025003000000001"
+var CombatDagger40Talents = "-0050032200002021001"
+var Assassination25Talents = "0053020000001--005"
+var Assassination40Talents = "0053030025151--005"
+var P4DaggersTalents = "0053031025151003-023002-005"
+var P4DeadlyPoisonTalents = "0053030015151003-0230030200000021"
 
 var ItemFilters = core.ItemFilter{
 	ArmorType: proto.ArmorType_ArmorTypeLeather,

@@ -23,22 +23,18 @@ func (hunter *Hunter) ApplyTalents() {
 	hunter.applyLethalShots()
 	hunter.applyMortalShots()
 	hunter.applyImprovedArcaneShot()
-	hunter.applyImprovedSerpentSting()
 	hunter.applyBarrage()
 	hunter.applyRangedWeaponSpecialization()
 
 	// Survival Talents
 	hunter.applyMonsterSlaying()
-	hunter.applyHumanoidSlaying()
 	hunter.applySavageStrikes()
 	hunter.applyCleverTraps()
 	hunter.applySurvivalist()
 	hunter.applyTrapMastery()
 	hunter.applySurefooted()
-	hunter.applyKillerInstinct()
 	hunter.applyLightningReflexes()
 
-	// Draught was confirmed to Stack with Monster and Humanoid Slaying talents
 	if hunter.Consumes.MiscConsumes != nil && hunter.Consumes.MiscConsumes.DraughtOfTheSands {
 		hunter.Env.RegisterPostFinalizeEffect(func() {
 			multiplier := 1.03
@@ -206,18 +202,6 @@ func (hunter *Hunter) applyImprovedArcaneShot() {
 	})
 }
 
-func (hunter *Hunter) applyImprovedSerpentSting() {
-	if hunter.Talents.ImprovedSerpentSting == 0 {
-		return
-	}
-
-	hunter.AddStaticMod(core.SpellModConfig{
-		Kind:      core.SpellMod_DamageDone_Flat,
-		ClassMask: ClassSpellMask_HunterSerpentSting | ClassSpellMask_HunterSoFSerpentSting | ClassSpellMask_HunterChimeraSerpent,
-		IntValue:  int64(2 * hunter.Talents.ImprovedSerpentSting),
-	})
-}
-
 func (hunter *Hunter) applyMortalShots() {
 	if hunter.Talents.MortalShots == 0 {
 		return
@@ -273,33 +257,12 @@ func (hunter *Hunter) applyMonsterSlaying() {
 		return
 	}
 
-	monsterMultiplier := []float64{1, 1.01, 1.02, 1.03}[hunter.Talents.MonsterSlaying]
+	monsterMultiplier := []float64{1, 1.01, 1.02, 1.03}[min(3, hunter.Talents.MonsterSlaying)]
 	hunter.Env.RegisterPostFinalizeEffect(func() {
 		for _, t := range monsterSlayingTargets {
 			for _, at := range hunter.AttackTables[t.UnitIndex] {
 				at.DamageDealtMultiplier *= monsterMultiplier
 				at.CritMultiplier *= monsterMultiplier
-			}
-		}
-	})
-}
-
-func (hunter *Hunter) applyHumanoidSlaying() {
-	if hunter.Talents.HumanoidSlaying == 0 {
-		return
-	}
-
-	humanoidSlayingTargets := core.FilterSlice(hunter.Env.Encounter.Targets, func(t *core.Target) bool { return t.MobType == proto.MobType_MobTypeHumanoid })
-	if len(humanoidSlayingTargets) == 0 {
-		return
-	}
-
-	humanoidMultiplier := []float64{1, 1.01, 1.02, 1.03}[hunter.Talents.HumanoidSlaying]
-	hunter.Env.RegisterPostFinalizeEffect(func() {
-		for _, t := range humanoidSlayingTargets {
-			for _, at := range hunter.AttackTables[t.UnitIndex] {
-				at.DamageDealtMultiplier *= humanoidMultiplier
-				at.CritMultiplier *= humanoidMultiplier
 			}
 		}
 	})
@@ -357,14 +320,6 @@ func (hunter *Hunter) applySurefooted() {
 	}
 
 	hunter.AddStat(stats.MeleeHit, float64(hunter.Talents.Surefooted)*core.MeleeHitRatingPerHitChance)
-}
-
-func (hunter *Hunter) applyKillerInstinct() {
-	if hunter.Talents.KillerInstinct == 0 {
-		return
-	}
-
-	hunter.AddStat(stats.MeleeCrit, float64(hunter.Talents.KillerInstinct)*core.CritRatingPerCritChance)
 }
 
 func (hunter *Hunter) applyLightningReflexes() {

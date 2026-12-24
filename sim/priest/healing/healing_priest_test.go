@@ -72,8 +72,8 @@ func init() {
 // 	}))
 // }
 
-var DiscTalents = "0503203130300512301313231251-2351010303"
-var HolyTalents = "05032031103-234051032002152530004311051"
+var DiscTalents = "020000001213200001-2351010303"
+var HolyTalents = "0200000012112-2340510320000152"
 
 var FullConsumes = &proto.Consumes{
 	Flask: proto.Flask_FlaskUnknown,

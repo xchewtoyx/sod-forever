@@ -38,7 +38,7 @@ func (paladin *Paladin) registerLayOnHands() {
 			},
 			CD: core.Cooldown{
 				Timer:    paladin.NewTimer(),
-				Duration: time.Minute * time.Duration(60-10*paladin.Talents.ImprovedLayOnHands),
+				Duration: time.Hour,
 			},
 		},
 		ApplyEffects: func(sim *core.Simulation, target *core.Unit, spell *core.Spell) {
@@ -53,7 +53,7 @@ func (paladin *Paladin) registerLayOnHands() {
 			}
 		},
 	})
-	
+
 	if paladin.Spec == proto.Spec_SpecRetributionPaladin {
 		return
 	}

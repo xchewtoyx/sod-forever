@@ -11,10 +11,6 @@ import (
 )
 
 func (paladin *Paladin) registerConsecration() {
-	if !paladin.Talents.Consecration {
-		return
-	}
-
 	ranks := []struct {
 		level    int32
 		spellID  int32

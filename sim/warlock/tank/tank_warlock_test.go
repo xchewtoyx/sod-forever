@@ -166,17 +166,17 @@ func TestDestruction(t *testing.T) {
 	}))
 }
 
-var Phase1AfflictionTalents = "05002-005"
-var Phase1DestructionTalents = "-03-0550201"
+var Phase1AfflictionTalents = "205-005"
+var Phase1DestructionTalents = "-03-00503"
 
-var Phase2DemonologyTalents = "-2050033112501251"
-var Phase2DestructionTalents = "-035-05500050025001"
+var Phase2DemonologyTalents = "-005500303120100105"
+var Phase2DestructionTalents = "-035-2050301003"
 
-var Phase3DestructionTalents = "05-03-505020500050515"
+var Phase3DestructionTalents = "005-03-0550001003"
 
-var Phase4AffTalents = "5500253011201002-03-50502051002001"
-var Phase4DemoTalents = "-205004015250105-50500050005001"
-var Phase4DestroTalents = "45002400102-03-505020510050115"
+var Phase4AffTalents = "2551002010020132-03-0550001102"
+var Phase4DemoTalents = "-005500300120100005-0550001003"
+var Phase4DestroTalents = "245000001002003-03-0550001103"
 
 var DefaultDestroWarlock = &proto.Player_TankWarlock{
 	TankWarlock: &proto.TankWarlock{

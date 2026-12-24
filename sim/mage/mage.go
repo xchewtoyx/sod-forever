@@ -73,8 +73,6 @@ const (
 		ClassSpellMask_MageIceLance | ClassSpellMask_MageLivingFlame | ClassSpellMask_MageArcaneSurge | ClassSpellMask_MageFrozenOrb
 )
 
-var TalentTreeSizes = [3]int{16, 16, 17}
-
 type Mage struct {
 	core.Character
 
@@ -196,7 +194,7 @@ func NewMage(character *core.Character, options *proto.Player) *Mage {
 		Talents:   &proto.MageTalents{},
 		Options:   mageOptions.Options,
 	}
-	core.FillTalentsProto(mage.Talents.ProtoReflect(), options.TalentsString, TalentTreeSizes)
+	core.FillTalentsProto(mage.Talents.ProtoReflect(), options.TalentsString)
 
 	mage.EnableManaBar()
 

@@ -79,14 +79,13 @@ func (shaman *Shaman) newGraceOfAirTotemSpellConfig(rank int) core.SpellConfig {
 	level := GraceOfAirTotemLevel[rank]
 
 	duration := time.Second * 120
-	multiplier := []float64{1, 1.08, 1.15}[shaman.Talents.EnhancingTotems]
 
 	hasFeralSpirit := shaman.HasRune(proto.ShamanRune_RuneCloakFeralSpirit)
 
 	graceOfAirTotemAuras := make([]*core.Aura, core.TernaryInt32(hasFeralSpirit, 2, 1))
-	graceOfAirTotemAuras[0] = core.GraceOfAirTotemAura(&shaman.Unit, shaman.Level, multiplier, core.CharacterBuildPhaseNone)
+	graceOfAirTotemAuras[0] = core.GraceOfAirTotemAura(&shaman.Unit, shaman.Level, 1, core.CharacterBuildPhaseNone)
 	if hasFeralSpirit {
-		graceOfAirTotemAuras[1] = core.GraceOfAirTotemAura(&shaman.SpiritWolves.Unit, shaman.Level, multiplier, core.CharacterBuildPhaseNone)
+		graceOfAirTotemAuras[1] = core.GraceOfAirTotemAura(&shaman.SpiritWolves.Unit, shaman.Level, 1, core.CharacterBuildPhaseNone)
 	}
 
 	spell := shaman.newTotemSpellConfig(ClassSpellMask_ShamanGraceOfAirTotem, spellId, manaCost)

@@ -7,8 +7,6 @@ import (
 	"github.com/wowsims/sod/sim/core/stats"
 )
 
-var TalentTreeSizes = [3]int{15, 16, 16}
-
 const (
 	ClassSpellMask_PriestNone uint64 = 0
 
@@ -125,7 +123,7 @@ func (priest *Priest) AddRaidBuffs(raidBuffs *proto.RaidBuffs) {
 	raidBuffs.DivineSpirit = true
 	raidBuffs.PowerWordFortitude = max(
 		raidBuffs.PowerWordFortitude,
-		core.MakeTristateValue(true, priest.Talents.ImprovedPowerWordFortitude == 2),
+		proto.TristateEffect_TristateEffectRegular,
 	)
 }
 
@@ -169,7 +167,7 @@ func New(character *core.Character, talents string) *Priest {
 		Character: *character,
 		Talents:   &proto.PriestTalents{},
 	}
-	core.FillTalentsProto(priest.Talents.ProtoReflect(), talents, TalentTreeSizes)
+	core.FillTalentsProto(priest.Talents.ProtoReflect(), talents)
 
 	priest.EnableManaBar()
 

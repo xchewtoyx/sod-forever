@@ -204,72 +204,72 @@ export const DefaultAPLs: Record<number, Record<number, PresetUtils.PresetRotati
 
 export const DestroP1Talents = {
 	name: 'P1 Destruction',
-	data: SavedTalents.create({ talentsString: '-03-0550201' }),
+	data: SavedTalents.create({ talentsString: '-03-00503' }),
 	enableWhen: (player: Player<any>) => player.getLevel() === 25,
 };
 
 // P2
 export const DestroMgiTalentsPhase2 = {
 	name: 'P2 Destro Imp',
-	data: SavedTalents.create({ talentsString: '-01-055020512000415' }),
+	data: SavedTalents.create({ talentsString: '-01-005030112' }),
 	enableWhen: (player: Player<any>) => player.getLevel() === 40,
 };
 export const DestroConflagTalentsPhase2 = {
 	name: 'P2 Destro Conflag',
-	data: SavedTalents.create({ talentsString: '--0550205120005141' }),
+	data: SavedTalents.create({ talentsString: '--00503011201' }),
 	enableWhen: (player: Player<any>) => player.getLevel() === 40,
 };
 export const DemonologyTalentsPhase2 = {
 	name: 'P2 Demonology',
-	data: SavedTalents.create({ talentsString: '-2050033132501051' }),
+	data: SavedTalents.create({ talentsString: '-005500303120100105' }),
 	enableWhen: (player: Player<any>) => player.getLevel() === 40,
 };
 export const AfflictionTalentsPhase2 = {
 	name: 'P2 Affliction',
-	data: SavedTalents.create({ talentsString: '3500253012201105--1' }),
+	data: SavedTalents.create({ talentsString: '2352002010021135--01' }),
 	enableWhen: (player: Player<any>) => player.getLevel() === 40,
 };
 
 // P3
 export const BackdraftTalentsPhase3 = {
 	name: 'P3 Backdraft',
-	data: SavedTalents.create({ talentsString: '-032004-5050205102005151' }),
+	data: SavedTalents.create({ talentsString: '-0320003-25500011001' }),
 	enableWhen: (player: Player<any>) => player.getLevel() === 50,
 };
 export const NFRuinTalentsPhase3 = {
 	name: 'P3 NF/Ruin',
-	data: SavedTalents.create({ talentsString: '25002500102-03-50502051020001' }),
+	data: SavedTalents.create({ talentsString: '225000001002003-03-25500011' }),
 	enableWhen: (player: Player<any>) => player.getLevel() === 50,
 };
 
 // P4
 export const AffTalentsPhase4_5 = {
 	name: 'P4/5 Aff',
-	data: SavedTalents.create({ talentsString: '4500253012201005--50502051020001' }),
+	data: SavedTalents.create({ talentsString: '2452002010020135--25500011' }),
 	enableWhen: (player: Player<any>) => player.getLevel() === 60,
 };
 export const DestroTalentsPhase4 = {
 	name: 'P4 Destro',
-	data: SavedTalents.create({ talentsString: '05002-035-5250205122005151' }),
+	data: SavedTalents.create({ talentsString: '205-035-25502011201' }),
 	enableWhen: (player: Player<any>) => player.getLevel() === 60,
 };
 
 // P5
 export const DemoTalentsPhase5_6 = {
 	name: 'P5/6 Demo',
-	data: SavedTalents.create({ talentsString: '-230205015250005-52500051020001' }),
+	data: SavedTalents.create({ talentsString: '-230500300020100005-25502011' }),
 	enableWhen: (player: Player<any>) => player.getLevel() === 60,
 }
 export const DestroTalentsPhase5_6 = {
 	name: 'P5/6 Destro',
-	data: SavedTalents.create({ talentsString: '05002-23-5550205122005151' }),
+	data: SavedTalents.create({ talentsString: '205-03-25503011201' }),
 	enableWhen: (player: Player<any>) => player.getLevel() === 60,
 }
 
 // P6
 export const AffTalentsPhase6 = {
 	name: 'P6 Aff',
-	data: SavedTalents.create({ talentsString: '3500243212201005-2302050152001' }),
+	data: SavedTalents.create({ talentsString: '2352002210020135-2300003001201' }),
 	enableWhen: (player: Player<any>) => player.getLevel() === 60,
 }
 

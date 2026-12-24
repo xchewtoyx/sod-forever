@@ -184,10 +184,6 @@ func (hunter *Hunter) applyT1Ranged4PBonus() {
 
 // Your next Shot ability within 12 sec after Aimed Shot deals 20% more damage.
 func (hunter *Hunter) applyT1Ranged6PBonus() {
-	if !hunter.Talents.AimedShot {
-		return
-	}
-
 	label := "S03 - Item - T1 - Hunter - Ranged 6P Bonus"
 	if hunter.HasAura(label) {
 		return

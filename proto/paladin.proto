@@ -5,54 +5,63 @@ option go_package = "./proto";
 
 message PaladinTalents {
     // Holy
-    int32 divine_strength = 1;
-    int32 divine_intellect = 2;
     int32 spiritual_focus = 3;
-    int32 improved_seal_of_righteousness = 4;
+    int32 divine_strength = 1;
     int32 healing_light = 5;
-    bool consecration = 6;
-    int32 improved_lay_on_hands = 7;
-    int32 unyielding_faith = 8;
-    int32 illumination = 9;
-    int32 improved_blessing_of_wisdom = 10;
+    int32 reverence = 45;
+    int32 improved_seal_of_righteousness = 4;
+    int32 purifying_power = 46;
     bool divine_favor = 11;
-    int32 lasting_judgement = 12;
-    int32 holy_power = 13;
+    int32 illumination = 9;
+    int32 holy_conduit = 47;
+    int32 divine_precision = 48;
+    int32 infusion_of_light = 49;
+    bool oath_of_light = 50;
+    int32 consecrated_ground = 51;
     bool holy_shock = 14;
+    int32 boundless_light = 52;
+    int32 holy_power = 13;
+    bool lights_vigil = 53;
 
     // Protection
-    int32 improved_devotion_aura = 15;
+    int32 divine_intellect = 2;
     int32 redoubt = 16;
     int32 precision = 17;
     int32 guardians_favor = 18;
-    int32 toughness = 19;
-    bool blessing_of_kings = 20;
-    int32 improved_righteous_fury = 21;
-    int32 shield_specialization = 22;
-    int32 anticipation = 23;
+    int32 sacred_duty = 54;
+    bool templars_bulwark = 55;
     int32 improved_hammer_of_justice = 24;
-    int32 improved_concentration_aura = 25;
-    bool blessing_of_sanctuary = 26;
-    int32 reckoning = 27;
-    int32 one_handed_weapon_specialization = 28;
+    int32 shield_specialization = 22;
+    int32 toughness = 19;
+    bool swift_judgement = 56;
+    int32 improved_righteous_fury = 21;
+    int32 anticipation = 23;
+    int32 stoicism = 57;
     bool holy_shield = 29;
+    int32 reckoning = 27;
+    int32 iron_creed = 58;
+    bool shieldsworn = 59;
 
     // Retribution
-    int32 improved_blessing_of_might = 30;
+    int32 deflection = 34;
     int32 benediction = 31;
     int32 improved_judgement = 32;
-    int32 improved_seal_of_the_crusader = 33;
-    int32 deflection = 34;
-    int32 vindication = 35;
     int32 conviction = 36;
+    int32 sanctified_judgement = 60;
+    int32 vindication = 35;
+    int32 unyielding_faith = 8;
     bool seal_of_command = 37;
     int32 pursuit_of_justice = 38;
     int32 eye_for_an_eye = 39;
-    int32 improved_retribution_aura = 40;
+    bool sacred_arbiter = 61;
     int32 two_handed_weapon_specialization = 41;
-    bool sanctity_aura = 42;
-    int32 vengeance = 43;
+    int32 turn_evil = 62;
     bool repentance = 44;
+    int32 vengeance = 43;
+    int32 champion_of_the_light = 63;
+    bool unsealed_wrath = 64;
+
+    reserved 6, 7, 10, 12, 15, 20, 25, 26, 28, 30, 33, 40, 42;
 }
 
 enum PaladinRune {

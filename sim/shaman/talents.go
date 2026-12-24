@@ -25,8 +25,6 @@ func (shaman *Shaman) ApplyTalents() {
 		shaman.MultiplyStat(stats.Mana, 1.0+0.01*float64(shaman.Talents.AncestralKnowledge))
 	}
 
-	shaman.AddStat(stats.Block, 1*float64(shaman.Talents.ShieldSpecialization))
-
 	shaman.AddStat(stats.MeleeCrit, core.CritRatingPerCritChance*1*float64(shaman.Talents.ThunderingStrikes))
 
 	shaman.AddStat(stats.Dodge, 1*float64(shaman.Talents.Anticipation))
@@ -36,12 +34,6 @@ func (shaman *Shaman) ApplyTalents() {
 	if shaman.Talents.Parry {
 		shaman.PseudoStats.CanParry = true
 	}
-
-	// TODO: Check whether this does what it should.
-	// From all I've seen this appears to not actually be a school modifier at all, but instead simply applies
-	// to all attacks done with a weapon. The weaponmask seems to take precedence and the school mask is actually ignored.
-	// Will also be the case for similar talents like the one for retribution.
-	shaman.PseudoStats.SchoolDamageDealtMultiplier[stats.SchoolIndexPhysical] *= 1 + (.02 * float64(shaman.Talents.WeaponMastery))
 
 	// Restoration Talents
 	// TODO: Healing Way
@@ -57,9 +49,6 @@ func (shaman *Shaman) ApplyTalents() {
 			IntValue:  -int64(shaman.Talents.TidalFocus),
 		})
 	}
-
-	shaman.AddStat(stats.MeleeHit, float64(shaman.Talents.NaturesGuidance))
-	shaman.AddStat(stats.SpellHit, float64(shaman.Talents.NaturesGuidance))
 
 	if shaman.Talents.HealingGrace > 0 {
 		shaman.AddStaticMod(core.SpellModConfig{
@@ -204,7 +193,7 @@ func (shaman *Shaman) applyImprovedFireTotems() {
 }
 
 func (shaman *Shaman) applyElementalFury() {
-	if !shaman.Talents.ElementalFury {
+	if shaman.Talents.ElementalFury == 0 {
 		return
 	}
 

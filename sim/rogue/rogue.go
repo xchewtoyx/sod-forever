@@ -65,8 +65,6 @@ const (
 	ClassSpellMask_RoguePoisonDependent = ClassSpellMask_RogueInstantPoison | ClassSpellMask_RogueDeadlyPoisonTick | ClassSpellMask_RogueOccultPoisonTick | ClassSpellMask_RogueEnvenom
 )
 
-var TalentTreeSizes = [3]int{15, 19, 17}
-
 const RogueBleedTag = "RogueBleed"
 
 type Rogue struct {
@@ -238,14 +236,14 @@ func NewRogue(character *core.Character, options *proto.Player, rogueOptions *pr
 		Talents:   &proto.RogueTalents{},
 		Options:   rogueOptions,
 	}
-	core.FillTalentsProto(rogue.Talents.ProtoReflect(), options.TalentsString, TalentTreeSizes)
+	core.FillTalentsProto(rogue.Talents.ProtoReflect(), options.TalentsString)
 
 	// Passive rogue threat reduction: https://wotlk.wowhead.com/spell=21184/rogue-passive-dnd
 	rogue.PseudoStats.ThreatMultiplier *= 0.71
 	// TODO: Be able to Parry based on results
 	rogue.PseudoStats.CanParry = true
 	maxEnergy := 100.0
-	if rogue.Talents.Vigor {
+	if rogue.Talents.Vigor > 0 {
 		maxEnergy += 10
 	}
 	rogue.EnableEnergyBar(maxEnergy)

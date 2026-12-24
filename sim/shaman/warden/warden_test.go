@@ -41,7 +41,7 @@ var PlayerOptionsBasic = &proto.Player_WardenShaman{
 	},
 }
 
-var Phase4Talents = "05033150003-0505032015003151"
+var Phase4Talents = "05350313-05000330105101"
 
 var Phase4Consumes = core.ConsumesCombo{
 	Label: "P4-Consumes",

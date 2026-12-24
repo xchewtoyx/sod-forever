@@ -1,7 +1,6 @@
 package rogue
 
 import (
-	"slices"
 	"time"
 
 	"github.com/wowsims/sod/sim/core"
@@ -11,10 +10,9 @@ import (
 
 func (rogue *Rogue) ApplyTalents() {
 	rogue.applyImprovedSinisterStrike()
-	rogue.applyImprovedBackstab()
 	rogue.applyImprovedEviscerate()
 	rogue.applyRuthlessness()
-	rogue.applyMurder()
+	rogue.applyDraughtOfTheSands()
 	rogue.applyVilePoisons()
 	rogue.applyRelentlessStrikes()
 	rogue.applySealFate()
@@ -30,10 +28,6 @@ func (rogue *Rogue) ApplyTalents() {
 	rogue.AddStat(stats.MeleeCrit, 1*float64(rogue.Talents.Malice))
 	rogue.AddStat(stats.MeleeHit, 1*float64(rogue.Talents.Precision))
 	rogue.AutoAttacks.OHConfig().DamageMultiplier *= rogue.dwsMultiplier()
-
-	if rogue.Talents.Deadliness > 0 {
-		rogue.MultiplyStat(stats.AttackPower, 1.0+0.02*float64(rogue.Talents.Deadliness))
-	}
 
 	rogue.registerColdBloodCD()
 	rogue.registerBladeFlurryCD()
@@ -65,18 +59,6 @@ func (rogue *Rogue) applyImprovedSinisterStrike() {
 		ClassMask: ClassSpellMask_RogueSinisterStrikeDependent,
 		Kind:      core.SpellMod_PowerCost_Flat,
 		IntValue:  -[]int64{0, 3, 5}[rogue.Talents.ImprovedSinisterStrike],
-	})
-}
-
-func (rogue *Rogue) applyImprovedBackstab() {
-	if rogue.Talents.ImprovedBackstab == 0 {
-		return
-	}
-
-	rogue.AddStaticMod(core.SpellModConfig{
-		ClassMask:  ClassSpellMask_RogueBackstabDependent,
-		Kind:       core.SpellMod_BonusCrit_Flat,
-		FloatValue: 10 * float64(rogue.Talents.ImprovedBackstab),
 	})
 }
 
@@ -132,23 +114,7 @@ func (rogue *Rogue) applyRuthlessness() {
 	})
 }
 
-// Murder talent / Draught of the Sands (these can stack)
-func (rogue *Rogue) applyMurder() {
-	murderMobTypes := []proto.MobType{proto.MobType_MobTypeHumanoid, proto.MobType_MobTypeGiant, proto.MobType_MobTypeBeast, proto.MobType_MobTypeDragonkin}
-	murderTargets := core.FilterSlice(rogue.Env.Encounter.Targets, func(t *core.Target) bool { return slices.Contains(murderMobTypes, t.MobType) })
-
-	if rogue.Talents.Murder > 0 && len(murderTargets) > 0 {
-		rogue.Env.RegisterPostFinalizeEffect(func() {
-			multiplier := []float64{1, 1.01, 1.02}[rogue.Talents.Murder]
-
-			for _, t := range murderTargets {
-				for _, at := range rogue.AttackTables[t.UnitIndex] {
-					at.DamageDealtMultiplier *= multiplier
-					at.CritMultiplier *= multiplier
-				}
-			}
-		})
-	}
+func (rogue *Rogue) applyDraughtOfTheSands() {
 
 	if rogue.Consumes.MiscConsumes != nil && rogue.Consumes.MiscConsumes.DraughtOfTheSands {
 		rogue.Env.RegisterPostFinalizeEffect(func() {
@@ -188,7 +154,7 @@ func (rogue *Rogue) applyAggression() {
 }
 
 func (rogue *Rogue) applyRelentlessStrikes() {
-	if !rogue.Talents.RelentlessStrikes {
+	if rogue.Talents.RelentlessStrikes == 0 {
 		return
 	}
 
@@ -328,56 +294,6 @@ func (rogue *Rogue) applyWeaponSpecializations() {
 		}
 	}
 
-	// Dagger Specialization
-	if daggerSpec := rogue.Talents.DaggerSpecialization; daggerSpec > 0 {
-		switch rogue.GetProcMaskForTypes(proto.WeaponType_WeaponTypeDagger) {
-		case core.ProcMaskMelee:
-			rogue.AddStat(stats.MeleeCrit, core.CritRatingPerCritChance*float64(daggerSpec))
-		case core.ProcMaskMeleeMH:
-			// the default character pane displays critical strike chance for main hand only
-			rogue.AddStat(stats.MeleeCrit, core.CritRatingPerCritChance*float64(daggerSpec))
-			rogue.OnSpellRegistered(func(spell *core.Spell) {
-				if spell.ProcMask.Matches(core.ProcMaskMeleeOH) {
-					spell.BonusCritRating -= core.CritRatingPerCritChance * float64(daggerSpec)
-				}
-			})
-		case core.ProcMaskMeleeOH:
-			rogue.OnSpellRegistered(func(spell *core.Spell) {
-				if spell.ProcMask.Matches(core.ProcMaskMeleeOH) {
-					spell.BonusCritRating += core.CritRatingPerCritChance * float64(daggerSpec)
-				}
-			})
-		}
-	}
-
-	// Fist Weapon Specialization. Same as above but for fists
-	if fistSpec := rogue.Talents.FistWeaponSpecialization; fistSpec > 0 {
-		switch rogue.GetProcMaskForTypes(proto.WeaponType_WeaponTypeFist) {
-		case core.ProcMaskMelee:
-			rogue.AddStat(stats.MeleeCrit, core.CritRatingPerCritChance*float64(fistSpec))
-		case core.ProcMaskMeleeMH:
-			// the default character pane displays critical strike chance for main hand only
-			rogue.AddStat(stats.MeleeCrit, core.CritRatingPerCritChance*float64(fistSpec))
-			rogue.OnSpellRegistered(func(spell *core.Spell) {
-				if spell.ProcMask.Matches(core.ProcMaskMeleeOH) {
-					spell.BonusCritRating -= core.CritRatingPerCritChance * float64(fistSpec)
-				}
-			})
-		case core.ProcMaskMeleeOH:
-			rogue.OnSpellRegistered(func(spell *core.Spell) {
-				if spell.ProcMask.Matches(core.ProcMaskMeleeOH) {
-					spell.BonusCritRating += core.CritRatingPerCritChance * float64(fistSpec)
-				}
-			})
-		}
-	}
-
-	// Mace Specialization. Offers weapon skill for Maces and RNG stun (not implemented for being useless on boss)
-	if maceSpec := rogue.Talents.MaceSpecialization; maceSpec > 0 {
-		if mask := rogue.GetProcMaskForTypes(proto.WeaponType_WeaponTypeMace); mask != core.ProcMaskUnknown {
-			rogue.PseudoStats.MacesSkill += float64(maceSpec)
-		}
-	}
 }
 
 func (rogue *Rogue) applyWeaponExpertise() {

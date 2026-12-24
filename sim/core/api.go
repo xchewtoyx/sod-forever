@@ -10,6 +10,11 @@ import (
  * Returns character stats taking into account gear / buffs / consumes / etc
  */
 func ComputeStats(csr *proto.ComputeStatsRequest) *proto.ComputeStatsResult {
+	// The editor needs stats while builds are incomplete. Validate the layout
+	// before constructing agents, leaving support checks to simulation requests.
+	if _, err := validateTalents(&proto.RaidSimRequest{Raid: csr.Raid, AllowUnmodelled: true}); err != nil {
+		return &proto.ComputeStatsResult{ErrorResult: err.Error()}
+	}
 	encounter := csr.Encounter
 	if encounter == nil {
 		encounter = &proto.Encounter{}

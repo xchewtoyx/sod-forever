@@ -98,13 +98,13 @@ export const DefaultAPLs: Record<number, PresetUtils.PresetRotation> = {
 export const TalentsPhase1 = PresetUtils.makePresetTalents('Level 25', SavedTalents.create({ talentsString: '-20535000001' }), {
 	customCondition: player => player.getLevel() === 25,
 });
-export const TalentsPhase2 = PresetUtils.makePresetTalents('Level 40', SavedTalents.create({ talentsString: '--5022204002501251' }), {
+export const TalentsPhase2 = PresetUtils.makePresetTalents('Level 40', SavedTalents.create({ talentsString: '--20542200001300051' }), {
 	customCondition: player => player.getLevel() === 40,
 });
-export const TalentsPhase3 = PresetUtils.makePresetTalents('Level 50', SavedTalents.create({ talentsString: '-0055-5022204002501251' }), {
+export const TalentsPhase3 = PresetUtils.makePresetTalents('Level 50', SavedTalents.create({ talentsString: '-0055-20542200001300051' }), {
 	customCondition: player => player.getLevel() === 50,
 });
-export const TalentsPhase4 = PresetUtils.makePresetTalents('Level 60', SavedTalents.create({ talentsString: '0512301302--5002504103501251' }), {
+export const TalentsPhase4 = PresetUtils.makePresetTalents('Level 60', SavedTalents.create({ talentsString: '02010002133--50542201001300051' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 

@@ -356,14 +356,14 @@ func TestWrathLike(t *testing.T) {
 }
 
 /*
-var Phase1RetTalents = "--05230051"
-var Phase2RetTalents = "--532300512003151"
-var Phase2ShockadinTalents = "55050100521151--"
-var Phase3RetTalents = "500501--53230051200315"
-var Phase456RetTalents = "500501-503-52230351200315"
-var Phase45ShockadinTalents = "55053100501051--052303511"
+var Phase1RetTalents = "--05230001"
+var Phase2RetTalents = "--032300012003013"
+var Phase2ShockadinTalents = "0500501500000105-5"
+var Phase3RetTalents = "05005--032300012003003"
+var Phase456RetTalents = "05005-003-022303012003003"
+var Phase45ShockadinTalents = "0530501500000105-5-052303011"
 */
-var Phase7ShockadinTalents = "55053100501051--052303502"
+var Phase7ShockadinTalents = "0530501500000105-5-052303002"
 
 /*var Phase1Consumes = core.ConsumesCombo{
 	Label: "P1-Consumes",

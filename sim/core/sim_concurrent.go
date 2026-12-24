@@ -301,6 +301,7 @@ func (rsrc *raidSimResultCombiner) AddResult(result *proto.RaidSimResult, isLast
 
 func (rsrc *raidSimResultCombiner) SetBaseResult(baseRsr *proto.RaidSimResult) {
 	newRsr := &proto.RaidSimResult{
+		UnmodelledTalents: baseRsr.UnmodelledTalents,
 		RaidMetrics: &proto.RaidMetrics{
 			Dps:     rsrc.newDistMetrics(),
 			Hps:     rsrc.newDistMetrics(),

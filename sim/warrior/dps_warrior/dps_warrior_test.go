@@ -152,12 +152,12 @@ func TestTwoHandedWarrior(t *testing.T) {
 	}))
 }
 
-var P2ArmsTalents = "303050213525100001"
-var P2FuryTalents = "-05050005405010051"
-var P3ArmsTalents = "303050213520105001-0505"
-var P4FuryTalents = "20305020302-05050005525010051"
-var P6Fury2HTalents = "20305020332-05052005005012051"
-var P6FuryDWTalents = "30315020302-55000005505010051"
+var P2ArmsTalents = "30303213032010001"
+var P2FuryTalents = "-050500054000100031"
+var P3ArmsTalents = "30303213032010001-0505"
+var P4FuryTalents = "20303203002-050500055020100031"
+var P6Fury2HTalents = "20303203032-050500050000102031"
+var P6FuryDWTalents = "30313203002-550000055000100031"
 
 var Phase1Consumes = core.ConsumesCombo{
 	Label: "P1-Consumes",

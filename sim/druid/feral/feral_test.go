@@ -124,10 +124,10 @@ func TestFeral(t *testing.T) {
 	}))
 }
 
-var Phase1Talents = "500005001--05"
-var Phase2Talents = "-550002032320211-05"
-var Phase3Talents = "500005301-5500020323002-05"
-var Phase4Talents = "500005301-5500020323202151-15"
+var Phase1Talents = "5-05"
+var Phase2Talents = "-55200022023-01"
+var Phase3Talents = "5-55200022023-00003"
+var Phase4Talents = "5-552000220230001-05003"
 
 var PlayerOptionsMonoCat = &proto.Player_FeralDruid{
 	FeralDruid: &proto.FeralDruid{

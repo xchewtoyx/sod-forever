@@ -37,11 +37,6 @@ func (paladin *Paladin) registerAuraMastery() {
 				})
 			}
 		},
-		OnGain: func(aura *core.Aura, sim *core.Simulation) {
-			if paladin.sanctityAura != nil && paladin.sanctityAura.IsActive() && !paladin.auraMasterySancActive {
-				paladin.activateSancAuraMastery(sim, paladin.sanctityAura)
-			}
-		},
 		OnExpire: func(aura *core.Aura, sim *core.Simulation) {
 			if paladin.auraMasterySancActive {
 				paladin.deactivateSancAuraMastery(sim)

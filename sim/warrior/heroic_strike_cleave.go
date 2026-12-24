@@ -75,8 +75,6 @@ func (warrior *Warrior) registerCleaveSpell(realismICD *core.Cooldown) {
 		60: 100,
 	}[warrior.Level]
 
-	flatDamageBonus *= []float64{1, 1.4, 1.8, 2.2}[warrior.Talents.ImprovedCleave]
-
 	warrior.CleaveTargetCount += 2
 	targetCount := warrior.Env.GetNumTargets()
 

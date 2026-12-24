@@ -20,7 +20,6 @@ func (warlock *Warlock) ApplyTalents() {
 	warlock.applyDemonicEmbrace()
 	warlock.applyFelIntellect()
 	warlock.registerFelDominationCD()
-	warlock.applyFelStamina()
 	warlock.applyMasterSummoner()
 	warlock.applyMasterDemonologist()
 	warlock.applyDemonicSacrifice()
@@ -30,10 +29,7 @@ func (warlock *Warlock) ApplyTalents() {
 	warlock.applyImprovedShadowBolt()
 	warlock.applyCataclysm()
 	warlock.applyBane()
-	warlock.applyDevastation()
-	warlock.applyImprovedImmolate()
 	warlock.applyRuin()
-	warlock.applyEmberstorm()
 }
 
 func (warlock *Warlock) applyWeaponImbue() {
@@ -65,25 +61,23 @@ func (warlock *Warlock) applyFirestone() {
 	// TODO: Test PPM
 	ppm := warlock.AutoAttacks.NewPPMManager(8, core.ProcMaskMelee)
 
-	firestoneMulti := 1.0 + float64(warlock.Talents.ImprovedFirestone)*0.15
-
 	if level >= 56 {
-		warlock.AddStat(stats.FirePower, 21*firestoneMulti)
+		warlock.AddStat(stats.FirePower, 21)
 		damageMin = 80.0
 		damageMax = 120.0
 		spellId = 17949
 	} else if level >= 46 {
-		warlock.AddStat(stats.FirePower, 17*firestoneMulti)
+		warlock.AddStat(stats.FirePower, 17)
 		damageMin = 60.0
 		damageMax = 90.0
 		spellId = 17947
 	} else if level >= 36 {
-		warlock.AddStat(stats.FirePower, 14*firestoneMulti)
+		warlock.AddStat(stats.FirePower, 14)
 		damageMin = 40.0
 		damageMax = 60.0
 		spellId = 17945
 	} else if level >= 28 {
-		warlock.AddStat(stats.FirePower, 10*firestoneMulti)
+		warlock.AddStat(stats.FirePower, 10)
 		damageMin = 25.0
 		damageMax = 35.0
 		spellId = 758
@@ -96,7 +90,7 @@ func (warlock *Warlock) applyFirestone() {
 			DefenseType: core.DefenseTypeMagic,
 			ProcMask:    core.ProcMaskEmpty,
 
-			DamageMultiplier: firestoneMulti,
+			DamageMultiplier: 1,
 			ThreatMultiplier: 1,
 			BonusCoefficient: spellCoeff,
 
@@ -248,17 +242,6 @@ func (warlock *Warlock) applyFelIntellect() {
 	multiplier := 1 + 0.03*float64(warlock.Talents.FelIntellect)
 	for _, pet := range warlock.BasePets {
 		pet.MultiplyStat(stats.Mana, multiplier)
-	}
-}
-
-func (warlock *Warlock) applyFelStamina() {
-	if warlock.Talents.FelStamina == 0 {
-		return
-	}
-
-	multiplier := 1 + 0.03*float64(warlock.Talents.FelStamina)
-	for _, pet := range warlock.BasePets {
-		pet.MultiplyStat(stats.Health, multiplier)
 	}
 }
 
@@ -688,54 +671,13 @@ func (warlock *Warlock) applyBane() {
 	})
 }
 
-func (warlock *Warlock) applyDevastation() {
-	if warlock.Talents.Devastation == 0 {
-		return
-	}
-
-	points := float64(warlock.Talents.Devastation)
-	warlock.OnSpellRegistered(func(spell *core.Spell) {
-		if spell.Flags.Matches(WarlockFlagDestruction) {
-			spell.BonusCritRating += points * core.CritRatingPerCritChance
-		}
-	})
-}
-
-func (warlock *Warlock) applyImprovedImmolate() {
-	if warlock.Talents.ImprovedImmolate == 0 {
-		return
-	}
-
-	warlock.AddStaticMod(core.SpellModConfig{
-		ClassMask: ClassSpellMask_WarlockImmolate | ClassSpellMask_WarlockShadowflame,
-		Kind:      core.SpellMod_ImpactDamageDone_Flat,
-		// @Lucenia: Exclude the periodic hits from Invocation and 4pT3 with the "Treat as Periodic" flag.
-		// This bug was present in both the sim and in-game but was confirmed to be unintended and fixed in Phase 7
-		SpellFlagsExclude: core.SpellFlagTreatAsPeriodic,
-		IntValue:          int64(5 * warlock.Talents.ImprovedImmolate),
-	})
-}
-
 func (warlock *Warlock) applyRuin() {
-	if !warlock.Talents.Ruin {
+	if warlock.Talents.Ruin == 0 {
 		return
 	}
 	warlock.OnSpellRegistered(func(spell *core.Spell) {
 		if spell.Flags.Matches(WarlockFlagDestruction) {
 			spell.CritDamageBonus += 1
 		}
-	})
-}
-
-func (warlock *Warlock) applyEmberstorm() {
-	if warlock.Talents.Emberstorm == 0 {
-		return
-	}
-
-	warlock.AddStaticMod(core.SpellModConfig{
-		Kind:      core.SpellMod_DamageDone_Flat,
-		School:    core.SpellSchoolFire,
-		ClassMask: ClassSpellMask_WarlockAll,
-		IntValue:  int64(2 * warlock.Talents.Emberstorm),
 	})
 }

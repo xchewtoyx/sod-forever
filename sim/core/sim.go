@@ -139,6 +139,15 @@ func runSim(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, ski
 		}()
 	}
 
+	unmodelled, err := validateTalents(rsr)
+	if err != nil {
+		result = &proto.RaidSimResult{Error: &proto.ErrorOutcome{Message: err.Error()}}
+		if progress != nil {
+			progress <- &proto.ProgressMetrics{FinalRaidResult: result}
+		}
+		return result
+	}
+
 	sim := NewSim(rsr, signals)
 
 	if !skipPresim {
@@ -178,7 +187,7 @@ func runSim(rsr *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, ski
 	}
 
 	// using a variable here allows us to mutate it in the deferred recover, sending out error info
-	result = sim.run()
+	result = sim.run(unmodelled)
 
 	return result
 }
@@ -281,7 +290,7 @@ func (sim *Simulation) Reseed(seed int64) {
 
 // Run runs the simulation for the configured number of iterations, and
 // collects all the metrics together.
-func (sim *Simulation) run() *proto.RaidSimResult {
+func (sim *Simulation) run(unmodelled []string) *proto.RaidSimResult {
 	t0 := time.Now()
 
 	logsBuffer := &strings.Builder{}
@@ -341,8 +350,9 @@ func (sim *Simulation) run() *proto.RaidSimResult {
 		totalDuration += iterDuration
 	}
 	result := &proto.RaidSimResult{
-		RaidMetrics:      sim.Raid.GetMetrics(),
-		EncounterMetrics: sim.Encounter.GetMetricsProto(),
+		UnmodelledTalents: unmodelled,
+		RaidMetrics:       sim.Raid.GetMetrics(),
+		EncounterMetrics:  sim.Encounter.GetMetricsProto(),
 
 		Logs:                   logsBuffer.String(),
 		FirstIterationDuration: firstIterationDuration.Seconds(),

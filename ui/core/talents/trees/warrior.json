@@ -5,99 +5,105 @@
     "talents": [
       {
         "fieldName": "improvedHeroicStrike",
+        "id": 105958,
+        "name": "Improved Heroic Strike",
+        "status": "modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 0
         },
         "spellIds": [
           12282,
-          12663,
-          12664
+          12282,
+          12282
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "deflection",
+        "id": 105957,
+        "name": "Deflection",
+        "status": "modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
           16462,
-          16463,
-          16464,
-          16465,
-          16466
+          16462,
+          16462,
+          16462,
+          16462
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "improvedRend",
+        "id": 105956,
+        "name": "Improved Rend",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
           12286,
-          12658,
-          12659
+          12286,
+          12286
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "improvedCharge",
+        "id": 105955,
+        "name": "Improved Charge",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 0
         },
         "spellIds": [
           12285,
-          12697
+          12285
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "tacticalMastery",
+        "id": 105954,
+        "name": "Improved Tactical Mastery",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
           12295,
-          12676,
-          12677,
-          12678,
-          12679
-        ],
-        "maxPoints": 5
-      },
-      {
-        "fieldName": "improvedThunderClap",
-        "location": {
-          "rowIdx": 1,
-          "colIdx": 3
-        },
-        "spellIds": [
-          12287,
-          12665,
-          12666
+          12295,
+          12295
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "improvedOverpower",
+        "id": 105952,
+        "name": "Improved Overpower",
+        "status": "modelled",
         "location": {
-          "rowIdx": 2,
-          "colIdx": 0
+          "rowIdx": 1,
+          "colIdx": 3
         },
         "spellIds": [
           12290,
-          12963
+          12290
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "angerManagement",
+        "id": 105951,
+        "name": "Anger Management",
+        "status": "modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 1
@@ -109,73 +115,115 @@
         "prereqLocation": {
           "rowIdx": 1,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            105954,
+            3
+          ]
+        ]
       },
       {
         "fieldName": "deepWounds",
+        "id": 105950,
+        "name": "Deep Wounds",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 2
         },
         "spellIds": [
           12834,
-          12849,
-          12867
+          12834,
+          12834
         ],
         "maxPoints": 3,
         "prereqLocation": {
           "rowIdx": 0,
           "colIdx": 2
-        }
+        },
+        "prerequisites": [
+          [
+            105956,
+            3
+          ]
+        ]
+      },
+      {
+        "fieldName": "spearingStrike",
+        "id": 105949,
+        "name": "Spearing Strike",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 3,
+          "colIdx": 0
+        },
+        "spellIds": [
+          1310222
+        ],
+        "maxPoints": 1
       },
       {
         "fieldName": "twoHandedWeaponSpecialization",
+        "id": 105948,
+        "name": "Two-Handed Weapon Specialization",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
           12163,
-          12711,
-          12712,
-          12713,
-          12714
+          12163,
+          12163
         ],
-        "maxPoints": 5
+        "maxPoints": 3
       },
       {
         "fieldName": "impale",
+        "id": 105947,
+        "name": "Impale",
+        "status": "modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 2
         },
         "spellIds": [
           16493,
-          16494
+          16493
         ],
         "maxPoints": 2,
         "prereqLocation": {
           "rowIdx": 2,
           "colIdx": 2
-        }
+        },
+        "prerequisites": [
+          [
+            105950,
+            3
+          ]
+        ]
       },
       {
-        "fieldName": "axeSpecialization",
+        "fieldName": "bloodthrill",
+        "id": 110524,
+        "name": "Bloodthrill",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 0
         },
         "spellIds": [
-          12700,
-          12781,
-          12783,
-          12784,
-          12785
+          1289682,
+          1289682
         ],
-        "maxPoints": 5
+        "maxPoints": 2
       },
       {
         "fieldName": "sweepingStrikes",
+        "id": 105945,
+        "name": "Sweeping Strikes",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 1
@@ -186,65 +234,59 @@
         "maxPoints": 1
       },
       {
-        "fieldName": "maceSpecialization",
+        "fieldName": "weaponmaster",
+        "id": 105944,
+        "name": "Weaponmaster",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 2
         },
         "spellIds": [
-          12284,
-          12701,
-          12702,
-          12703,
-          12704
+          1290261,
+          1290261,
+          1290261,
+          1290261,
+          1290261
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "swordSpecialization",
-        "location": {
-          "rowIdx": 4,
-          "colIdx": 3
-        },
-        "spellIds": [
-          12281,
-          12812,
-          12813,
-          12814,
-          12815
-        ],
-        "maxPoints": 5
-      },
-      {
-        "fieldName": "polearmSpecialization",
+        "fieldName": "improvedSlam",
+        "id": 110858,
+        "name": "Improved Slam",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 0
         },
         "spellIds": [
-          12165,
-          12830,
-          12831,
-          12832,
-          12833
+          12862,
+          12862
         ],
-        "maxPoints": 5
+        "maxPoints": 2
       },
       {
         "fieldName": "improvedHamstring",
+        "id": 105942,
+        "name": "Improved Hamstring",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 5,
           "colIdx": 2
         },
         "spellIds": [
           12289,
-          12668,
-          23695
+          12289,
+          12289
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "mortalStrike",
+        "id": 105941,
+        "name": "Mortal Strike",
+        "status": "not modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
@@ -256,7 +298,13 @@
         "prereqLocation": {
           "rowIdx": 4,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            105945,
+            1
+          ]
+        ]
       }
     ]
   },
@@ -266,79 +314,97 @@
     "talents": [
       {
         "fieldName": "boomingVoice",
+        "id": 105938,
+        "name": "Booming Voice",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
           12321,
-          12835,
-          12836,
-          12837,
-          12838
+          12321,
+          12321,
+          12321,
+          12321
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "cruelty",
+        "id": 105939,
+        "name": "Cruelty",
+        "status": "modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
           12320,
-          12852,
-          12853,
-          12855,
-          12856
+          12320,
+          12320,
+          12320,
+          12320
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "improvedDemoralizingShout",
+        "fieldName": "lingeringRage",
+        "id": 110857,
+        "name": "Lingering Rage",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
-          12324,
-          12876,
-          12877,
-          12878,
-          12879
+          1323964,
+          1323964,
+          1323964,
+          1323964,
+          1323964
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "unbridledWrath",
+        "id": 105937,
+        "name": "Unbridled Wrath",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 2
         },
         "spellIds": [
           12322,
-          12999,
-          13000,
-          13001,
-          13002
+          12322,
+          12322,
+          12322,
+          12322
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "improvedCleave",
+        "fieldName": "furiousPrecision",
+        "id": 105953,
+        "name": "Furious Precision",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 0
         },
         "spellIds": [
-          12329,
-          12950,
-          20496
+          1323963,
+          1323963,
+          1323963
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "piercingHowl",
+        "id": 105935,
+        "name": "Piercing Howl",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 2,
           "colIdx": 1
@@ -350,91 +416,105 @@
       },
       {
         "fieldName": "bloodCraze",
+        "id": 105934,
+        "name": "Blood Craze",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 2
         },
         "spellIds": [
           16487,
-          16489,
-          16492
+          16487,
+          16487
         ],
         "maxPoints": 3
       },
       {
-        "fieldName": "improvedBattleShout",
+        "fieldName": "enrage",
+        "id": 105931,
+        "name": "Enrage",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 3
         },
         "spellIds": [
-          12318,
-          12857,
-          12858,
-          12860,
-          12861
+          12317,
+          12317,
+          12317,
+          12317,
+          12317
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "dualWieldSpecialization",
+        "id": 105933,
+        "name": "Dual Wield Specialization",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 0
         },
         "spellIds": [
           23584,
-          23585,
-          23586,
-          23587,
-          23588
+          23584,
+          23584,
+          23584,
+          23584
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "improvedExecute",
+        "fieldName": "recklessSwings",
+        "id": 113636,
+        "name": "Reckless Swings",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
+          1329555
+        ],
+        "maxPoints": 1
+      },
+      {
+        "fieldName": "improvedExecute",
+        "id": 105932,
+        "name": "Improved Execute",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 3,
+          "colIdx": 3
+        },
+        "spellIds": [
           20502,
-          20503
+          20502
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "enrage",
-        "location": {
-          "rowIdx": 3,
-          "colIdx": 2
-        },
-        "spellIds": [
-          12317,
-          13045,
-          13046,
-          13047,
-          13048
-        ],
-        "maxPoints": 5
-      },
-      {
-        "fieldName": "improvedSlam",
+        "fieldName": "improvedBerserkerRage",
+        "id": 105978,
+        "name": "Improved Berserker Rage",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 0
         },
         "spellIds": [
-          12862,
-          12330,
-          20497,
-          20498,
-          20499
+          20500,
+          20500
         ],
-        "maxPoints": 5
+        "maxPoints": 2
       },
       {
         "fieldName": "deathWish",
+        "id": 105927,
+        "name": "Death Wish",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 1
@@ -445,50 +525,81 @@
         "maxPoints": 1
       },
       {
+        "fieldName": "goreDrinker",
+        "id": 113569,
+        "name": "Gore Drinker",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 2
+        },
+        "spellIds": [
+          1323967,
+          1323967
+        ],
+        "maxPoints": 2,
+        "prereqLocation": {
+          "rowIdx": 2,
+          "colIdx": 2
+        },
+        "prerequisites": [
+          [
+            105934,
+            3
+          ]
+        ]
+      },
+      {
         "fieldName": "improvedIntercept",
+        "id": 105926,
+        "name": "Improved Intercept",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 3
         },
         "spellIds": [
           20504,
-          20505
+          20504
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "improvedBerserkerRage",
+        "fieldName": "improvedWhirlwind",
+        "id": 105977,
+        "name": "Improved Whirlwind",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 0
         },
         "spellIds": [
-          20500,
-          20501
+          1310315,
+          1310315
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "flurry",
+        "id": 105928,
+        "name": "Flurry",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 2
         },
         "spellIds": [
           12319,
-          12971,
-          12972,
-          12973,
-          12974
+          12319,
+          12319
         ],
-        "maxPoints": 5,
-        "prereqLocation": {
-          "rowIdx": 3,
-          "colIdx": 2
-        }
+        "maxPoints": 3
       },
       {
         "fieldName": "bloodthirst",
+        "id": 105930,
+        "name": "Bloodthirst",
+        "status": "not modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
@@ -500,7 +611,13 @@
         "prereqLocation": {
           "rowIdx": 4,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            105927,
+            1
+          ]
+        ]
       }
     ]
   },
@@ -509,79 +626,109 @@
     "backgroundUrl": "https://wow.zamimg.com/images/wow/talents/backgrounds/classic/163.jpg",
     "talents": [
       {
+        "fieldName": "improvedBloodrage",
+        "id": 105974,
+        "name": "Improved Bloodrage",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 0,
+          "colIdx": 0
+        },
+        "spellIds": [
+          12301,
+          12301
+        ],
+        "maxPoints": 2
+      },
+      {
         "fieldName": "shieldSpecialization",
+        "id": 105976,
+        "name": "Shield Specialization",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
           12298,
-          12724,
-          12725,
-          12726,
-          12727
-        ],
-        "maxPoints": 5
-      },
-      {
-        "fieldName": "anticipation",
-        "location": {
-          "rowIdx": 0,
-          "colIdx": 2
-        },
-        "spellIds": [
-          12297,
-          12750,
-          12751,
-          12752,
-          12753
-        ],
-        "maxPoints": 5
-      },
-      {
-        "fieldName": "improvedBloodrage",
-        "location": {
-          "rowIdx": 1,
-          "colIdx": 0
-        },
-        "spellIds": [
-          12301,
-          12818
-        ],
-        "maxPoints": 2
-      },
-      {
-        "fieldName": "toughness",
-        "location": {
-          "rowIdx": 1,
-          "colIdx": 2
-        },
-        "spellIds": [
-          12299,
-          12761,
-          12762,
-          12763,
-          12764
+          12298,
+          12298,
+          12298,
+          12298
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "ironWill",
+        "id": 113570,
+        "name": "Iron Will",
+        "status": "no sim effect",
+        "location": {
+          "rowIdx": 0,
+          "colIdx": 2
+        },
+        "spellIds": [
+          12962,
+          12962,
+          12962
+        ],
+        "maxPoints": 3
+      },
+      {
+        "fieldName": "anticipation",
+        "id": 105975,
+        "name": "Anticipation",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 1,
+          "colIdx": 0
+        },
+        "spellIds": [
+          12297,
+          12297,
+          12297,
+          12297,
+          12297
+        ],
+        "maxPoints": 5
+      },
+      {
+        "fieldName": "improvedRevenge",
+        "id": 105969,
+        "name": "Improved Revenge",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 1,
+          "colIdx": 2
+        },
+        "spellIds": [
+          12797,
+          12797,
+          12797
+        ],
+        "maxPoints": 3
+      },
+      {
+        "fieldName": "improvedThunderClap",
+        "id": 105972,
+        "name": "Improved Thunder Clap",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 3
         },
         "spellIds": [
-          12300,
-          12959,
-          12960,
-          12961,
-          12962
+          12287,
+          12287,
+          12287
         ],
-        "maxPoints": 5
+        "maxPoints": 3
       },
       {
         "fieldName": "lastStand",
+        "id": 105970,
+        "name": "Last Stand",
+        "status": "modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 0
@@ -589,109 +736,130 @@
         "spellIds": [
           12975
         ],
-        "maxPoints": 1,
-        "prereqLocation": {
-          "rowIdx": 1,
-          "colIdx": 0
-        }
+        "maxPoints": 1
       },
       {
-        "fieldName": "improvedShieldBlock",
+        "fieldName": "masterOfDefense",
+        "id": 105971,
+        "name": "Master of Defense",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 1
         },
         "spellIds": [
-          12945,
-          12307,
-          12944
+          1310316,
+          1310316
         ],
-        "maxPoints": 3,
+        "maxPoints": 2,
         "prereqLocation": {
           "rowIdx": 0,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            105976,
+            5
+          ]
+        ]
       },
       {
-        "fieldName": "improvedRevenge",
+        "fieldName": "improvedDisarm",
+        "id": 105967,
+        "name": "Improved Disarm",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 2,
           "colIdx": 2
         },
         "spellIds": [
-          12797,
-          12799,
-          12800
+          12313,
+          12313,
+          12313
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "defiance",
+        "id": 110856,
+        "name": "Defiance",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 3
         },
         "spellIds": [
-          12303,
-          12788,
-          12789,
-          12791,
+          12792,
+          12792,
           12792
         ],
-        "maxPoints": 5
+        "maxPoints": 3
       },
       {
         "fieldName": "improvedSunderArmor",
+        "id": 105968,
+        "name": "Improved Sunder Armor",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 0
         },
         "spellIds": [
           12308,
-          12810,
-          12811
+          12308,
+          12308
         ],
         "maxPoints": 3
       },
       {
-        "fieldName": "improvedDisarm",
+        "fieldName": "vanguard",
+        "id": 105966,
+        "name": "Vanguard",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
-          12313,
-          12804,
-          12807
+          1310317
         ],
-        "maxPoints": 3
+        "maxPoints": 1
       },
       {
-        "fieldName": "improvedTaunt",
+        "fieldName": "improvedShieldBash",
+        "id": 105963,
+        "name": "Improved Shield Bash",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 3,
           "colIdx": 2
         },
         "spellIds": [
-          12302,
-          12765
+          12311,
+          12311
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "improvedShieldWall",
+        "id": 105964,
+        "name": "Improved Shield Wall",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 0
         },
         "spellIds": [
           12312,
-          12803
+          12312
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "concussionBlow",
+        "id": 105965,
+        "name": "Concussion Blow",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 4,
           "colIdx": 1
@@ -702,34 +870,44 @@
         "maxPoints": 1
       },
       {
-        "fieldName": "improvedShieldBash",
+        "fieldName": "focusedRage",
+        "id": 105961,
+        "name": "Focused Rage",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 2
         },
         "spellIds": [
-          12311,
-          12958
+          29787,
+          29787,
+          29787
         ],
-        "maxPoints": 2
+        "maxPoints": 3
       },
       {
         "fieldName": "oneHandedWeaponSpecialization",
+        "id": 105962,
+        "name": "Bastion",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 2
         },
         "spellIds": [
           16538,
-          16539,
-          16540,
-          16541,
-          16542
+          16538,
+          16538,
+          16538,
+          16538
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "shieldSlam",
+        "id": 105959,
+        "name": "Shield Slam",
+        "status": "not modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
@@ -741,7 +919,13 @@
         "prereqLocation": {
           "rowIdx": 4,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            105965,
+            1
+          ]
+        ]
       }
     ]
   }

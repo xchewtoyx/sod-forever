@@ -4,197 +4,302 @@
     "backgroundUrl": "https://wow.zamimg.com/images/wow/talents/backgrounds/classic/382.jpg",
     "talents": [
       {
-        "fieldName": "divineStrength",
+        "fieldName": "spiritualFocus",
+        "id": 105335,
+        "name": "Spiritual Focus",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
-          20262,
-          20263,
-          20264,
-          20265,
-          20266
+          20205,
+          20205,
+          20205,
+          20205,
+          20205
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "divineIntellect",
+        "fieldName": "divineStrength",
+        "id": 113630,
+        "name": "Divine Strength",
+        "status": "modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
-          20257,
-          20258,
-          20259,
-          20260,
-          20261
+          20262,
+          20262,
+          20262,
+          20262,
+          20262
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "spiritualFocus",
+        "fieldName": "healingLight",
+        "id": 105333,
+        "name": "Healing Light",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 1,
+          "colIdx": 0
+        },
+        "spellIds": [
+          20237,
+          20237,
+          20237
+        ],
+        "maxPoints": 3
+      },
+      {
+        "fieldName": "reverence",
+        "id": 110871,
+        "name": "Reverence",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
-          20205,
-          20206,
-          20207,
-          20208,
-          20209
+          1310899,
+          1310899
         ],
-        "maxPoints": 5
+        "maxPoints": 2
       },
       {
         "fieldName": "improvedSealOfRighteousness",
+        "id": 105334,
+        "name": "Improved Seals",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 2
         },
         "spellIds": [
           20224,
-          20225,
-          20330,
-          20331,
-          20332
+          20224,
+          20224,
+          20224,
+          20224
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "healingLight",
+        "fieldName": "purifyingPower",
+        "id": 105327,
+        "name": "Purifying Power",
+        "status": "not modelled",
         "location": {
-          "rowIdx": 2,
-          "colIdx": 0
-        },
-        "spellIds": [
-          20237,
-          20238,
-          20239
-        ],
-        "maxPoints": 3
-      },
-      {
-        "fieldName": "consecration",
-        "location": {
-          "rowIdx": 2,
-          "colIdx": 1
-        },
-        "spellIds": [
-          26573
-        ],
-        "maxPoints": 1
-      },
-      {
-        "fieldName": "improvedLayOnHands",
-        "location": {
-          "rowIdx": 2,
-          "colIdx": 2
-        },
-        "spellIds": [
-          20234,
-          20235
-        ],
-        "maxPoints": 2
-      },
-      {
-        "fieldName": "unyieldingFaith",
-        "location": {
-          "rowIdx": 2,
+          "rowIdx": 1,
           "colIdx": 3
         },
         "spellIds": [
-          9453,
-          25836
-        ],
-        "maxPoints": 2
-      },
-      {
-        "fieldName": "illumination",
-        "location": {
-          "rowIdx": 3,
-          "colIdx": 1
-        },
-        "spellIds": [
-          20210,
-          20212,
-          20213,
-          20214,
-          20215
-        ],
-        "maxPoints": 5
-      },
-      {
-        "fieldName": "improvedBlessingOfWisdom",
-        "location": {
-          "rowIdx": 3,
-          "colIdx": 2
-        },
-        "spellIds": [
-          20244,
-          20245
+          429144,
+          429144
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "divineFavor",
+        "id": 105325,
+        "name": "Divine Favor",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 2,
+          "colIdx": 0
+        },
+        "spellIds": [
+          20216
+        ],
+        "maxPoints": 1
+      },
+      {
+        "fieldName": "illumination",
+        "id": 105329,
+        "name": "Illumination",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 2,
+          "colIdx": 1
+        },
+        "spellIds": [
+          20210,
+          20210,
+          20210,
+          20210,
+          20210
+        ],
+        "maxPoints": 5,
+        "prereqLocation": {
+          "rowIdx": 1,
+          "colIdx": 1
+        },
+        "prerequisites": [
+          [
+            110871,
+            2
+          ]
+        ]
+      },
+      {
+        "fieldName": "holyConduit",
+        "id": 105704,
+        "name": "Holy Conduit",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 2,
+          "colIdx": 2
+        },
+        "spellIds": [
+          1237268,
+          1237268
+        ],
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "divinePrecision",
+        "id": 105324,
+        "name": "Divine Precision",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 3,
+          "colIdx": 0
+        },
+        "spellIds": [
+          1310904,
+          1310904
+        ],
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "infusionOfLight",
+        "id": 110873,
+        "name": "Infusion of Light",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 3,
+          "colIdx": 1
+        },
+        "spellIds": [
+          426065,
+          426065
+        ],
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "oathOfLight",
+        "id": 105330,
+        "name": "Oath of Light",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 3,
+          "colIdx": 2
+        },
+        "spellIds": [
+          1328548
+        ],
+        "maxPoints": 1
+      },
+      {
+        "fieldName": "consecratedGround",
+        "id": 110872,
+        "name": "Consecrated Ground",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 0
+        },
+        "spellIds": [
+          1310905,
+          1310905
+        ],
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "holyShock",
+        "id": 105323,
+        "name": "Holy Shock",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 1
         },
         "spellIds": [
-          20216
+          1311606
         ],
-        "maxPoints": 1,
-        "prereqLocation": {
-          "rowIdx": 3,
-          "colIdx": 1
-        }
+        "maxPoints": 1
       },
       {
-        "fieldName": "lastingJudgement",
+        "fieldName": "boundlessLight",
+        "id": 113631,
+        "name": "Boundless Light",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 2
         },
         "spellIds": [
-          20359,
-          20360,
-          20361
+          1328550,
+          1328550
         ],
-        "maxPoints": 3
+        "maxPoints": 2,
+        "prereqLocation": {
+          "rowIdx": 4,
+          "colIdx": 1
+        },
+        "prerequisites": [
+          [
+            105323,
+            1,
+            1
+          ]
+        ]
       },
       {
         "fieldName": "holyPower",
+        "id": 105321,
+        "name": "Holy Power",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 2
         },
         "spellIds": [
           5923,
-          5924,
-          5925,
-          5926,
-          25829
+          5923,
+          5923,
+          5923,
+          5923
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "holyShock",
+        "fieldName": "lightsVigil",
+        "id": 105320,
+        "name": "Light's Vigil",
+        "status": "not modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
         },
         "spellIds": [
-          20473
+          1310911
         ],
         "maxPoints": 1,
         "prereqLocation": {
           "rowIdx": 4,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            105323,
+            1
+          ]
+        ]
       }
     ]
   },
@@ -203,212 +308,304 @@
     "backgroundUrl": "https://wow.zamimg.com/images/wow/talents/backgrounds/classic/383.jpg",
     "talents": [
       {
-        "fieldName": "improvedDevotionAura",
+        "fieldName": "divineIntellect",
+        "id": 105332,
+        "name": "Divine Intellect",
+        "status": "modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
-          20138,
-          20139,
-          20140,
-          20141,
-          20142
+          20257,
+          20257,
+          20257,
+          20257,
+          20257
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "redoubt",
+        "id": 105626,
+        "name": "Redoubt",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
           20127,
-          20130,
-          20135,
-          20136,
-          20137
+          20127,
+          20127,
+          20127,
+          20127
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "precision",
+        "id": 105638,
+        "name": "Precision",
+        "status": "modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 0
         },
         "spellIds": [
           20189,
-          20192,
-          20193
+          20189,
+          20189
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "guardiansFavor",
+        "id": 105637,
+        "name": "Guardian's Favor",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
           20174,
-          20175
+          20174
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "toughness",
+        "fieldName": "sacredDuty",
+        "id": 105632,
+        "name": "Sacred Duty",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 3
         },
         "spellIds": [
-          20143,
-          20144,
-          20145,
-          20146,
-          20147
+          1224697,
+          1224697
         ],
-        "maxPoints": 5
+        "maxPoints": 2
       },
       {
-        "fieldName": "blessingOfKings",
+        "fieldName": "templarsBulwark",
+        "id": 105625,
+        "name": "Templar's Bulwark",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 0
         },
         "spellIds": [
-          20217
+          1311015
         ],
         "maxPoints": 1
       },
       {
-        "fieldName": "improvedRighteousFury",
+        "fieldName": "improvedHammerOfJustice",
+        "id": 105633,
+        "name": "Improved Hammer of Justice",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 2,
           "colIdx": 1
         },
         "spellIds": [
-          20468,
-          20469,
-          20470
+          20487,
+          20487,
+          20487
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "shieldSpecialization",
+        "id": 110874,
+        "name": "Shield Specialization",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 2
         },
         "spellIds": [
-          20148,
-          20149,
+          20150,
           20150
         ],
-        "maxPoints": 3,
+        "maxPoints": 2,
         "prereqLocation": {
           "rowIdx": 0,
           "colIdx": 2
-        }
+        },
+        "prerequisites": [
+          [
+            105626,
+            5
+          ]
+        ]
       },
       {
-        "fieldName": "anticipation",
+        "fieldName": "toughness",
+        "id": 105630,
+        "name": "Toughness",
+        "status": "modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 3
         },
         "spellIds": [
-          20096,
-          20097,
-          20098,
-          20099,
-          20100
+          20143,
+          20143,
+          20143,
+          20143,
+          20143
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "improvedHammerOfJustice",
+        "fieldName": "swiftJudgement",
+        "id": 110878,
+        "name": "Swift Judgement",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 3,
+          "colIdx": 0
+        },
+        "spellIds": [
+          1310994
+        ],
+        "maxPoints": 1,
+        "prereqLocation": {
+          "rowIdx": 2,
+          "colIdx": 0
+        },
+        "prerequisites": [
+          [
+            105625,
+            1
+          ]
+        ]
+      },
+      {
+        "fieldName": "improvedRighteousFury",
+        "id": 105634,
+        "name": "Improved Righteous Fury",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
-          20487,
-          20488,
-          20489
+          20468,
+          20468,
+          20468
         ],
         "maxPoints": 3
       },
       {
-        "fieldName": "improvedConcentrationAura",
+        "fieldName": "anticipation",
+        "id": 105636,
+        "name": "Anticipation",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 2
         },
         "spellIds": [
-          20254,
-          20255,
-          20256
+          20096,
+          20096,
+          20096,
+          20096,
+          20096
         ],
-        "maxPoints": 3
+        "maxPoints": 5
       },
       {
-        "fieldName": "blessingOfSanctuary",
+        "fieldName": "stoicism",
+        "id": 105639,
+        "name": "Stoicism",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 0
+        },
+        "spellIds": [
+          1328546,
+          1328546
+        ],
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "holyShield",
+        "id": 105628,
+        "name": "Holy Shield",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 1
         },
         "spellIds": [
-          20911
+          20925
         ],
         "maxPoints": 1
       },
       {
         "fieldName": "reckoning",
+        "id": 105627,
+        "name": "Reckoning",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 2
         },
         "spellIds": [
           20177,
-          20179,
-          20180,
-          20181,
-          20182
+          20177,
+          20177,
+          20177,
+          20177
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "oneHandedWeaponSpecialization",
+        "fieldName": "ironCreed",
+        "id": 110879,
+        "name": "Iron Creed",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 2
         },
         "spellIds": [
-          20196,
-          20197,
-          20198,
-          20199,
-          20200
+          1311034,
+          1311034,
+          1311034
         ],
-        "maxPoints": 5
+        "maxPoints": 3
       },
       {
-        "fieldName": "holyShield",
+        "fieldName": "shieldsworn",
+        "id": 110875,
+        "name": "Shieldsworn",
+        "status": "not modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
         },
         "spellIds": [
-          20925
+          1328544
         ],
         "maxPoints": 1,
         "prereqLocation": {
           "rowIdx": 4,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            105628,
+            1
+          ]
+        ]
       }
     ]
   },
@@ -417,105 +614,124 @@
     "backgroundUrl": "https://wow.zamimg.com/images/wow/talents/backgrounds/classic/381.jpg",
     "talents": [
       {
-        "fieldName": "improvedBlessingOfMight",
+        "fieldName": "deflection",
+        "id": 105707,
+        "name": "Deflection",
+        "status": "modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
-          20042,
-          20045,
-          20046,
-          20047,
-          20048
+          20060,
+          20060,
+          20060,
+          20060,
+          20060
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "benediction",
+        "id": 105706,
+        "name": "Benediction",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
           20101,
-          20102,
-          20103,
-          20104,
-          20105
+          20101,
+          20101,
+          20101,
+          20101
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "improvedJudgement",
+        "id": 105705,
+        "name": "Improved Judgement",
+        "status": "modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 0
         },
         "spellIds": [
           25956,
-          25957
+          25956
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "improvedSealOfTheCrusader",
+        "fieldName": "conviction",
+        "id": 105703,
+        "name": "Conviction",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
-          20335,
-          20336,
-          20337
+          20117,
+          20117,
+          20117
         ],
         "maxPoints": 3
       },
       {
-        "fieldName": "deflection",
+        "fieldName": "sanctifiedJudgement",
+        "id": 105701,
+        "name": "Sanctified Judgement",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 2
         },
         "spellIds": [
-          20060,
-          20061,
-          20062,
-          20063,
-          20064
+          1311074,
+          1311074,
+          1311074
         ],
-        "maxPoints": 5
+        "maxPoints": 3
       },
       {
         "fieldName": "vindication",
+        "id": 105702,
+        "name": "Vindication",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 0
         },
         "spellIds": [
           9452,
-          26016,
-          26021
+          9452,
+          9452
         ],
         "maxPoints": 3
       },
       {
-        "fieldName": "conviction",
+        "fieldName": "unyieldingFaith",
+        "id": 105331,
+        "name": "Unyielding Faith",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 2,
           "colIdx": 1
         },
         "spellIds": [
-          20117,
-          20118,
-          20119,
-          20120,
-          20121
+          9453,
+          9453
         ],
-        "maxPoints": 5
+        "maxPoints": 2
       },
       {
         "fieldName": "sealOfCommand",
+        "id": 105696,
+        "name": "Seal of Command",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 2
@@ -527,93 +743,160 @@
       },
       {
         "fieldName": "pursuitOfJustice",
+        "id": 105699,
+        "name": "Pursuit of Justice",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 2,
           "colIdx": 3
         },
         "spellIds": [
           26022,
-          26023
+          26022
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "eyeForAnEye",
+        "id": 105698,
+        "name": "Eye for an Eye",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 0
         },
         "spellIds": [
           9799,
-          25988
+          9799
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "improvedRetributionAura",
+        "fieldName": "sacredArbiter",
+        "id": 105700,
+        "name": "Sacred Arbiter",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
-          "colIdx": 2
+          "colIdx": 1
         },
         "spellIds": [
-          20091,
-          20092
+          1311087
         ],
-        "maxPoints": 2
+        "maxPoints": 1
       },
       {
         "fieldName": "twoHandedWeaponSpecialization",
+        "id": 105697,
+        "name": "Two-Handed Weapon Specialization",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 3,
+          "colIdx": 3
+        },
+        "spellIds": [
+          20111,
+          20111,
+          20111
+        ],
+        "maxPoints": 3
+      },
+      {
+        "fieldName": "turnEvil",
+        "id": 113629,
+        "name": "Turn Evil",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 0
         },
         "spellIds": [
-          20111,
-          20112,
-          20113
+          1328370,
+          1328370
         ],
-        "maxPoints": 3
-      },
-      {
-        "fieldName": "sanctityAura",
-        "location": {
-          "rowIdx": 4,
-          "colIdx": 2
-        },
-        "spellIds": [
-          20218
-        ],
-        "maxPoints": 1
-      },
-      {
-        "fieldName": "vengeance",
-        "location": {
-          "rowIdx": 5,
-          "colIdx": 1
-        },
-        "spellIds": [
-          20049,
-          20056,
-          20057,
-          20058,
-          20059
-        ],
-        "maxPoints": 5,
-        "prereqLocation": {
-          "rowIdx": 2,
-          "colIdx": 1
-        }
+        "maxPoints": 2
       },
       {
         "fieldName": "repentance",
+        "id": 105694,
+        "name": "Repentance",
+        "status": "no sim effect",
         "location": {
-          "rowIdx": 6,
+          "rowIdx": 4,
           "colIdx": 1
         },
         "spellIds": [
           20066
         ],
         "maxPoints": 1
+      },
+      {
+        "fieldName": "vengeance",
+        "id": 105693,
+        "name": "Vengeance",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 2
+        },
+        "spellIds": [
+          20049,
+          20049,
+          20049
+        ],
+        "maxPoints": 3,
+        "prereqLocation": {
+          "rowIdx": 2,
+          "colIdx": 2
+        },
+        "prerequisites": [
+          [
+            105696,
+            1
+          ]
+        ]
+      },
+      {
+        "fieldName": "championOfTheLight",
+        "id": 110882,
+        "name": "Champion of the Light",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 5,
+          "colIdx": 2
+        },
+        "spellIds": [
+          1311084,
+          1311084,
+          1311084,
+          1311084,
+          1311084
+        ],
+        "maxPoints": 5
+      },
+      {
+        "fieldName": "unsealedWrath",
+        "id": 105692,
+        "name": "Unsealed Wrath",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 6,
+          "colIdx": 1
+        },
+        "spellIds": [
+          1310735
+        ],
+        "maxPoints": 1,
+        "prereqLocation": {
+          "rowIdx": 4,
+          "colIdx": 1
+        },
+        "prerequisites": [
+          [
+            105694,
+            1
+          ]
+        ]
       }
     ]
   }

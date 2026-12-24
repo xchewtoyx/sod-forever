@@ -7,8 +7,6 @@ import (
 	"github.com/wowsims/sod/sim/core/stats"
 )
 
-var TalentTreeSizes = [3]int{17, 17, 16}
-
 const (
 	WarlockFlagAffliction  = core.SpellFlagAgentReserved1
 	WarlockFlagDemonology  = core.SpellFlagAgentReserved2
@@ -101,7 +99,6 @@ type Warlock struct {
 	ChaosBolt          *core.Spell
 	Conflagrate        []*core.Spell
 	Corruption         []*core.Spell
-	DarkPact           *core.Spell
 	DrainSoul          []*core.Spell
 	Haunt              *core.Spell
 	Immolate           []*core.Spell
@@ -193,7 +190,6 @@ func (warlock *Warlock) Initialize() {
 	warlock.registerDrainSoulSpell()
 	warlock.registerConflagrateSpell()
 	warlock.registerSiphonLifeSpell()
-	warlock.registerDarkPactSpell()
 	warlock.registerSearingPainSpell()
 	// warlock.registerInfernoSpell()
 	// warlock.registerBlackBook()
@@ -235,7 +231,7 @@ func NewWarlock(character *core.Character, options *proto.Player, warlockOptions
 		Talents:   &proto.WarlockTalents{},
 		Options:   warlockOptions,
 	}
-	core.FillTalentsProto(warlock.Talents.ProtoReflect(), options.TalentsString, TalentTreeSizes)
+	core.FillTalentsProto(warlock.Talents.ProtoReflect(), options.TalentsString)
 	warlock.EnableManaBar()
 
 	warlock.AddStatDependency(stats.Strength, stats.AttackPower, core.APPerStrength[character.Class])
