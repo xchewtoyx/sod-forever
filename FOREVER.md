@@ -474,7 +474,7 @@ The table includes every talent so that value changes are covered even when Fore
 | --- | --- | --- | --- | --- |
 | Affliction | Improved Life Tap | 105921 |  | not modelled |
 | Affliction | Suppression | 105925 |  | not modelled |
-| Affliction | Improved Corruption | 105924 |  | not modelled |
+| Affliction | Improved Corruption | 105924 |  | modelled |
 | Affliction | Grim Reach | 105923 |  | no sim effect |
 | Affliction | Soul Harvest | 105922 |  | not modelled |
 | Affliction | Improved Drains | 105920 |  | not modelled |
