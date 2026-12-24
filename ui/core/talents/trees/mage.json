@@ -4,164 +4,247 @@
     "backgroundUrl": "https://wow.zamimg.com/images/wow/talents/backgrounds/classic/81.jpg",
     "talents": [
       {
-        "fieldName": "arcaneSubtlety",
+        "fieldName": "wandSpecialization",
+        "id": 105815,
+        "name": "Wand Specialization",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 0
         },
         "spellIds": [
-          11210,
-          12592
+          6057,
+          6057
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "arcaneFocus",
+        "fieldName": "improvedArcaneMissiles",
+        "id": 105813,
+        "name": "Improved Channeling",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
-          11222,
-          12839,
-          12840,
-          12841,
-          12842
+          11237,
+          11237,
+          11237,
+          11237,
+          11237
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "improvedArcaneMissiles",
+        "fieldName": "arcaneResilience",
+        "id": 105802,
+        "name": "Arcane Resilience",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
-          11237,
-          12463,
-          12464,
-          16769,
-          16770
+          28574,
+          28574,
+          28574
         ],
-        "maxPoints": 5
+        "maxPoints": 3
       },
       {
-        "fieldName": "wandSpecialization",
+        "fieldName": "arcaneSubtlety",
+        "id": 105812,
+        "name": "Arcane Subtlety",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 0
         },
         "spellIds": [
-          6057,
-          6085
+          11210,
+          11210
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "magicAbsorption",
+        "id": 105811,
+        "name": "Magic Absorption",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
           29441,
-          29444,
-          29445,
-          29446,
-          29447
+          29441
         ],
-        "maxPoints": 5
+        "maxPoints": 2
       },
       {
         "fieldName": "arcaneConcentration",
+        "id": 105810,
+        "name": "Arcane Concentration",
+        "status": "modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 2
         },
         "spellIds": [
           11213,
-          12574,
-          12575,
-          12576,
-          12577
+          11213,
+          11213,
+          11213,
+          11213
         ],
         "maxPoints": 5
       },
       {
+        "fieldName": "missileBarrage",
+        "id": 105809,
+        "name": "Missile Barrage",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 1,
+          "colIdx": 3
+        },
+        "spellIds": [
+          400588,
+          400588
+        ],
+        "maxPoints": 2
+      },
+      {
         "fieldName": "magicAttunement",
+        "id": 105808,
+        "name": "Arcane Geometry",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 2,
           "colIdx": 0
         },
         "spellIds": [
           11247,
-          12606
+          11247
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "improvedArcaneExplosion",
+        "id": 105807,
+        "name": "Arcane Impact",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 1
         },
         "spellIds": [
           11242,
-          12467,
-          12469
+          11242,
+          11242
         ],
         "maxPoints": 3
       },
       {
-        "fieldName": "arcaneResilience",
+        "fieldName": "arcaneBlast",
+        "id": 105806,
+        "name": "Arcane Blast",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
-          "colIdx": 2
+          "colIdx": 3
         },
         "spellIds": [
-          28574
+          400574
         ],
         "maxPoints": 1
       },
       {
         "fieldName": "improvedManaShield",
+        "id": 105805,
+        "name": "Arcane Shielding",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 0
         },
         "spellIds": [
           11252,
-          12605
+          11252
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "improvedCounterspell",
+        "id": 105804,
+        "name": "Improved Counterspell",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
           11255,
-          12598
+          11255
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "arcaneMeditation",
+        "id": 105803,
+        "name": "Arcane Meditation",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 3,
+          "colIdx": 2
+        },
+        "spellIds": [
+          18462,
+          18462,
+          18462
+        ],
+        "maxPoints": 3,
+        "prereqLocation": {
+          "rowIdx": 1,
+          "colIdx": 2
+        },
+        "prerequisites": [
+          [
+            105810,
+            5
+          ]
+        ]
+      },
+      {
+        "fieldName": "arcaneWrath",
+        "id": 113627,
+        "name": "Arcane Wrath",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 3
         },
         "spellIds": [
-          18462,
-          18463,
-          18464
+          1326079
         ],
-        "maxPoints": 3
+        "maxPoints": 1,
+        "prereqLocation": {
+          "rowIdx": 2,
+          "colIdx": 3
+        },
+        "prerequisites": [
+          [
+            105806,
+            1
+          ]
+        ]
       },
       {
         "fieldName": "presenceOfMind",
+        "id": 105801,
+        "name": "Presence of Mind",
+        "status": "modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 1
@@ -173,42 +256,43 @@
       },
       {
         "fieldName": "arcaneMind",
+        "id": 105800,
+        "name": "Arcane Mind",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 2
         },
         "spellIds": [
           11232,
-          12500,
-          12501,
-          12502,
-          12503
+          11232,
+          11232,
+          11232,
+          11232
         ],
-        "maxPoints": 5,
-        "prereqLocation": {
-          "rowIdx": 2,
-          "colIdx": 2
-        }
+        "maxPoints": 5
       },
       {
         "fieldName": "arcaneInstability",
+        "id": 105799,
+        "name": "Arcane Instability",
+        "status": "modelled",
         "location": {
           "rowIdx": 5,
-          "colIdx": 1
+          "colIdx": 2
         },
         "spellIds": [
           15058,
-          15059,
-          15060
+          15058,
+          15058
         ],
-        "maxPoints": 3,
-        "prereqLocation": {
-          "rowIdx": 4,
-          "colIdx": 1
-        }
+        "maxPoints": 3
       },
       {
         "fieldName": "arcanePower",
+        "id": 105798,
+        "name": "Arcane Power",
+        "status": "modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
@@ -218,9 +302,15 @@
         ],
         "maxPoints": 1,
         "prereqLocation": {
-          "rowIdx": 5,
+          "rowIdx": 4,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            105801,
+            1
+          ]
+        ]
       }
     ]
   },
@@ -229,102 +319,127 @@
     "backgroundUrl": "https://wow.zamimg.com/images/wow/talents/backgrounds/classic/41.jpg",
     "talents": [
       {
-        "fieldName": "improvedFireball",
+        "fieldName": "incinerate",
+        "id": 105796,
+        "name": "Incineration",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
-          11069,
-          12338,
-          12339,
-          12340,
-          12341
+          18459,
+          18459,
+          18459,
+          18459,
+          18459
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "impact",
+        "fieldName": "improvedFireball",
+        "id": 105795,
+        "name": "Accelerant",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
-          11103,
-          12357,
-          12358,
-          12359,
-          12360
+          11069,
+          11069,
+          11069,
+          11069,
+          11069
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "ignite",
+        "id": 105794,
+        "name": "Ignite",
+        "status": "modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 0
         },
         "spellIds": [
           11119,
-          11120,
-          12846,
-          12847,
-          12848
+          11119,
+          11119,
+          11119,
+          11119
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "flameThrowing",
+        "id": 105793,
+        "name": "Flame Throwing",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
           11100,
-          12353
+          11100
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "improvedFireBlast",
+        "fieldName": "impact",
+        "id": 105792,
+        "name": "Impact",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 1,
           "colIdx": 2
         },
         "spellIds": [
-          11078,
-          11080,
-          12342
+          11103,
+          11103,
+          11103
         ],
         "maxPoints": 3
       },
       {
-        "fieldName": "incinerate",
+        "fieldName": "burningSoul",
+        "id": 105789,
+        "name": "Burning Soul",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 0
         },
         "spellIds": [
-          18459,
-          18460
+          11083,
+          11083,
+          11083
         ],
-        "maxPoints": 2
+        "maxPoints": 3
       },
       {
         "fieldName": "improvedFlamestrike",
+        "id": 105791,
+        "name": "Improved Flamestrike",
+        "status": "modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 1
         },
         "spellIds": [
           11108,
-          12349,
-          12350
+          11108,
+          11108
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "pyroblast",
+        "id": 105790,
+        "name": "Pyroblast",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 2
@@ -335,70 +450,112 @@
         "maxPoints": 1
       },
       {
-        "fieldName": "burningSoul",
+        "fieldName": "improvedFireBlast",
+        "id": 105797,
+        "name": "Improved Fire Blast",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 3
         },
         "spellIds": [
-          11083,
-          12351
+          11078,
+          11078
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "improvedScorch",
+        "id": 105788,
+        "name": "Improved Scorch",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 0
         },
         "spellIds": [
           11095,
-          12872,
-          12873
+          11095,
+          11095
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "improvedFireWard",
+        "id": 105787,
+        "name": "Improved Fire Ward",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
           11094,
-          13043
+          11094
         ],
         "maxPoints": 2
       },
       {
+        "fieldName": "heatingUp",
+        "id": 105786,
+        "name": "Heating Up",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 3,
+          "colIdx": 2
+        },
+        "spellIds": [
+          400624
+        ],
+        "maxPoints": 1,
+        "prereqLocation": {
+          "rowIdx": 2,
+          "colIdx": 2
+        },
+        "prerequisites": [
+          [
+            105790,
+            1
+          ]
+        ]
+      },
+      {
         "fieldName": "masterOfElements",
+        "id": 105785,
+        "name": "Master of Elements",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 3
         },
         "spellIds": [
           29074,
-          29075,
-          29076
+          29074,
+          29074
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "criticalMass",
+        "id": 105784,
+        "name": "Critical Mass",
+        "status": "modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 1
         },
         "spellIds": [
           11115,
-          11367,
-          11368
+          11115,
+          11115
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "blastWave",
+        "id": 105783,
+        "name": "Blast Wave",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 2
@@ -406,29 +563,29 @@
         "spellIds": [
           11113
         ],
-        "maxPoints": 1,
-        "prereqLocation": {
-          "rowIdx": 2,
-          "colIdx": 2
-        }
+        "maxPoints": 1
       },
       {
         "fieldName": "firePower",
+        "id": 105782,
+        "name": "Fire Power",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 2
         },
         "spellIds": [
           11124,
-          12378,
-          12398,
-          12399,
-          12400
+          11124,
+          11124
         ],
-        "maxPoints": 5
+        "maxPoints": 3
       },
       {
         "fieldName": "combustion",
+        "id": 105781,
+        "name": "Combustion",
+        "status": "not modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
@@ -440,7 +597,13 @@
         "prereqLocation": {
           "rowIdx": 4,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            105784,
+            3
+          ]
+        ]
       }
     ]
   },
@@ -450,182 +613,186 @@
     "talents": [
       {
         "fieldName": "frostWarding",
+        "id": 105780,
+        "name": "Frost Warding",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 0
         },
         "spellIds": [
           11189,
-          28332
+          11189
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "improvedFrostbolt",
+        "id": 105779,
+        "name": "Improved Frostbolt",
+        "status": "modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
           11070,
-          12473,
-          16763,
-          16765,
-          16766
+          11070,
+          11070,
+          11070,
+          11070
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "elementalPrecision",
+        "id": 105778,
+        "name": "Precision",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
           29438,
-          29439,
-          29440
+          29438,
+          29438
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "iceShards",
+        "id": 105777,
+        "name": "Ice Shards",
+        "status": "modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 0
         },
         "spellIds": [
           11207,
-          12672,
-          15047,
-          15052,
-          15053
+          11207,
+          11207,
+          11207,
+          11207
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "frostbite",
+        "id": 105774,
+        "name": "Frostbite",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
           11071,
-          12496,
-          12497
+          11071,
+          11071
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "improvedFrostNova",
+        "id": 105775,
+        "name": "Improved Frost Nova",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 1,
           "colIdx": 2
         },
         "spellIds": [
           11165,
-          12475
+          11165
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "permafrost",
+        "id": 105776,
+        "name": "Permafrost",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 3
         },
         "spellIds": [
           11175,
-          12569,
-          12571
+          11175,
+          11175
         ],
         "maxPoints": 3
       },
       {
-        "fieldName": "piercingIce",
+        "fieldName": "frostChanneling",
+        "id": 105772,
+        "name": "Frost Channeling",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 0
         },
         "spellIds": [
-          11151,
-          12952,
-          12953
+          11160,
+          11160,
+          11160
         ],
         "maxPoints": 3
       },
       {
-        "fieldName": "coldSnap",
+        "fieldName": "improvedBlizzard",
+        "id": 105771,
+        "name": "Improved Blizzard",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 1
         },
         "spellIds": [
-          12472
-        ],
-        "maxPoints": 1
-      },
-      {
-        "fieldName": "improvedBlizzard",
-        "location": {
-          "rowIdx": 2,
-          "colIdx": 3
-        },
-        "spellIds": [
           11185,
-          12487,
-          12488
+          11185,
+          11185
         ],
         "maxPoints": 3
       },
       {
+        "fieldName": "iceLance",
+        "id": 105767,
+        "name": "Ice Lance",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 2,
+          "colIdx": 2
+        },
+        "spellIds": [
+          1312002
+        ],
+        "maxPoints": 1
+      },
+      {
         "fieldName": "arcticReach",
+        "id": 105770,
+        "name": "Arctic Reach",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 3,
           "colIdx": 0
         },
         "spellIds": [
           16757,
-          16758
+          16757
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "frostChanneling",
-        "location": {
-          "rowIdx": 3,
-          "colIdx": 1
-        },
-        "spellIds": [
-          11160,
-          12518,
-          12519
-        ],
-        "maxPoints": 3
-      },
-      {
-        "fieldName": "shatter",
-        "location": {
-          "rowIdx": 3,
-          "colIdx": 2
-        },
-        "spellIds": [
-          11170,
-          12982,
-          12983,
-          12984,
-          12985
-        ],
-        "maxPoints": 5,
-        "prereqLocation": {
-          "rowIdx": 1,
-          "colIdx": 2
-        }
-      },
-      {
         "fieldName": "iceBlock",
+        "id": 105769,
+        "name": "Ice Block",
+        "status": "not modelled",
         "location": {
-          "rowIdx": 4,
+          "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
@@ -634,35 +801,99 @@
         "maxPoints": 1
       },
       {
+        "fieldName": "shatter",
+        "id": 105768,
+        "name": "Shatter",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 3,
+          "colIdx": 3
+        },
+        "spellIds": [
+          11170,
+          11170,
+          11170
+        ],
+        "maxPoints": 3
+      },
+      {
         "fieldName": "improvedConeOfCold",
+        "id": 105765,
+        "name": "Improved Cone of Cold",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 0
+        },
+        "spellIds": [
+          11190,
+          11190,
+          11190
+        ],
+        "maxPoints": 3
+      },
+      {
+        "fieldName": "coldSnap",
+        "id": 105766,
+        "name": "Cold Snap",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 1
+        },
+        "spellIds": [
+          12472
+        ],
+        "maxPoints": 1
+      },
+      {
+        "fieldName": "fingersOfFrost",
+        "id": 105764,
+        "name": "Fingers of Frost",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 2
         },
         "spellIds": [
-          11190,
-          12489,
-          12490
+          400647,
+          400647
         ],
-        "maxPoints": 3
+        "maxPoints": 2,
+        "prereqLocation": {
+          "rowIdx": 2,
+          "colIdx": 2
+        },
+        "prerequisites": [
+          [
+            105767,
+            1
+          ]
+        ]
       },
       {
         "fieldName": "wintersChill",
+        "id": 105763,
+        "name": "Winter's Chill",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 2
         },
         "spellIds": [
           11180,
-          28592,
-          28593,
-          28594,
-          28595
+          11180,
+          11180,
+          11180,
+          11180
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "iceBarrier",
+        "id": 105762,
+        "name": "Ice Barrier",
+        "status": "not modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
@@ -674,7 +905,13 @@
         "prereqLocation": {
           "rowIdx": 4,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            105766,
+            1
+          ]
+        ]
       }
     ]
   }

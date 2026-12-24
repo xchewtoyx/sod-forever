@@ -5,60 +5,64 @@ option go_package = "./proto";
 
 message WarlockTalents {
     // Affliction
+    int32 improved_life_tap = 5;
     int32 suppression = 1;
     int32 improved_corruption = 2;
-    int32 improved_curse_of_weakness = 3;
-    int32 improved_drain_soul = 4;
-    int32 improved_life_tap = 5;
-    int32 improved_drain_life = 6;
+    int32 grim_reach = 10;
+    int32 soul_harvest = 51;
+    int32 improved_drains = 52;
     int32 improved_curse_of_agony = 7;
     int32 fel_concentration = 8;
     bool amplify_curse = 9;
-    int32 grim_reach = 10;
+    int32 pandemic = 53;
+    int32 malevolence = 54;
     int32 nightfall = 11;
-    int32 improved_drain_mana = 12;
-    bool siphon_life = 13;
     bool curse_of_exhaustion = 14;
-    int32 improved_curse_of_exhaustion = 15;
+    bool siphon_life = 13;
+    int32 improved_drain_life = 6;
     int32 shadow_mastery = 16;
-    bool dark_pact = 17;
+    bool wrack = 55;
 
     // Demonology
-    int32 improved_healthstone = 18;
+    int32 improved_health_funnel = 21;
     int32 improved_imp = 19;
     int32 demonic_embrace = 20;
-    int32 improved_health_funnel = 21;
+    int32 unholy_power = 28;
+    int32 demonic_aegis = 56;
     int32 improved_voidwalker = 22;
     int32 fel_intellect = 23;
+    int32 demonic_energies = 57;
     int32 improved_sayaad = 24;
-    bool fel_domination = 25;
-    int32 fel_stamina = 26;
-    int32 master_summoner = 27;
-    int32 unholy_power = 28;
-    int32 improved_subjugate_demon = 29;
     bool demonic_sacrifice = 30;
-    int32 improved_firestone = 31;
-    int32 master_demonologist = 32;
+    int32 master_summoner = 27;
+    int32 decimation = 58;
+    bool fel_domination = 25;
+    int32 demonic_brand = 59;
+    int32 improved_felhunter = 60;
     bool soul_link = 33;
-    int32 improved_spellstone = 34;
+    int32 demonic_knowledge = 61;
+    int32 master_demonologist = 32;
+    bool demonic_pact = 62;
 
     // Destruction
+    int32 destructive_reach = 44;
     int32 improved_shadow_bolt = 35;
-    int32 cataclysm = 36;
     int32 bane = 37;
+    int32 molten_skin = 63;
+    int32 cataclysm = 36;
     int32 aftermath = 38;
-    int32 improved_firebolt = 39;
-    int32 improved_lash_of_pain = 40;
-    int32 devastation = 41;
+    int32 ruin = 48;
     bool shadowburn = 42;
     int32 intensity = 43;
-    int32 destructive_reach = 44;
     int32 improved_searing_pain = 45;
-    int32 pyroclasm = 46;
-    int32 improved_immolate = 47;
-    bool ruin = 48;
-    int32 emberstorm = 49;
     bool conflagrate = 50;
+    int32 pyroclasm = 46;
+    bool bane_of_havoc = 64;
+    int32 fire_and_brimstone = 65;
+    int32 shadow_and_flame = 66;
+    bool incinerate = 67;
+
+    reserved 3, 4, 12, 15, 17, 18, 26, 29, 31, 34, 39, 40, 41, 47, 49;
 }
 
 enum WarlockRune {

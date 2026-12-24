@@ -221,45 +221,45 @@ export const DefaultAPLSaber = APLPresets[Phase.Phase6][2];
 // https://wowhead.com/classic/talent-calc and copy the numbers in the url.
 
 // Preset name must be unique. Ex: 'Mutilate DPS' cannot be used as a name more than once
-export const CombatDagger25Talents = PresetUtils.makePresetTalents('P1 Combat Dagger', SavedTalents.create({ talentsString: '-023305002001' }), {
+export const CombatDagger25Talents = PresetUtils.makePresetTalents('P1 Combat Dagger', SavedTalents.create({ talentsString: '-023003200000001' }), {
 	customCondition: player => player.getLevel() === 25,
 });
 
-export const ColdBloodMutilate40Talents = PresetUtils.makePresetTalents('P2 CB Mutilate', SavedTalents.create({ talentsString: '005303103551--05' }), {
+export const ColdBloodMutilate40Talents = PresetUtils.makePresetTalents('P2 CB Mutilate', SavedTalents.create({ talentsString: '0053030025151--005' }), {
 	customCondition: player => player.getLevel() === 40,
 });
 
-export const IEAMutilate40Talents = PresetUtils.makePresetTalents('P2 CB/IEA Mutilate', SavedTalents.create({ talentsString: '005303121551--05' }), {
+export const IEAMutilate40Talents = PresetUtils.makePresetTalents('P2 CB/IEA Mutilate', SavedTalents.create({ talentsString: '0053230015151--005' }), {
 	customCondition: player => player.getLevel() === 40,
 });
 
-export const CombatMutilate40Talents = PresetUtils.makePresetTalents('P2 AR/BF Mutilate', SavedTalents.create({ talentsString: '-0053052020550100201' }), {
+export const CombatMutilate40Talents = PresetUtils.makePresetTalents('P2 AR/BF Mutilate', SavedTalents.create({ talentsString: '-0050032200002021001' }), {
 	customCondition: player => player.getLevel() === 40,
 });
 
-export const P3TalentsMuti = PresetUtils.makePresetTalents('P3 Mutilate', SavedTalents.create({ talentsString: '00532010555101-3203-05' }), {
+export const P3TalentsMuti = PresetUtils.makePresetTalents('P3 Mutilate', SavedTalents.create({ talentsString: '3053000025151001-02-005' }), {
 	customCondition: player => player.getLevel() === 50,
 });
 
-export const P3TalentsMutiHat = PresetUtils.makePresetTalents('P3 Mutilate (HaT)', SavedTalents.create({ talentsString: '005323101551051-3203-01' }), {
+export const P3TalentsMutiHat = PresetUtils.makePresetTalents('P3 Mutilate (HaT)', SavedTalents.create({ talentsString: '3053031015151003-02-001' }), {
 	customCondition: player => player.getLevel() === 50,
 });
 
-export const P3TalentsSaber = PresetUtils.makePresetTalents('P3 Saber', SavedTalents.create({ talentsString: '005323101551051-320004' }), {
+export const P3TalentsSaber = PresetUtils.makePresetTalents('P3 Saber', SavedTalents.create({ talentsString: '3053031015151003-020003' }), {
 	customCondition: player => player.getLevel() === 50,
 });
 
-export const P4TalentsMutiSaber = PresetUtils.makePresetTalents('P4 Mutilate/Saber', SavedTalents.create({ talentsString: '00532310155104-02330520000501' }), {
+export const P4TalentsMutiSaber = PresetUtils.makePresetTalents('P4 Mutilate/Saber', SavedTalents.create({ talentsString: '0053030015151003-0230030200000021' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 
-export const P4TalentsSlaughter = PresetUtils.makePresetTalents('P4 Backstab', SavedTalents.create({ talentsString: '005323105521051-023305-05' }), {
+export const P4TalentsSlaughter = PresetUtils.makePresetTalents('P4 Backstab', SavedTalents.create({ talentsString: '0053031025121003-023003-005' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 
 export const P5TalentBackstabAssassination = PresetUtils.makePresetTalents(
 	'P5 Backstab Assassination',
-	SavedTalents.create({ talentsString: '005323105551051-023302-05' }),
+	SavedTalents.create({ talentsString: '0053031025151003-023002-005' }),
 	{
 		customCondition: player => player.getLevel() === 60,
 	},
@@ -267,7 +267,7 @@ export const P5TalentBackstabAssassination = PresetUtils.makePresetTalents(
 
 export const P5TalentBackstabCombat = PresetUtils.makePresetTalents(
 	'P5 Backstab Combat',
-	SavedTalents.create({ talentsString: '005023104-0233050020550100221-05' }),
+	SavedTalents.create({ talentsString: '0050030020001-0230032000002221001-005' }),
 	{
 		customCondition: player => player.getLevel() === 60,
 	},
@@ -275,7 +275,7 @@ export const P5TalentBackstabCombat = PresetUtils.makePresetTalents(
 
 export const P5TalentMutilateSaberslashCarnage = PresetUtils.makePresetTalents(
 	'P5 Mutilate/Saber Carnage',
-	SavedTalents.create({ talentsString: '00532310155104-02330520000501' }),
+	SavedTalents.create({ talentsString: '0053030015151003-0230030200000021' }),
 	{
 		customCondition: player => player.getLevel() === 60,
 	},
@@ -283,7 +283,7 @@ export const P5TalentMutilateSaberslashCarnage = PresetUtils.makePresetTalents(
 
 export const P5TalentMutilateSaberslashCTTC = PresetUtils.makePresetTalents(
 	'P5 Mutilate/Saber CTTC',
-	SavedTalents.create({ talentsString: '00532012255104-02330520000501' }),
+	SavedTalents.create({ talentsString: '0053200025151003-0230030200000021' }),
 	{
 		customCondition: player => player.getLevel() === 60,
 	},
@@ -291,7 +291,7 @@ export const P5TalentMutilateSaberslashCTTC = PresetUtils.makePresetTalents(
 
 export const P5TalentBackstabAssassinationIEA = PresetUtils.makePresetTalents(
 	'P5 Backstab IEA',
-	SavedTalents.create({ talentsString: '005323125501051-023305-05' }),
+	SavedTalents.create({ talentsString: '0053231025101003-023003-005' }),
 	{
 		customCondition: player => player.getLevel() === 60,
 	},
@@ -299,28 +299,28 @@ export const P5TalentBackstabAssassinationIEA = PresetUtils.makePresetTalents(
 
 export const P5TalentMutilateSaberslashCTTCIEA = PresetUtils.makePresetTalents(
 	'P5 Mutilate/Saber CTTC IEA',
-	SavedTalents.create({ talentsString: '00532012255104-02530500000501' }),
+	SavedTalents.create({ talentsString: '0053200025151003-0250030000000021' }),
 	{
 		customCondition: player => player.getLevel() === 60,
 	},
 );
 
-export const P6BackstabTalent = PresetUtils.makePresetTalents('P6 Backstab', SavedTalents.create({ talentsString: '005203102-0233-0502530310321005' }), {
+export const P6BackstabTalent = PresetUtils.makePresetTalents('P6 Backstab', SavedTalents.create({ talentsString: '0052030020001-023-105033030320021' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const P6BackstabIEATalent = PresetUtils.makePresetTalents('P6 Backstab IEA', SavedTalents.create({ talentsString: '00520312-0233-0502530310321005' }), {
+export const P6BackstabIEATalent = PresetUtils.makePresetTalents('P6 Backstab IEA', SavedTalents.create({ talentsString: '0052230000001-023-105033030320021' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 export const P6MutilateSaberTalent = PresetUtils.makePresetTalents(
 	'P6 Mutilate/Saber',
-	SavedTalents.create({ talentsString: '00530310355104-02330520000501' }),
+	SavedTalents.create({ talentsString: '0053030025151003-0230030200000021' }),
 	{
 		customCondition: player => player.getLevel() === 60,
 	},
 );
 export const P6MutilateSaberIEATalent = PresetUtils.makePresetTalents(
 	'P5 Mutilate/Saber IEA',
-	SavedTalents.create({ talentsString: '00530312155104-02330520000501' }),
+	SavedTalents.create({ talentsString: '0053230015151003-0230030200000021' }),
 	{
 		customCondition: player => player.getLevel() === 60,
 	},

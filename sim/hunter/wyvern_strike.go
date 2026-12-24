@@ -78,7 +78,7 @@ func (hunter *Hunter) getWyvernStrikeConfig(rank int) core.SpellConfig {
 }
 
 func (hunter *Hunter) registerWyvernStrikeSpell() {
-	if !hunter.Talents.WyvernSting || !hunter.HasRune(proto.HunterRune_RuneBootsWyvernStrike) {
+	if !hunter.HasRune(proto.HunterRune_RuneBootsWyvernStrike) {
 		return
 	}
 

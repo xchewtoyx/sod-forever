@@ -39,7 +39,7 @@ func TestRestoration(t *testing.T) {
 	}))
 }
 
-var StandardTalents = "05320031103--230023312131502331050313051"
+var StandardTalents = "000000201302-03-00033110211102"
 
 var FullConsumes = &proto.Consumes{
 	Flask:           proto.Flask_FlaskOfBlindingLight,

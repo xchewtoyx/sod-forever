@@ -132,9 +132,10 @@ func buildStatWeightRequests(swr *proto.StatWeightsRequest) *proto.StatWeightReq
 
 	swBaseResponse := &proto.StatWeightRequestsData{
 		BaseRequest: &proto.RaidSimRequest{
-			Raid:       raidProto,
-			Encounter:  swr.Encounter,
-			SimOptions: swr.SimOptions,
+			AllowUnmodelled: swr.AllowUnmodelled,
+			Raid:            raidProto,
+			Encounter:       swr.Encounter,
+			SimOptions:      swr.SimOptions,
 		},
 		EpReferenceStat: swr.EpReferenceStat,
 		StatSimRequests: []*proto.StatWeightsStatRequestData{},
@@ -269,7 +270,9 @@ func computeStatWeights(swcr *proto.StatWeightsCalcRequest) *proto.StatWeightsRe
 		calcEpResults(&result.PDeath, DTPSReferenceStat)
 	}
 
-	return result.ToProto()
+	out := result.ToProto()
+	out.UnmodelledTalents = swcr.BaseResult.UnmodelledTalents
+	return out
 }
 
 // Run stat weight sims and compute weights.

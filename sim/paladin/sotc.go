@@ -31,8 +31,6 @@ func (paladin *Paladin) registerSealOfTheCrusader() {
 		{level: 52, spellID: 20308, manaCost: 160, scaleLevel: 60, ap: 306, scale: 2.4, judge: judge{spellID: 20303, bonus: 140}},
 	}
 
-	improvedSotC := []float64{1, 1.05, 1.1, 1.15}[paladin.Talents.ImprovedSealOfTheCrusader]
-
 	var libramAp, libramBonus float64
 	if paladin.Ranged().ID == LibramOfFervor {
 		libramAp = 48
@@ -46,7 +44,7 @@ func (paladin *Paladin) registerSealOfTheCrusader() {
 		}
 
 		debuffs := paladin.NewEnemyAuraArray(func(target *core.Unit, level int32) *core.Aura {
-			return core.JudgementOfTheCrusaderAura(&paladin.Unit, target, level, improvedSotC, libramBonus)
+			return core.JudgementOfTheCrusaderAura(&paladin.Unit, target, level, 1, libramBonus)
 		})
 
 		judgeSpell := paladin.RegisterSpell(core.SpellConfig{
@@ -73,12 +71,12 @@ func (paladin *Paladin) registerSealOfTheCrusader() {
 			OnGain: func(_ *core.Aura, sim *core.Simulation) {
 				paladin.MultiplyMeleeSpeed(sim, 1.4)
 				paladin.AutoAttacks.MHAuto().ApplyMultiplicativeBaseDamageBonus(1 / 1.4)
-				paladin.AddStatDynamic(sim, stats.AttackPower, ap*improvedSotC)
+				paladin.AddStatDynamic(sim, stats.AttackPower, ap)
 			},
 			OnExpire: func(_ *core.Aura, sim *core.Simulation) {
 				paladin.MultiplyMeleeSpeed(sim, 1/1.4)
 				paladin.AutoAttacks.MHAuto().ApplyMultiplicativeBaseDamageBonus(1.4)
-				paladin.AddStatDynamic(sim, stats.AttackPower, -ap*improvedSotC)
+				paladin.AddStatDynamic(sim, stats.AttackPower, -ap)
 			},
 		})
 

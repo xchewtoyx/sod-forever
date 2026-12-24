@@ -113,6 +113,9 @@ func BulkSim(input *proto.RaidSimRequest, replaceFile string, verbose bool) stri
 				if status.FinalBulkResult.Error != nil {
 					fmt.Printf("Failed: %s\n", status.FinalBulkResult.Error.Message)
 				} else {
+					if names := status.FinalBulkResult.UnmodelledTalents; len(names) > 0 {
+						log.Printf("unmodelledTalents: %q", names)
+					}
 					return printCombos(status.FinalBulkResult)
 				}
 			}

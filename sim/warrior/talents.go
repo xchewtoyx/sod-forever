@@ -9,13 +9,8 @@ import (
 	"github.com/wowsims/sod/sim/core/stats"
 )
 
-func (warrior *Warrior) ToughnessArmorMultiplier() float64 {
-	return 1.0 + 0.02*float64(warrior.Talents.Toughness)
-}
-
 func (warrior *Warrior) ApplyTalents() {
 	warrior.AddStat(stats.MeleeCrit, core.CritRatingPerCritChance*1*float64(warrior.Talents.Cruelty))
-	warrior.ApplyEquipScaling(stats.Armor, warrior.ToughnessArmorMultiplier())
 	warrior.AddStat(stats.Defense, 2*float64(warrior.Talents.Anticipation))
 	warrior.AddStat(stats.Parry, 1*float64(warrior.Talents.Deflection))
 
@@ -23,7 +18,6 @@ func (warrior *Warrior) ApplyTalents() {
 	warrior.applyDeepWounds()
 	warrior.applyOneHandedWeaponSpecialization()
 	warrior.applyTwoHandedWeaponSpecialization()
-	warrior.applyWeaponSpecializations()
 	warrior.applyUnbridledWrath()
 	warrior.applyDualWieldSpecialization()
 	warrior.applyEnrage()
@@ -75,88 +69,6 @@ func (warrior *Warrior) applyOneHandedWeaponSpecialization() {
 		if spell.BonusCoefficient > 0 {
 			spell.ApplyMultiplicativeDamageBonus(multiplier)
 		}
-	})
-}
-
-func (warrior *Warrior) applyWeaponSpecializations() {
-	if ss := warrior.Talents.SwordSpecialization; ss > 0 {
-		if mask := warrior.GetProcMaskForTypes(proto.WeaponType_WeaponTypeSword); mask != core.ProcMaskUnknown {
-			warrior.registerSwordSpecialization(mask)
-		}
-	}
-
-	if as := warrior.Talents.AxeSpecialization; as > 0 {
-		// the default character panel displays critical strike chance for main hand only
-		switch warrior.GetProcMaskForTypes(proto.WeaponType_WeaponTypeAxe) {
-		case core.ProcMaskMelee:
-			warrior.AddStat(stats.MeleeCrit, 1*core.CritRatingPerCritChance*float64(as))
-		case core.ProcMaskMeleeMH:
-			warrior.AddStat(stats.MeleeCrit, 1*core.CritRatingPerCritChance*float64(as))
-			warrior.OnSpellRegistered(func(spell *core.Spell) {
-				if spell.ProcMask.Matches(core.ProcMaskMeleeOH) {
-					spell.BonusCritRating -= 1 * core.CritRatingPerCritChance * float64(as)
-				}
-			})
-		case core.ProcMaskMeleeOH:
-			warrior.OnSpellRegistered(func(spell *core.Spell) {
-				if spell.ProcMask.Matches(core.ProcMaskMeleeOH) {
-					spell.BonusCritRating += 1 * core.CritRatingPerCritChance * float64(as)
-				}
-			})
-		}
-	}
-
-	if ps := warrior.Talents.PolearmSpecialization; ps > 0 {
-		// the default character panel displays critical strike chance for main hand only
-		switch warrior.GetProcMaskForTypes(proto.WeaponType_WeaponTypePolearm) {
-		case core.ProcMaskMelee:
-			warrior.AddStat(stats.MeleeCrit, 1*core.CritRatingPerCritChance*float64(ps))
-		case core.ProcMaskMeleeMH:
-			warrior.AddStat(stats.MeleeCrit, 1*core.CritRatingPerCritChance*float64(ps))
-			warrior.OnSpellRegistered(func(spell *core.Spell) {
-				if spell.ProcMask.Matches(core.ProcMaskMeleeOH) {
-					spell.BonusCritRating -= 1 * core.CritRatingPerCritChance * float64(ps)
-				}
-			})
-		case core.ProcMaskMeleeOH:
-			warrior.OnSpellRegistered(func(spell *core.Spell) {
-				if spell.ProcMask.Matches(core.ProcMaskMeleeOH) {
-					spell.BonusCritRating += 1 * core.CritRatingPerCritChance * float64(ps)
-				}
-			})
-		}
-	}
-
-}
-
-func (warrior *Warrior) registerSwordSpecialization(procMask core.ProcMask) {
-	icd := core.Cooldown{
-		Timer:    warrior.NewTimer(),
-		Duration: time.Millisecond * 200,
-	}
-	procChance := 0.01 * float64(warrior.Talents.SwordSpecialization)
-
-	warrior.RegisterAura(core.Aura{
-		Label:    "Sword Specialization",
-		Duration: core.NeverExpires,
-		OnReset: func(aura *core.Aura, sim *core.Simulation) {
-			aura.Activate(sim)
-		},
-		OnSpellHitDealt: func(aura *core.Aura, sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			if !result.Landed() {
-				return
-			}
-			if !spell.ProcMask.Matches(procMask) {
-				return
-			}
-			if !icd.IsReady(sim) {
-				return
-			}
-			if sim.RandomFloat("Sword Specialization") < procChance {
-				icd.Use(sim)
-				warrior.AutoAttacks.ExtraMHAttack(sim, 1, core.ActionID{SpellID: 12815}, spell.ActionID)
-			}
-		},
 	})
 }
 

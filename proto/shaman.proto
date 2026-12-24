@@ -7,54 +7,60 @@ message ShamanTalents {
     // Elemental
     int32 convection = 1;
     int32 concussion = 2;
-    int32 earths_grasp = 3;
-    int32 elemental_warding = 4;
+    int32 elemental_devastation = 11;
+    int32 reverberation = 7;
+    int32 lightning_mastery = 14;
     int32 call_of_flame = 5;
     bool elemental_focus = 6;
-    int32 reverberation = 7;
-    int32 call_of_thunder = 8;
+    int32 elemental_warding = 4;
     int32 improved_fire_totems = 9;
     int32 eye_of_the_storm = 10;
-    int32 elemental_devastation = 11;
+    bool earthbound = 47;
     int32 storm_reach = 12;
-    bool elemental_fury = 13;
-    int32 lightning_mastery = 14;
+    bool call_of_thunder = 8;
+    int32 lightning_overload = 48;
+    int32 elemental_fury = 13;
     bool elemental_mastery = 15;
 
     // Enhancement
-    int32 ancestral_knowledge = 16;
-    int32 shield_specialization = 17;
-    int32 guardian_totems = 18;
+    int32 earths_grasp = 3;
     int32 thundering_strikes = 19;
-    int32 improved_ghost_wolf = 20;
+    int32 ancestral_knowledge = 16;
+    int32 guardian_totems = 18;
+    int32 mental_dexterity = 49;
     int32 improved_lightning_shield = 21;
-    int32 enhancing_totems = 22;
-    bool two_handed_axes_and_maces = 23;
-    int32 anticipation = 24;
-    int32 flurry = 25;
-    int32 toughness = 26;
-    int32 improved_weapon_totems = 27;
     int32 elemental_weapons = 28;
-    bool parry = 29;
-    int32 weapon_mastery = 30;
+    bool shamanistic_focus = 50;
+    int32 anticipation = 24;
+    int32 toughness = 26;
+    int32 flurry = 25;
     bool stormstrike = 31;
+    int32 improved_ghost_wolf = 20;
+    bool parry = 29;
+    int32 mental_quickness = 51;
+    int32 improved_stormstrike = 52;
+    int32 maelstrom_weapon = 53;
+    bool rage_of_the_farseer = 54;
 
     // Restoration
     int32 improved_healing_wave = 32;
     int32 tidal_focus = 33;
+    int32 mindfulness = 55;
+    int32 healing_grace = 40;
+    int32 totemic_focus = 36;
     int32 improved_reincarnation = 34;
     int32 ancestral_healing = 35;
-    int32 totemic_focus = 36;
-    int32 natures_guidance = 37;
     int32 healing_focus = 38;
-    bool totemic_mastery = 39;
-    int32 healing_grace = 40;
-    int32 restorative_totems = 41;
+    bool water_shield = 56;
     int32 tidal_mastery = 42;
+    int32 restorative_totems = 41;
+    bool mana_tide_totem = 46;
     int32 healing_way = 43;
     bool natures_swiftness = 44;
     int32 purification = 45;
-    bool mana_tide_totem = 46;
+    bool riptide = 57;
+
+    reserved 17, 22, 23, 27, 30, 37, 39;
 }
 
 enum ShamanRune {

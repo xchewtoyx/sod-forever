@@ -168,27 +168,27 @@ export const DefaultAPLs: Record<number, PresetUtils.PresetRotation> = {
 // Default talents. Uses the wowhead calculator format, make the talents on
 // https://wowhead.com/classic/talent-calc and copy the numbers in the url.
 
-export const TalentsRetPhase1 = PresetUtils.makePresetTalents('P1 Ret', SavedTalents.create({ talentsString: '--05230051' }), {
+export const TalentsRetPhase1 = PresetUtils.makePresetTalents('P1 Ret', SavedTalents.create({ talentsString: '--05230001' }), {
 	customCondition: player => player.getLevel() === 25,
 });
 
-export const TalentsRetPhase2 = PresetUtils.makePresetTalents('P2 Ret', SavedTalents.create({ talentsString: '--532300512003151' }), {
+export const TalentsRetPhase2 = PresetUtils.makePresetTalents('P2 Ret', SavedTalents.create({ talentsString: '--032300012003013' }), {
 	customCondition: player => player.getLevel() === 40,
 });
 
-export const TalentsShockadinPhase2 = PresetUtils.makePresetTalents('P2 Shockadin', SavedTalents.create({ talentsString: '55050100521151--' }), {
+export const TalentsShockadinPhase2 = PresetUtils.makePresetTalents('P2 Shockadin', SavedTalents.create({ talentsString: '0500501500000105-5' }), {
 	customCondition: player => player.getLevel() === 40,
 });
 
-export const TalentsRetPhase3 = PresetUtils.makePresetTalents('P3 Ret', SavedTalents.create({ talentsString: '500501--53230051200315' }), {
+export const TalentsRetPhase3 = PresetUtils.makePresetTalents('P3 Ret', SavedTalents.create({ talentsString: '05005--032300012003003' }), {
 	customCondition: player => player.getLevel() === 50,
 });
 
-export const TalentsRetPhase8 = PresetUtils.makePresetTalents('P8 Ret', SavedTalents.create({ talentsString: '500501-503-52230351200315' }), {
+export const TalentsRetPhase8 = PresetUtils.makePresetTalents('P8 Ret', SavedTalents.create({ talentsString: '05005-003-022303012003003' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 
-export const TalentsShockadin1hPhase8 = PresetUtils.makePresetTalents('P8 Shockadin', SavedTalents.create({ talentsString: '55053100501051--052303502' }), {
+export const TalentsShockadin1hPhase8 = PresetUtils.makePresetTalents('P8 Shockadin', SavedTalents.create({ talentsString: '0530501500000105-5-052303002' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 

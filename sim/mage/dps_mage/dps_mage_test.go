@@ -253,23 +253,23 @@ func TestFrost(t *testing.T) {
 	}))
 }
 
-var Phase1TalentsArcane = "22500502"
-var Phase1TalentsFire = "-5050020121"
+var Phase1TalentsArcane = "050205002"
+var Phase1TalentsFire = "-2550020101"
 
-var Phase2TalentsArcane = "2250050310031531"
-var Phase2TalentsFire = "-5050020123033151"
+var Phase2TalentsArcane = "051205003000301531"
+var Phase2TalentsFire = "-25500201030033131"
 var Phase2TalentsFrostfire = Phase2TalentsFire
 
-var Phase3TalentsFire = "-0550020123033151-2035"
-var Phase3TalentsFrost = "-055-20350203100351051"
+var Phase3TalentsFire = "-20503201030033131-2035"
+var Phase3TalentsFrost = "-00503-203502030001301051"
 
-var Phase4TalentsArcane = "0550050210031531-054-203500001"
-var Phase4TalentsFire = "21-5052300123033151-203500031"
-var Phase4TalentsFrost = "-0550320003021-2035020310035105"
+var Phase4TalentsArcane = "051005002000301531-00403-203500000000001"
+var Phase4TalentsFire = "0002-05520201230033131-203500000000001"
+var Phase4TalentsFrost = "-20503000230021-20350203000130105"
 
-var Phase5TalentsArcane = "2500550010031531--2035020310004"
-var Phase5TalentsFire = "21-5052300123033151-203500031"
-var phase5talentsfrost = "005005001--20353203112351351"
+var Phase5TalentsArcane = "001225000000301531--203502000000301"
+var Phase5TalentsFire = "0002-05520201230033131-203500000000001"
+var phase5talentsfrost = "051005--203532031021331051"
 
 var PlayerOptionsArcane = &proto.Player_Mage{
 	Mage: &proto.Mage{

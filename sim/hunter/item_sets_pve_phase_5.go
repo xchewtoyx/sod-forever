@@ -137,10 +137,6 @@ var ItemSetDragonstalkerPursuit = core.NewItemSet(core.ItemSet{
 
 // Your Aimed Shot deals 20% more damage to targets afflicted by one of your trap effects.
 func (hunter *Hunter) applyT2Ranged2PBonus() {
-	if !hunter.Talents.AimedShot {
-		return
-	}
-
 	label := "S03 - Item - T2 - Hunter - Ranged 2P Bonus"
 	if hunter.HasAura(label) {
 		return

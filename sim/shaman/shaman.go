@@ -9,8 +9,6 @@ import (
 	"github.com/wowsims/sod/sim/core/stats"
 )
 
-var TalentTreeSizes = [3]int{15, 16, 15}
-
 const (
 	ClassSpellMask_ShamanNone uint64 = 0
 
@@ -99,7 +97,7 @@ func NewShaman(character *core.Character, talents string) *Shaman {
 		Talents:   &proto.ShamanTalents{},
 	}
 
-	core.FillTalentsProto(shaman.Talents.ProtoReflect(), talents, TalentTreeSizes)
+	core.FillTalentsProto(shaman.Talents.ProtoReflect(), talents)
 	shaman.EnableManaBar()
 
 	// Add Shaman stat dependencies

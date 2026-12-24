@@ -41,7 +41,6 @@ func (paladin *Paladin) ApplyTalents() {
 
 	paladin.applyRedoubt()
 	paladin.applyReckoning()
-	paladin.applyImprovedLayOnHands()
 
 	paladin.applyHealingLight()
 }
@@ -112,9 +111,7 @@ func (paladin *Paladin) applyReckoning() {
 
 func (paladin *Paladin) getWeaponSpecializationModifier() float64 {
 	handType := paladin.MainHand().HandType
-	if handType == proto.HandType_HandTypeMainHand || handType == proto.HandType_HandTypeOneHand {
-		return 1. + 0.02*float64(paladin.Talents.OneHandedWeaponSpecialization)
-	} else if handType == proto.HandType_HandTypeTwoHand {
+	if handType == proto.HandType_HandTypeTwoHand {
 		return 1. + 0.02*float64(paladin.Talents.TwoHandedWeaponSpecialization)
 	} else {
 		return 1.
@@ -209,32 +206,6 @@ func (paladin *Paladin) applyVindication() {
 			}
 		},
 	})
-}
-
-func (paladin *Paladin) applyImprovedLayOnHands() {
-
-	if paladin.Talents.ImprovedLayOnHands > 0 {
-
-		armorMultiplier := []float64{1, 1.15, 1.3}[paladin.Talents.ImprovedLayOnHands]
-		auraID := []int32{0, 20233, 20236}[paladin.Talents.ImprovedLayOnHands]
-
-		paladin.RegisterAura(core.Aura{
-			Label:    "Lay on Hands",
-			ActionID: core.ActionID{SpellID: auraID},
-			Duration: time.Minute * 2,
-			OnGain: func(aura *core.Aura, sim *core.Simulation) {
-				paladin.ApplyDynamicEquipScaling(sim, stats.Armor, armorMultiplier)
-			},
-			OnExpire: func(aura *core.Aura, sim *core.Simulation) {
-				paladin.RemoveDynamicEquipScaling(sim, stats.Armor, armorMultiplier)
-			},
-			OnCastComplete: func(aura *core.Aura, sim *core.Simulation, spell *core.Spell) {
-				if spell.Matches(ClassSpellMask_PaladinLayOnHands) {
-					aura.Activate(sim)
-				}
-			},
-		})
-	}
 }
 
 func (paladin *Paladin) applyHealingLight() {

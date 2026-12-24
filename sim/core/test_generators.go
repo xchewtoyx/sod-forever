@@ -9,6 +9,8 @@ import (
 	googleProto "google.golang.org/protobuf/proto"
 )
 
+// Legacy character fixtures exercise partial models. These generated regression
+// requests explicitly opt in. Ordinary and test-mode API calls still default to refusal.
 type SingleCharacterStatsTestGenerator struct {
 	Name    string
 	Request *proto.ComputeStatsRequest
@@ -61,6 +63,7 @@ func (generator *RotationCastsTestGenerator) NumTests() int {
 
 func (generator *RotationCastsTestGenerator) GetTest(testIdx int) (string, *proto.ComputeStatsRequest, *proto.StatWeightsRequest, *proto.RaidSimRequest) {
 	rsr := &proto.RaidSimRequest{
+		AllowUnmodelled: true,
 		Raid: SinglePlayerRaidProto(
 			WithSpec(generator.Player, generator.SpecOptions[testIdx].SpecOptions),
 			generator.PartyBuffs,
@@ -171,6 +174,7 @@ func (combos *SettingsCombos) GetTest(testIdx int) (string, *proto.ComputeStatsR
 	testNameParts = append(testNameParts, encounterCombo.Label)
 
 	rsr := &proto.RaidSimRequest{
+		AllowUnmodelled: true,
 		Raid: SinglePlayerRaidProto(
 			WithSpec(&proto.Player{
 				Race:               race,
@@ -347,6 +351,7 @@ func (generator *ItemsTestGenerator) GetTest(testIdx int) (string, *proto.Comput
 	playerCopy.Equipment = equipment.ToEquipmentSpecProto()
 
 	rsr := &proto.RaidSimRequest{
+		AllowUnmodelled: true,
 		Raid: SinglePlayerRaidProto(
 			playerCopy,
 			generator.PartyBuffs,
@@ -547,9 +552,10 @@ func FullCharacterTestSuiteGenerator(configs []CharacterSuiteConfig) []TestGener
 			generator: &SingleDpsTestGenerator{
 				Name: "Default",
 				Request: &proto.RaidSimRequest{
-					Raid:       newRaid,
-					Encounter:  MakeSingleTargetEncounter(config.Level, 0),
-					SimOptions: DefaultSimTestOptions,
+					AllowUnmodelled: true,
+					Raid:            newRaid,
+					Encounter:       MakeSingleTargetEncounter(config.Level, 0),
+					SimOptions:      DefaultSimTestOptions,
 				},
 			},
 		})
@@ -564,13 +570,14 @@ func FullCharacterTestSuiteGenerator(configs []CharacterSuiteConfig) []TestGener
 				generator: &SingleStatWeightsTestGenerator{
 					Name: "Default",
 					Request: &proto.StatWeightsRequest{
-						Player:     defaultPlayer,
-						RaidBuffs:  config.Buffs.Raid,
-						PartyBuffs: config.Buffs.Party,
-						Debuffs:    config.Buffs.Debuffs,
-						Encounter:  MakeSingleTargetEncounter(config.Level, 0),
-						SimOptions: testOptionsPtr,
-						Tanks:      defaultRaid.Tanks,
+						AllowUnmodelled: true,
+						Player:          defaultPlayer,
+						RaidBuffs:       config.Buffs.Raid,
+						PartyBuffs:      config.Buffs.Party,
+						Debuffs:         config.Buffs.Debuffs,
+						Encounter:       MakeSingleTargetEncounter(config.Level, 0),
+						SimOptions:      testOptionsPtr,
+						Tanks:           defaultRaid.Tanks,
 
 						StatsToWeigh:    config.StatsToWeigh,
 						EpReferenceStat: config.EPReferenceStat,
@@ -586,9 +593,10 @@ func FullCharacterTestSuiteGenerator(configs []CharacterSuiteConfig) []TestGener
 			generator: &SingleDpsTestGenerator{
 				Name: "Default",
 				Request: &proto.RaidSimRequest{
-					Raid:       defaultRaid,
-					Encounter:  MakeSingleTargetEncounter(config.Level, 5),
-					SimOptions: AverageDefaultSimTestOptions,
+					AllowUnmodelled: true,
+					Raid:            defaultRaid,
+					Encounter:       MakeSingleTargetEncounter(config.Level, 5),
+					SimOptions:      AverageDefaultSimTestOptions,
 				},
 			},
 		})

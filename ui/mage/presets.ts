@@ -196,44 +196,44 @@ export const DefaultAPLs: Record<number, Record<number, PresetUtils.PresetRotati
 ///////////////////////////////////////////////////////////////////////////
 
 // P1
-export const TalentsArcanePhase1 = PresetUtils.makePresetTalents('25 Arcane', SavedTalents.create({ talentsString: '22500502' }), {
+export const TalentsArcanePhase1 = PresetUtils.makePresetTalents('25 Arcane', SavedTalents.create({ talentsString: '050205002' }), {
 	customCondition: player => player.getLevel() === 25,
 });
-export const TalentsFirePhase1 = PresetUtils.makePresetTalents('25 Fire', SavedTalents.create({ talentsString: '-5050020121' }), {
+export const TalentsFirePhase1 = PresetUtils.makePresetTalents('25 Fire', SavedTalents.create({ talentsString: '-2550020101' }), {
 	customCondition: player => player.getLevel() === 25,
 });
 
 // P2
-export const TalentsArcanePhase2 = PresetUtils.makePresetTalents('40 Arcane', SavedTalents.create({ talentsString: '2250050310031531' }), {
+export const TalentsArcanePhase2 = PresetUtils.makePresetTalents('40 Arcane', SavedTalents.create({ talentsString: '051205003000301531' }), {
 	customCondition: player => player.getLevel() === 40,
 });
-export const TalentsFirePhase2 = PresetUtils.makePresetTalents('40 Fire', SavedTalents.create({ talentsString: '-5050020123033151' }), {
+export const TalentsFirePhase2 = PresetUtils.makePresetTalents('40 Fire', SavedTalents.create({ talentsString: '-25500201030033131' }), {
 	customCondition: player => player.getLevel() === 40,
 });
 
 // P3
 // No new Phase 3 Arcane presets at the moment
 export const TalentsArcanePhase3 = TalentsArcanePhase2;
-export const TalentsFirePhase3 = PresetUtils.makePresetTalents('50 Fire', SavedTalents.create({ talentsString: '-0550020123033151-2035' }), {
+export const TalentsFirePhase3 = PresetUtils.makePresetTalents('50 Fire', SavedTalents.create({ talentsString: '-20503201030033131-2035' }), {
 	customCondition: player => player.getLevel() === 50,
 });
-export const TalentsFrostPhase3 = PresetUtils.makePresetTalents('50 Frost', SavedTalents.create({ talentsString: '-055-20350203100351051' }), {
+export const TalentsFrostPhase3 = PresetUtils.makePresetTalents('50 Frost', SavedTalents.create({ talentsString: '-00503-203502030001301051' }), {
 	customCondition: player => player.getLevel() === 50,
 });
 
 // P4
-export const TalentsArcanePhase4_5 = PresetUtils.makePresetTalents('P4/5 Arcane', SavedTalents.create({ talentsString: '0550050210031531-054-203500001' }), {
+export const TalentsArcanePhase4_5 = PresetUtils.makePresetTalents('P4/5 Arcane', SavedTalents.create({ talentsString: '051005002000301531-00403-203500000000001' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const TalentsFirePhase4_5 = PresetUtils.makePresetTalents('P4/5 Fire', SavedTalents.create({ talentsString: '21-5052300123033151-203500031' }), {
+export const TalentsFirePhase4_5 = PresetUtils.makePresetTalents('P4/5 Fire', SavedTalents.create({ talentsString: '0002-05520201230033131-203500000000001' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const TalentsFrostfirePhase4 = PresetUtils.makePresetTalents('P4 Frostfire', SavedTalents.create({ talentsString: '-0550320003021-2035020310035105' }), {
+export const TalentsFrostfirePhase4 = PresetUtils.makePresetTalents('P4 Frostfire', SavedTalents.create({ talentsString: '-20503000230021-20350203000130105' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 
 // P5
-export const TalentsFrostPhase5 = PresetUtils.makePresetTalents('P5 Spellfrost', SavedTalents.create({ talentsString: '005005001--20353203112351351' }), {
+export const TalentsFrostPhase5 = PresetUtils.makePresetTalents('P5 Spellfrost', SavedTalents.create({ talentsString: '051005--203532031021331051' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 

@@ -15,15 +15,9 @@ func (druid *Druid) ApplyTalents() {
 	druid.applyVengeance()
 	druid.applyNaturesGrace()
 	druid.applyMoonglow()
-	druid.applyMoonfury()
-
-	// SoD tuning made this all damage, not just physical damage
-	druid.PseudoStats.DamageDealtMultiplier *= 1 + 0.02*float64(druid.Talents.NaturalWeapons)
 
 	// Feral
-	druid.applyFeralAggression()
 	druid.applyFerocity()
-	druid.applyBloodFrenzy()
 	druid.applyPrimalFury()
 	druid.applySavageFury()
 
@@ -160,18 +154,6 @@ func (druid *Druid) applyNaturesGrace() {
 // 	})
 // }
 
-func (druid *Druid) applyFeralAggression() {
-	if druid.Talents.FeralAggression == 0 {
-		return
-	}
-
-	druid.AddStaticMod(core.SpellModConfig{
-		ClassMask: ClassSpellMask_DruidFerociousBite,
-		Kind:      core.SpellMod_DamageDone_Flat,
-		IntValue:  int64(3 * druid.Talents.FeralAggression),
-	})
-}
-
 func (druid *Druid) applyFerocity() {
 	if druid.Talents.Ferocity == 0 {
 		return
@@ -219,29 +201,6 @@ func (druid *Druid) applySavageFury() {
 	})
 }
 
-func (druid *Druid) applyBloodFrenzy() {
-	if druid.Talents.BloodFrenzy == 0 {
-		return
-	}
-
-	procChance := []float64{0, 0.5, 1}[druid.Talents.BloodFrenzy]
-	actionID := core.ActionID{SpellID: 16953}
-	cpMetrics := druid.NewComboPointMetrics(actionID)
-
-	core.MakePermanent(druid.RegisterAura(core.Aura{
-		Label: "Blood Frenzy",
-		OnSpellHitDealt: func(aura *core.Aura, sim *core.Simulation, spell *core.Spell, result *core.SpellResult) {
-			if druid.InForm(Cat) &&
-				result.Target == aura.Unit.CurrentTarget &&
-				spell.Flags.Matches(SpellFlagBuilder) &&
-				result.Outcome.Matches(core.OutcomeCrit) &&
-				sim.Proc(procChance, "Blood Frenzy") {
-				druid.AddComboPoints(sim, 1, result.Target, cpMetrics)
-			}
-		},
-	}))
-}
-
 // We're using an aura so that the APL can know if the Druid has furor for powershifting logic
 func (druid *Druid) applyFuror() {
 	if druid.Talents.Furor == 0 {
@@ -261,7 +220,7 @@ func (druid *Druid) applyFuror() {
 }
 
 func (druid *Druid) applyOmenOfClarity() {
-	if !druid.Talents.OmenOfClarity {
+	if druid.Level < 20 {
 		return
 	}
 
@@ -298,20 +257,6 @@ func (druid *Druid) applyOmenOfClarity() {
 			druid.ClearcastingAura.Activate(sim)
 		},
 	})
-}
-
-func (druid *Druid) applyMoonfury() {
-	if druid.Talents.Moonfury == 0 {
-		return
-	}
-
-	core.MakePermanent(druid.RegisterAura(core.Aura{
-		Label: "Moonfury",
-	}).AttachSpellMod(core.SpellModConfig{
-		Kind:      core.SpellMod_DamageDone_Flat,
-		ClassMask: ClassSpellMask_DruidWrath | ClassSpellMask_DruidStarfire | ClassSpellMask_DruidMoonfire | ClassSpellMask_DruidStarsurge | ClassSpellMask_DruidSunfire | ClassSpellMask_DruidSunfireCat,
-		IntValue:  int64(2 * druid.Talents.Moonfury),
-	}))
 }
 
 func (druid *Druid) applyImprovedMoonfire() {

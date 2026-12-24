@@ -99,19 +99,19 @@ export const SIMPLE_ROTATION_DEFAULT = PresetUtils.makePresetSimpleRotation('Sim
 //                                 Talent Presets
 ///////////////////////////////////////////////////////////////////////////
 
-export const TalentsPhase1 = PresetUtils.makePresetTalents('Level 25', SavedTalents.create({ talentsString: '500005001--05' }), {
+export const TalentsPhase1 = PresetUtils.makePresetTalents('Level 25', SavedTalents.create({ talentsString: '5-05' }), {
 	customCondition: player => player.getLevel() === 25,
 });
-export const TalentsPhase2 = PresetUtils.makePresetTalents('Level 40', SavedTalents.create({ talentsString: '-550002032320211-05' }), {
+export const TalentsPhase2 = PresetUtils.makePresetTalents('Level 40', SavedTalents.create({ talentsString: '-55200022023-01' }), {
 	customCondition: player => player.getLevel() === 40,
 });
-export const TalentsPhase3 = PresetUtils.makePresetTalents('Level 50', SavedTalents.create({ talentsString: '500005301-5500020323002-05' }), {
+export const TalentsPhase3 = PresetUtils.makePresetTalents('Level 50', SavedTalents.create({ talentsString: '5-55200022023-00003' }), {
 	customCondition: player => player.getLevel() === 50,
 });
-export const TalentsPhase3LoTP = PresetUtils.makePresetTalents('Level 50 LoTP', SavedTalents.create({ talentsString: '-5500020323202151-55' }), {
+export const TalentsPhase3LoTP = PresetUtils.makePresetTalents('Level 50 LoTP', SavedTalents.create({ talentsString: '-552000220230001-05' }), {
 	customCondition: player => player.getLevel() === 50,
 });
-export const TalentsPhase4 = PresetUtils.makePresetTalents('Level 60', SavedTalents.create({ talentsString: '500005301-5500020323202151-15' }), {
+export const TalentsPhase4 = PresetUtils.makePresetTalents('Level 60', SavedTalents.create({ talentsString: '5-552000220230001-05003' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 

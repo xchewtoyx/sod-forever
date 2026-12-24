@@ -9,7 +9,7 @@ func (warrior *Warrior) registerDemoralizingShoutSpell() {
 	actionId := core.DemoralizingShoutSpellId[rank]
 
 	warrior.DemoralizingShoutAuras = warrior.NewEnemyAuraArray(func(target *core.Unit, level int32) *core.Aura {
-		return core.DemoralizingShoutAura(target, warrior.Talents.BoomingVoice, warrior.Talents.ImprovedDemoralizingShout, warrior.Level)
+		return core.DemoralizingShoutAura(target, warrior.Talents.BoomingVoice, 0, warrior.Level)
 	})
 
 	warrior.DemoralizingShout = warrior.RegisterSpell(AnyStance, core.SpellConfig{

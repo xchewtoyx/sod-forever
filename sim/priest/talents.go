@@ -11,14 +11,9 @@ func (priest *Priest) ApplyTalents() {
 	// Discipline
 	priest.registerInnerFocus()
 	priest.applyMentalAgility()
-	priest.applyForceOfWill()
 
 	if priest.Talents.SilentResolve > 0 {
 		priest.PseudoStats.ThreatMultiplier *= 1 - (.04 * float64(priest.Talents.SilentResolve))
-	}
-
-	if priest.Talents.ImprovedPowerWordFortitude > 0 {
-		priest.MultiplyStat(stats.Stamina, 1.0+.15*float64(priest.Talents.ImprovedPowerWordFortitude))
 	}
 
 	priest.PseudoStats.SpiritRegenRateCasting = []float64{0.0, 0.17, 0.33, 0.5}[priest.Talents.Meditation]
@@ -42,7 +37,6 @@ func (priest *Priest) ApplyTalents() {
 	priest.registerVampiricEmbraceSpell()
 	priest.registerShadowform()
 	priest.applySpiritTap()
-	priest.applyShadowAffinity()
 	priest.applyShadowFocus()
 	priest.applyShadowWeaving()
 	priest.applyDarkness()
@@ -63,23 +57,6 @@ func (priest *Priest) applyMentalAgility() {
 		Kind:      core.SpellMod_PowerCost_Pct,
 		ClassMask: PriestSpellInstant,
 		IntValue:  -2 * int64(priest.Talents.MentalAgility),
-	})
-}
-
-func (priest *Priest) applyForceOfWill() {
-	if priest.Talents.ForceOfWill == 0 {
-		return
-	}
-
-	priest.AddStaticMod(core.SpellModConfig{
-		Kind:      core.SpellMod_DamageDone_Flat,
-		ClassMask: ClassSpellMask_PriestAll,
-		IntValue:  int64(1 * priest.Talents.ForceOfWill),
-	})
-	priest.AddStaticMod(core.SpellModConfig{
-		Kind:       core.SpellMod_BonusCrit_Flat,
-		ClassMask:  ClassSpellMask_PriestAll,
-		FloatValue: 1 * float64(priest.Talents.ForceOfWill) * core.CritRatingPerCritChance,
 	})
 }
 
@@ -154,19 +131,6 @@ func (priest *Priest) applySpiritTap() {
 			priest.DisableDynamicStatDep(sim, statDep)
 			priest.PseudoStats.SpiritRegenRateCasting -= 0.50
 		},
-	})
-}
-
-func (priest *Priest) applyShadowAffinity() {
-	if priest.Talents.ShadowAffinity == 0 {
-		return
-	}
-
-	priest.AddStaticMod(core.SpellModConfig{
-		Kind:       core.SpellMod_Threat_Flat,
-		ClassMask:  ClassSpellMask_PriestAll,
-		School:     core.SpellSchoolShadow,
-		FloatValue: -[]float64{0.0, 0.08, 0.16, 0.25}[priest.Talents.ShadowAffinity],
 	})
 }
 

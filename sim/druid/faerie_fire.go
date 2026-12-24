@@ -38,25 +38,6 @@ func (druid *Druid) registerFaerieFireSpell() {
 		return core.FaerieFireAura(target, level)
 	})
 
-	if druid.InForm(Cat|Bear) && druid.Talents.FaerieFireFeral {
-		spellClassMask = ClassSpellMask_DruidFaerieFireFeral
-		actionID = core.ActionID{SpellID: map[int32]int32{
-			40: 17390,
-			50: 17391,
-			60: 17392,
-		}[druid.Level]}
-		manaCostOptions = core.ManaCostOptions{}
-		gcd = time.Second
-		ignoreHaste = true
-		formMask = Cat | Bear
-		cd = core.Cooldown{
-			Timer:    druid.NewTimer(),
-			Duration: time.Second * 6,
-		}
-		druid.FaerieFireAuras = druid.NewEnemyAuraArray(func(target *core.Unit, level int32) *core.Aura {
-			return core.FaerieFireFeralAura(target, level)
-		})
-	}
 	flags |= core.SpellFlagAPL | core.SpellFlagResetAttackSwing
 
 	druid.FaerieFire = druid.RegisterSpell(formMask, core.SpellConfig{

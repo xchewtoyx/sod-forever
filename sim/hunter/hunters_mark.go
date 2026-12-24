@@ -49,7 +49,7 @@ func (hunter *Hunter) getHuntersMark(rank int) core.SpellConfig {
 }
 
 func (hunter *Hunter) myHuntersMarkAura(target *core.Unit, playerLevel int32) *core.Aura {
-	return core.HuntersMarkAura(target, hunter.Talents.ImprovedHuntersMark, hunter.Level)
+	return core.HuntersMarkAura(target, 0, hunter.Level)
 }
 
 func (hunter *Hunter) registerHuntersMark() {
@@ -62,5 +62,5 @@ func (hunter *Hunter) registerHuntersMark() {
 			return
 		}
 	}
-	
+
 }

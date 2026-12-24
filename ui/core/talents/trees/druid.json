@@ -5,180 +5,219 @@
     "talents": [
       {
         "fieldName": "improvedWrath",
-        "location": {
-          "rowIdx": 0,
-          "colIdx": 0
-        },
-        "spellIds": [
-          16814,
-          16815,
-          16816,
-          16817,
-          16818
-        ],
-        "maxPoints": 5
-      },
-      {
-        "fieldName": "naturesGrasp",
+        "id": 104923,
+        "name": "Starlight Wrath",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
-          16689
+          16814,
+          16814,
+          16814,
+          16814,
+          16814
         ],
-        "maxPoints": 1
+        "maxPoints": 5
       },
       {
-        "fieldName": "improvedNaturesGrasp",
+        "fieldName": "genesis",
+        "id": 104924,
+        "name": "Genesis",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
-          17245,
-          17247,
-          17248,
-          17249
+          1223081,
+          1223081,
+          1223081,
+          1223081,
+          1223081
         ],
-        "maxPoints": 4,
-        "prereqLocation": {
-          "rowIdx": 0,
-          "colIdx": 1
-        }
+        "maxPoints": 5
       },
       {
-        "fieldName": "improvedEntanglingRoots",
+        "fieldName": "moonglow",
+        "id": 104925,
+        "name": "Moonglow",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 0
         },
         "spellIds": [
-          16918,
-          16919,
-          16920
+          16845,
+          16845,
+          16845
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "improvedMoonfire",
+        "id": 104931,
+        "name": "Moon and Stars",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
           16821,
-          16822,
-          16823,
-          16824,
-          16825
+          16821
         ],
-        "maxPoints": 5
+        "maxPoints": 2
       },
       {
-        "fieldName": "naturalWeapons",
+        "fieldName": "naturesMajesty",
+        "id": 104927,
+        "name": "Nature's Majesty",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 2
         },
         "spellIds": [
-          16902,
-          16903,
-          16904,
-          16905,
-          16906
+          1223082,
+          1223082
         ],
-        "maxPoints": 5
+        "maxPoints": 2
       },
       {
-        "fieldName": "naturalShapeshifter",
+        "fieldName": "naturesReach",
+        "id": 104929,
+        "name": "Nature's Reach",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 3
         },
         "spellIds": [
-          16833,
-          16834,
-          16835
+          16819,
+          16819
         ],
-        "maxPoints": 3
+        "maxPoints": 2
       },
       {
-        "fieldName": "improvedThorns",
+        "fieldName": "improvedEntanglingRoots",
+        "id": 104926,
+        "name": "Improved Entangling Roots",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 0
         },
         "spellIds": [
-          16836,
-          16839,
-          16840
+          16918,
+          16918,
+          16918
         ],
         "maxPoints": 3
       },
       {
-        "fieldName": "omenOfClarity",
+        "fieldName": "naturesSplendor",
+        "id": 104928,
+        "name": "Nature's Splendor",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 2
         },
         "spellIds": [
-          16864
+          1223083
         ],
         "maxPoints": 1,
         "prereqLocation": {
           "rowIdx": 1,
           "colIdx": 2
-        }
+        },
+        "prerequisites": [
+          [
+            104927,
+            2,
+            1
+          ]
+        ]
       },
       {
-        "fieldName": "naturesReach",
+        "fieldName": "insectSwarm",
+        "id": 104930,
+        "name": "Insect Swarm",
+        "status": "not modelled",
         "location": {
-          "rowIdx": 2,
-          "colIdx": 3
+          "rowIdx": 3,
+          "colIdx": 0
         },
         "spellIds": [
-          16819,
-          16820
+          5570
         ],
-        "maxPoints": 2
+        "maxPoints": 1
       },
       {
         "fieldName": "vengeance",
+        "id": 104932,
+        "name": "Vengeance",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
           16909,
-          16910,
-          16911,
-          16912,
-          16913
+          16909,
+          16909,
+          16909,
+          16909
         ],
         "maxPoints": 5,
         "prereqLocation": {
           "rowIdx": 1,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            104931,
+            2
+          ]
+        ]
       },
       {
         "fieldName": "improvedStarfire",
+        "id": 104933,
+        "name": "Improved Starfire",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 2
         },
         "spellIds": [
           16850,
-          16923,
-          16924,
-          16925,
-          16926
+          16850
         ],
-        "maxPoints": 5
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "improvedNaturesGrasp",
+        "id": 110844,
+        "name": "Overgrowth",
+        "status": "no sim effect",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 0
+        },
+        "spellIds": [
+          17245,
+          17245
+        ],
+        "maxPoints": 2
       },
       {
         "fieldName": "naturesGrace",
+        "id": 104934,
+        "name": "Nature's Grace",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 1
@@ -189,39 +228,44 @@
         "maxPoints": 1
       },
       {
-        "fieldName": "moonglow",
+        "fieldName": "eclipse",
+        "id": 104935,
+        "name": "Eclipse",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 2
         },
         "spellIds": [
-          16845,
-          16846,
-          16847
+          408248,
+          408248,
+          408248
         ],
         "maxPoints": 3
       },
       {
-        "fieldName": "moonfury",
+        "fieldName": "dreamstate",
+        "id": 104936,
+        "name": "Dreamstate",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 1
         },
         "spellIds": [
-          16896,
-          16897,
-          16899,
-          16900,
-          16901
+          408258,
+          408258,
+          408258,
+          408258,
+          408258
         ],
-        "maxPoints": 5,
-        "prereqLocation": {
-          "rowIdx": 4,
-          "colIdx": 1
-        }
+        "maxPoints": 5
       },
       {
         "fieldName": "moonkinForm",
+        "id": 104937,
+        "name": "Moonkin Form",
+        "status": "not modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
@@ -239,217 +283,363 @@
     "talents": [
       {
         "fieldName": "ferocity",
+        "id": 104938,
+        "name": "Ferocity",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
           16934,
-          16935,
-          16936,
-          16937,
-          16938
+          16934,
+          16934,
+          16934,
+          16934
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "feralAggression",
+        "fieldName": "furor",
+        "id": 104939,
+        "name": "Furor",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
-          16858,
-          16859,
-          16860,
-          16861,
-          16862
-        ],
-        "maxPoints": 5
-      },
-      {
-        "fieldName": "feralInstinct",
-        "location": {
-          "rowIdx": 1,
-          "colIdx": 0
-        },
-        "spellIds": [
-          16947,
-          16948,
-          16949,
-          16950,
-          16951
-        ],
-        "maxPoints": 5
-      },
-      {
-        "fieldName": "brutalImpact",
-        "location": {
-          "rowIdx": 1,
-          "colIdx": 1
-        },
-        "spellIds": [
-          16940,
-          16941
-        ],
-        "maxPoints": 2
-      },
-      {
-        "fieldName": "thickHide",
-        "location": {
-          "rowIdx": 1,
-          "colIdx": 2
-        },
-        "spellIds": [
-          16929,
-          16930,
-          16931,
-          16932,
-          16933
+          17056,
+          17056,
+          17056,
+          17056,
+          17056
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "felineSwiftness",
+        "id": 104943,
+        "name": "Feral Swiftness",
+        "status": "not modelled",
         "location": {
-          "rowIdx": 2,
+          "rowIdx": 1,
           "colIdx": 0
         },
         "spellIds": [
           17002,
-          24866
+          17002
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "feralCharge",
+        "fieldName": "feralInstinct",
+        "id": 104940,
+        "name": "Feral Instinct",
+        "status": "not modelled",
         "location": {
-          "rowIdx": 2,
+          "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
-          16979
+          16947,
+          16947,
+          16947
         ],
-        "maxPoints": 1
+        "maxPoints": 3
       },
       {
-        "fieldName": "sharpenedClaws",
+        "fieldName": "brutalImpact",
+        "id": 104941,
+        "name": "Brutal Impact",
+        "status": "no sim effect",
         "location": {
-          "rowIdx": 2,
+          "rowIdx": 1,
           "colIdx": 2
         },
         "spellIds": [
-          16942,
-          16943,
-          16944
+          16940,
+          16940
+        ],
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "thickHide",
+        "id": 104942,
+        "name": "Thick Hide",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 1,
+          "colIdx": 3
+        },
+        "spellIds": [
+          16929,
+          16929,
+          16929
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "improvedShred",
+        "id": 104945,
+        "name": "Shredding Attacks",
+        "status": "not modelled",
         "location": {
-          "rowIdx": 3,
+          "rowIdx": 2,
           "colIdx": 0
         },
         "spellIds": [
           16966,
-          16968
+          16966,
+          16966
+        ],
+        "maxPoints": 3
+      },
+      {
+        "fieldName": "savageFury",
+        "id": 104948,
+        "name": "Savage Fury",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 2,
+          "colIdx": 1
+        },
+        "spellIds": [
+          16998,
+          16998
+        ],
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "feralCharge",
+        "id": 104944,
+        "name": "Feral Charge",
+        "status": "no sim effect",
+        "location": {
+          "rowIdx": 2,
+          "colIdx": 2
+        },
+        "spellIds": [
+          1238122
+        ],
+        "maxPoints": 1
+      },
+      {
+        "fieldName": "sharpenedClaws",
+        "id": 104946,
+        "name": "Sharpened Claws",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 2,
+          "colIdx": 3
+        },
+        "spellIds": [
+          16942,
+          16942
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "predatoryStrikes",
+        "id": 104952,
+        "name": "Predatory Strikes",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 3,
+          "colIdx": 0
+        },
+        "spellIds": [
+          16972,
+          16972,
+          16972
+        ],
+        "maxPoints": 3
+      },
+      {
+        "fieldName": "lacerate",
+        "id": 104949,
+        "name": "Lacerate",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
-          16972,
-          16974,
-          16975
+          1328617
         ],
-        "maxPoints": 3
+        "maxPoints": 1,
+        "prereqLocation": {
+          "rowIdx": 2,
+          "colIdx": 1
+        },
+        "prerequisites": [
+          [
+            104948,
+            2
+          ]
+        ]
       },
       {
-        "fieldName": "bloodFrenzy",
+        "fieldName": "predatoryDiscipline",
+        "id": 104951,
+        "name": "Predatory Discipline",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 2
         },
         "spellIds": [
-          16952,
-          16954
+          1328613
         ],
-        "maxPoints": 2,
-        "prereqLocation": {
-          "rowIdx": 2,
-          "colIdx": 2
-        }
+        "maxPoints": 1
       },
       {
         "fieldName": "primalFury",
+        "id": 104947,
+        "name": "Blood Frenzy",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 3
         },
         "spellIds": [
           16958,
-          16961
+          16958
         ],
-        "maxPoints": 2
-      },
-      {
-        "fieldName": "savageFury",
-        "location": {
-          "rowIdx": 4,
-          "colIdx": 0
-        },
-        "spellIds": [
-          16998,
-          16999
-        ],
-        "maxPoints": 2
-      },
-      {
-        "fieldName": "faerieFireFeral",
-        "location": {
-          "rowIdx": 4,
-          "colIdx": 2
-        },
-        "spellIds": [
-          16857
-        ],
-        "maxPoints": 1
-      },
-      {
-        "fieldName": "heartOfTheWild",
-        "location": {
-          "rowIdx": 5,
-          "colIdx": 1
-        },
-        "spellIds": [
-          17003,
-          17004,
-          17005,
-          17006,
-          24894
-        ],
-        "maxPoints": 5,
+        "maxPoints": 2,
         "prereqLocation": {
-          "rowIdx": 3,
-          "colIdx": 1
-        }
+          "rowIdx": 2,
+          "colIdx": 3
+        },
+        "prerequisites": [
+          [
+            104946,
+            2
+          ]
+        ]
       },
       {
         "fieldName": "leaderOfThePack",
+        "id": 104955,
+        "name": "Leader of the Pack",
+        "status": "not modelled",
         "location": {
-          "rowIdx": 6,
+          "rowIdx": 4,
           "colIdx": 1
         },
         "spellIds": [
           17007
         ],
         "maxPoints": 1
+      },
+      {
+        "fieldName": "naturalInstinct",
+        "id": 104950,
+        "name": "Natural Instinct",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 3
+        },
+        "spellIds": [
+          1223242,
+          1223242
+        ],
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "rendAndTear",
+        "id": 104953,
+        "name": "Rend and Tear",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 5,
+          "colIdx": 0
+        },
+        "spellIds": [
+          1223246,
+          1223246,
+          1223246,
+          1223246,
+          1223246
+        ],
+        "maxPoints": 5,
+        "prereqLocation": {
+          "rowIdx": 3,
+          "colIdx": 0
+        },
+        "prerequisites": [
+          [
+            104952,
+            3
+          ]
+        ]
+      },
+      {
+        "fieldName": "naturalReaction",
+        "id": 104954,
+        "name": "Natural Reaction",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 5,
+          "colIdx": 3
+        },
+        "spellIds": [
+          417051,
+          417051,
+          417051,
+          417051,
+          417051
+        ],
+        "maxPoints": 5
+      },
+      {
+        "fieldName": "primalBite",
+        "id": 104956,
+        "name": "Primal Bite",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 6,
+          "colIdx": 1
+        },
+        "spellIds": [
+          407995
+        ],
+        "maxPoints": 1,
+        "prereqLocation": {
+          "rowIdx": 4,
+          "colIdx": 1
+        },
+        "prerequisites": [
+          [
+            104955,
+            1
+          ]
+        ]
+      },
+      {
+        "fieldName": "shiftingPower",
+        "id": 113563,
+        "name": "Shifting Power",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 6,
+          "colIdx": 2
+        },
+        "spellIds": [
+          1322605
+        ],
+        "maxPoints": 1,
+        "prereqLocation": {
+          "rowIdx": 3,
+          "colIdx": 2
+        },
+        "prerequisites": [
+          [
+            104951,
+            1
+          ]
+        ]
       }
     ]
   },
@@ -458,146 +648,192 @@
     "backgroundUrl": "https://wow.zamimg.com/images/wow/talents/backgrounds/classic/282.jpg",
     "talents": [
       {
-        "fieldName": "improvedMarkOfTheWild",
+        "fieldName": "naturesFocus",
+        "id": 104957,
+        "name": "Nature's Focus",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
-          17050,
-          17051,
-          17053,
-          17054,
-          17055
+          17063,
+          17063,
+          17063,
+          17063,
+          17063
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "furor",
+        "fieldName": "heartOfTheWild",
+        "id": 104958,
+        "name": "Heart of the Wild",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
-          17056,
-          17058,
-          17059,
-          17060,
-          17061
+          17003,
+          17003,
+          17003,
+          17003,
+          17003
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "improvedHealingTouch",
+        "id": 104922,
+        "name": "Naturalist",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 0
         },
         "spellIds": [
           17069,
-          17070,
-          17071,
-          17072,
-          17073
+          17069,
+          17069,
+          17069,
+          17069
         ],
         "maxPoints": 5
-      },
-      {
-        "fieldName": "naturesFocus",
-        "location": {
-          "rowIdx": 1,
-          "colIdx": 1
-        },
-        "spellIds": [
-          17063,
-          17065,
-          17066,
-          17067,
-          17068
-        ],
-        "maxPoints": 5
-      },
-      {
-        "fieldName": "improvedEnrage",
-        "location": {
-          "rowIdx": 1,
-          "colIdx": 2
-        },
-        "spellIds": [
-          17079,
-          17082
-        ],
-        "maxPoints": 2
       },
       {
         "fieldName": "reflection",
+        "id": 104920,
+        "name": "Reflection",
+        "status": "not modelled",
         "location": {
-          "rowIdx": 2,
+          "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
           17106,
-          17107,
-          17108
+          17106,
+          17106
         ],
         "maxPoints": 3
       },
       {
-        "fieldName": "insectSwarm",
+        "fieldName": "naturalShapeshifter",
+        "id": 104919,
+        "name": "Natural Shapeshifter",
+        "status": "modelled",
+        "location": {
+          "rowIdx": 1,
+          "colIdx": 2
+        },
+        "spellIds": [
+          16833,
+          16833,
+          16833
+        ],
+        "maxPoints": 3
+      },
+      {
+        "fieldName": "subtlety",
+        "id": 104917,
+        "name": "Subtlety",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 2,
+          "colIdx": 1
+        },
+        "spellIds": [
+          17118,
+          17118,
+          17118
+        ],
+        "maxPoints": 3
+      },
+      {
+        "fieldName": "giftOfNature",
+        "id": 104916,
+        "name": "Gift of Nature",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 2
         },
         "spellIds": [
-          5570
+          17104,
+          17104,
+          17104,
+          17104,
+          17104
         ],
-        "maxPoints": 1
+        "maxPoints": 5
       },
       {
-        "fieldName": "subtlety",
+        "fieldName": "bloom",
+        "id": 104918,
+        "name": "Bloom",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 3
         },
         "spellIds": [
-          17118,
-          17119,
-          17120,
-          17121,
-          17122
+          1328621
         ],
-        "maxPoints": 5
+        "maxPoints": 1
       },
       {
         "fieldName": "tranquilSpirit",
+        "id": 104915,
+        "name": "Tranquil Spirit",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
           24968,
-          24969,
-          24970,
-          24971,
-          24972
+          24968,
+          24968,
+          24968,
+          24968
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "improvedRejuvenation",
+        "id": 104914,
+        "name": "Improved Rejuvenation",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 3,
+          "colIdx": 2
+        },
+        "spellIds": [
+          17111,
+          17111,
+          17111
+        ],
+        "maxPoints": 3
+      },
+      {
+        "fieldName": "swiftmend",
+        "id": 104912,
+        "name": "Swiftmend",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 3
         },
         "spellIds": [
-          17111,
-          17112,
-          17113
+          18562
         ],
-        "maxPoints": 3
+        "maxPoints": 1
       },
       {
         "fieldName": "naturesSwiftness",
+        "id": 104921,
+        "name": "Nature's Swiftness",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 0
@@ -609,68 +845,96 @@
         "prereqLocation": {
           "rowIdx": 1,
           "colIdx": 0
-        }
+        },
+        "prerequisites": [
+          [
+            104922,
+            5
+          ]
+        ]
       },
       {
-        "fieldName": "giftOfNature",
+        "fieldName": "livingSpirit",
+        "id": 104911,
+        "name": "Living Spirit",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
-          "colIdx": 2
+          "colIdx": 1
         },
         "spellIds": [
-          17104,
-          24943,
-          24944,
-          24945,
-          24946
+          1309631,
+          1309631,
+          1309631
         ],
-        "maxPoints": 5,
-        "prereqLocation": {
-          "rowIdx": 2,
-          "colIdx": 2
-        }
+        "maxPoints": 3
       },
       {
         "fieldName": "improvedTranquility",
+        "id": 104909,
+        "name": "Improved Tranquility",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 3
         },
         "spellIds": [
           17123,
-          17124
+          17123
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "improvedRegrowth",
+        "id": 104913,
+        "name": "Improved Regrowth",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 2
         },
         "spellIds": [
           17074,
-          17075,
-          17076,
-          17077,
-          17078
+          17074,
+          17074,
+          17074,
+          17074
         ],
-        "maxPoints": 5
+        "maxPoints": 5,
+        "prereqLocation": {
+          "rowIdx": 3,
+          "colIdx": 2
+        },
+        "prerequisites": [
+          [
+            104914,
+            3
+          ]
+        ]
       },
       {
-        "fieldName": "swiftmend",
+        "fieldName": "wildGrowth",
+        "id": 104910,
+        "name": "Wild Growth",
+        "status": "not modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
         },
         "spellIds": [
-          18562
+          408120
         ],
         "maxPoints": 1,
         "prereqLocation": {
-          "rowIdx": 3,
+          "rowIdx": 4,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            104911,
+            3
+          ]
+        ]
       }
     ]
   }

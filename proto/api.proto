@@ -33,7 +33,7 @@ message Player {
 
 	IndividualBuffs buffs = 8;
 
-	// Talents in wowhead format, e.g. '01102123133-12312312-'
+	// Forever talent ranks in picker order, e.g. "01102123133-12312312-"
 	string talents_string = 9;
 	Profession profession1 = 10;
 	Profession profession2 = 11;
@@ -365,6 +365,7 @@ message ErrorOutcome {
 
 // RPC RaidSim
 message RaidSimRequest {
+	bool allow_unmodelled = 4;
 	Raid raid = 1;
 	Encounter encounter = 2;
 	SimOptions sim_options = 3;
@@ -372,6 +373,7 @@ message RaidSimRequest {
 
 // Result from running the raid sim.
 message RaidSimResult {
+	repeated string unmodelled_talents = 8;
 	RaidMetrics raid_metrics = 1;
 	EncounterMetrics encounter_metrics = 2;
 
@@ -486,6 +488,7 @@ message ComputeStatsResult {
 
 // RPC StatWeights
 message StatWeightsRequest {
+	bool allow_unmodelled = 11;
 	Player player = 1;
 	RaidBuffs raid_buffs = 2;
 	PartyBuffs party_buffs = 3;
@@ -528,6 +531,7 @@ message StatWeightsCalcRequest {
 }
 
 message StatWeightsResult {
+	repeated string unmodelled_talents = 8;
 	StatWeightValues dps = 1;
 	StatWeightValues hps = 4;
 	StatWeightValues tps = 2;
@@ -607,6 +611,7 @@ message BulkSettings {
 }
 
 message BulkSimResult {
+	repeated string unmodelled_talents = 4;
     repeated BulkComboResult results = 1;
 	BulkComboResult equipped_gear_result = 2;
     ErrorOutcome error = 3; // only set if sim failed.

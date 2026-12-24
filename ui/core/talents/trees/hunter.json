@@ -5,100 +5,106 @@
     "talents": [
       {
         "fieldName": "improvedAspectOfTheHawk",
+        "id": 104960,
+        "name": "Deadly Aspects",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
           19552,
-          19553,
-          19554,
-          19555,
-          19556
+          19552,
+          19552,
+          19552,
+          19552
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "enduranceTraining",
+        "id": 104976,
+        "name": "Endurance Training",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
           19583,
-          19584,
-          19585,
-          19586,
-          19587
+          19583,
+          19583,
+          19583,
+          19583
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "improvedEyesOfTheBeast",
+        "fieldName": "focusedFire",
+        "id": 104975,
+        "name": "Focused Fire",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 0
         },
         "spellIds": [
-          19557,
-          19558
+          1223755,
+          1223755
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "improvedAspectOfTheMonkey",
+        "id": 104974,
+        "name": "Improved Aspect of the Monkey",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
           19549,
-          19550,
-          19551,
-          24386,
-          24387
-        ],
-        "maxPoints": 5
-      },
-      {
-        "fieldName": "thickHide",
-        "location": {
-          "rowIdx": 1,
-          "colIdx": 2
-        },
-        "spellIds": [
-          19609,
-          19610,
-          19612
+          19549,
+          19549
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "improvedRevivePet",
+        "id": 104972,
+        "name": "Improved Revive Pet",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
-          "colIdx": 3
+          "colIdx": 2
         },
         "spellIds": [
           24443,
-          19575
+          24443
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "pathfinding",
+        "id": 104973,
+        "name": "Pathfinding",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 2,
           "colIdx": 0
         },
         "spellIds": [
           19559,
-          19560
+          19559
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "bestialSwiftness",
+        "id": 104970,
+        "name": "Bestial Swiftness",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 2,
           "colIdx": 1
@@ -110,60 +116,89 @@
       },
       {
         "fieldName": "unleashedFury",
+        "id": 104969,
+        "name": "Unleashed Fury",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 2
         },
         "spellIds": [
           19616,
-          19617,
-          19618,
-          19619,
-          19620
+          19616,
+          19616,
+          19616,
+          19616
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "improvedMendPet",
+        "id": 104968,
+        "name": "Improved Mend Pet",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
-          "colIdx": 1
+          "colIdx": 0
         },
         "spellIds": [
           19572,
-          19573
+          19572
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "ferocity",
+        "id": 104967,
+        "name": "Ferocity",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 2
         },
         "spellIds": [
           19598,
-          19599,
-          19600,
-          19601,
-          19602
+          19598,
+          19598,
+          19598,
+          19598
         ],
         "maxPoints": 5
       },
       {
+        "fieldName": "summonHawk",
+        "id": 104966,
+        "name": "Summon Hawk",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 3,
+          "colIdx": 3
+        },
+        "spellIds": [
+          1293241
+        ],
+        "maxPoints": 1
+      },
+      {
         "fieldName": "spiritBond",
+        "id": 104965,
+        "name": "Spirit Bond",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 0
         },
         "spellIds": [
           19578,
-          20895
+          19578
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "intimidation",
+        "id": 104964,
+        "name": "Intimidation",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 1
@@ -171,41 +206,70 @@
         "spellIds": [
           19577
         ],
-        "maxPoints": 1
+        "maxPoints": 1,
+        "prereqLocation": {
+          "rowIdx": 2,
+          "colIdx": 1
+        },
+        "prerequisites": [
+          [
+            104970,
+            1
+          ],
+          [
+            104961,
+            1
+          ]
+        ]
       },
       {
         "fieldName": "bestialDiscipline",
+        "id": 104963,
+        "name": "Bestial Discipline",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 3
         },
         "spellIds": [
           19590,
-          19592
+          19590
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "frenzy",
+        "id": 104962,
+        "name": "Frenzy",
+        "status": "modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 2
         },
         "spellIds": [
           19621,
-          19622,
-          19623,
-          19624,
-          19625
+          19621,
+          19621,
+          19621,
+          19621
         ],
         "maxPoints": 5,
         "prereqLocation": {
           "rowIdx": 3,
           "colIdx": 2
-        }
+        },
+        "prerequisites": [
+          [
+            104967,
+            5
+          ]
+        ]
       },
       {
         "fieldName": "bestialWrath",
+        "id": 104961,
+        "name": "Bestial Wrath",
+        "status": "modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
@@ -217,7 +281,13 @@
         "prereqLocation": {
           "rowIdx": 4,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            104964,
+            1
+          ]
+        ]
       }
     ]
   },
@@ -226,143 +296,247 @@
     "backgroundUrl": "https://wow.zamimg.com/images/wow/talents/backgrounds/classic/363.jpg",
     "talents": [
       {
+        "fieldName": "hawkEye",
+        "id": 105013,
+        "name": "Hawk Eye",
+        "status": "no sim effect",
+        "location": {
+          "rowIdx": 0,
+          "colIdx": 0
+        },
+        "spellIds": [
+          19498,
+          19498,
+          19498
+        ],
+        "maxPoints": 3
+      },
+      {
         "fieldName": "improvedConcussiveShot",
+        "id": 105012,
+        "name": "Improved Concussive Shot",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
           19407,
-          19412,
-          19413,
-          19414,
-          19415
-        ],
-        "maxPoints": 5
-      },
-      {
-        "fieldName": "efficiency",
-        "location": {
-          "rowIdx": 0,
-          "colIdx": 2
-        },
-        "spellIds": [
-          19416,
-          19417,
-          19418,
-          19419,
-          19420
-        ],
-        "maxPoints": 5
-      },
-      {
-        "fieldName": "improvedHuntersMark",
-        "location": {
-          "rowIdx": 1,
-          "colIdx": 1
-        },
-        "spellIds": [
-          19421,
-          19422,
-          19423,
-          19424,
-          19425
+          19407,
+          19407,
+          19407,
+          19407
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "lethalShots",
+        "id": 105011,
+        "name": "Lethal Attacks",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 0,
+          "colIdx": 2
+        },
+        "spellIds": [
+          19426,
+          19426,
+          19426,
+          19426,
+          19426
+        ],
+        "maxPoints": 5
+      },
+      {
+        "fieldName": "improvedStings",
+        "id": 110870,
+        "name": "Improved Stings",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 1,
+          "colIdx": 0
+        },
+        "spellIds": [
+          1310661,
+          1310661,
+          1310661
+        ],
+        "maxPoints": 3
+      },
+      {
+        "fieldName": "efficiency",
+        "id": 105009,
+        "name": "Efficiency",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 1,
+          "colIdx": 1
+        },
+        "spellIds": [
+          19416,
+          19416,
+          19416,
+          19416,
+          19416
+        ],
+        "maxPoints": 5
+      },
+      {
+        "fieldName": "carefulAim",
+        "id": 105008,
+        "name": "Careful Aim",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 2
         },
         "spellIds": [
-          19426,
-          19427,
-          19429,
-          19430,
-          19431
+          1223984,
+          1223984,
+          1223984,
+          1223984,
+          1223984
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "aimedShot",
+        "fieldName": "rapidKilling",
+        "id": 105005,
+        "name": "Rapid Killing",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 0
         },
         "spellIds": [
-          19434
+          415405,
+          415405
         ],
-        "maxPoints": 1
+        "maxPoints": 2
       },
       {
         "fieldName": "improvedArcaneShot",
+        "id": 105006,
+        "name": "Improved Arcane Shot",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 1
         },
         "spellIds": [
           19454,
-          19455,
-          19456,
-          19457,
-          19458
+          19454,
+          19454,
+          19454,
+          19454
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "hawkEye",
+        "fieldName": "loneWolf",
+        "id": 105007,
+        "name": "Lone Wolf",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 3
         },
         "spellIds": [
-          19498,
-          19499,
-          19500
+          415370
         ],
-        "maxPoints": 3
+        "maxPoints": 1
       },
       {
-        "fieldName": "improvedSerpentSting",
+        "fieldName": "trueshotAura",
+        "id": 105004,
+        "name": "Trueshot Aura",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
-          19464,
-          19465,
-          19466,
-          19467,
-          19468
+          1299346
         ],
-        "maxPoints": 5
+        "maxPoints": 1
       },
       {
         "fieldName": "mortalShots",
+        "id": 105002,
+        "name": "Mortal Shots",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 2
         },
         "spellIds": [
           19485,
-          19487,
-          19488,
-          19489,
-          19490
+          19485,
+          19485,
+          19485,
+          19485
         ],
         "maxPoints": 5,
         "prereqLocation": {
           "rowIdx": 1,
           "colIdx": 2
-        }
+        },
+        "prerequisites": [
+          [
+            105008,
+            5
+          ]
+        ]
       },
       {
-        "fieldName": "scatterShot",
+        "fieldName": "rapidRecuperation",
+        "id": 104999,
+        "name": "Rapid Recuperation",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 0
+        },
+        "spellIds": [
+          1223987,
+          1223987
+        ],
+        "maxPoints": 2,
+        "prereqLocation": {
+          "rowIdx": 2,
+          "colIdx": 0
+        },
+        "prerequisites": [
+          [
+            105005,
+            2
+          ]
+        ]
+      },
+      {
+        "fieldName": "barrage",
+        "id": 105001,
+        "name": "Barrage",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 2
+        },
+        "spellIds": [
+          19461,
+          19461,
+          19461
+        ],
+        "maxPoints": 3
+      },
+      {
+        "fieldName": "scatterShot",
+        "id": 105000,
+        "name": "Scatter Shot",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 3
         },
         "spellIds": [
           19503
@@ -370,60 +544,46 @@
         "maxPoints": 1
       },
       {
-        "fieldName": "barrage",
-        "location": {
-          "rowIdx": 4,
-          "colIdx": 1
-        },
-        "spellIds": [
-          19461,
-          19462,
-          24691
-        ],
-        "maxPoints": 3
-      },
-      {
-        "fieldName": "improvedScorpidSting",
-        "location": {
-          "rowIdx": 4,
-          "colIdx": 2
-        },
-        "spellIds": [
-          19491,
-          19493,
-          19494
-        ],
-        "maxPoints": 3
-      },
-      {
         "fieldName": "rangedWeaponSpecialization",
+        "id": 104998,
+        "name": "Ranged Weapon Specialization",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 2
         },
         "spellIds": [
           19507,
-          19508,
-          19509,
-          19510,
-          19511
+          19507,
+          19507,
+          19507,
+          19507
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "trueshotAura",
+        "fieldName": "sniperShot",
+        "id": 104997,
+        "name": "Sniper Shot",
+        "status": "not modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
         },
         "spellIds": [
-          19506
+          1310687
         ],
         "maxPoints": 1,
         "prereqLocation": {
-          "rowIdx": 4,
+          "rowIdx": 3,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            105004,
+            1
+          ]
+        ]
       }
     ]
   },
@@ -433,116 +593,143 @@
     "talents": [
       {
         "fieldName": "monsterSlaying",
-        "location": {
-          "rowIdx": 0,
-          "colIdx": 0
-        },
-        "spellIds": [
-          24293,
-          24294,
-          24295
-        ],
-        "maxPoints": 3
-      },
-      {
-        "fieldName": "humanoidSlaying",
+        "id": 104996,
+        "name": "Improved Tracking",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
-          19151,
-          19152,
-          19153
+          24293,
+          24293,
+          24293,
+          24293,
+          24293
         ],
-        "maxPoints": 3
+        "maxPoints": 5
       },
       {
         "fieldName": "deflection",
+        "id": 104995,
+        "name": "Deflection",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
           19295,
-          19297,
-          19298,
-          19300,
-          19301
+          19295,
+          19295,
+          19295,
+          19295
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "entrapment",
+        "id": 104994,
+        "name": "Entrapment",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 1,
           "colIdx": 0
         },
         "spellIds": [
           19184,
-          19387,
-          19388,
-          19389,
-          19390
+          19184,
+          19184,
+          19184,
+          19184
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "savageStrikes",
+        "id": 104993,
+        "name": "Savage Strikes",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
           19159,
-          19160
+          19159
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "improvedWingClip",
+        "fieldName": "survivalist",
+        "id": 104992,
+        "name": "Survivalist",
+        "status": "modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 2
         },
         "spellIds": [
-          19228,
-          19232,
-          19233,
-          19234,
-          19235
+          19255,
+          19255,
+          19255,
+          19255,
+          19255
         ],
         "maxPoints": 5
       },
       {
+        "fieldName": "improvedWingClip",
+        "id": 104990,
+        "name": "Improved Wing Clip",
+        "status": "no sim effect",
+        "location": {
+          "rowIdx": 1,
+          "colIdx": 3
+        },
+        "spellIds": [
+          19228,
+          19228,
+          19228
+        ],
+        "maxPoints": 3
+      },
+      {
         "fieldName": "cleverTraps",
+        "id": 104991,
+        "name": "Clever Traps",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 0
         },
         "spellIds": [
           19239,
-          19245
+          19239
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "survivalist",
+        "fieldName": "surefooted",
+        "id": 104987,
+        "name": "Surefooted",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 1
         },
         "spellIds": [
-          19255,
-          19256,
-          19257,
-          19258,
-          19259
+          19290,
+          19290,
+          19290
         ],
-        "maxPoints": 5
+        "maxPoints": 3
       },
       {
         "fieldName": "deterrence",
+        "id": 104986,
+        "name": "Deterrence",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 2
@@ -554,58 +741,44 @@
       },
       {
         "fieldName": "trapMastery",
+        "id": 104988,
+        "name": "Survival Tactics",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 0
         },
         "spellIds": [
           19376,
-          19377
+          19376
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "surefooted",
+        "fieldName": "predatorsEdge",
+        "id": 110861,
+        "name": "Predator's Edge",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
-          19290,
-          19294,
-          24283
+          1310627,
+          1310627,
+          1310627,
+          1310627,
+          1310627
         ],
-        "maxPoints": 3
-      },
-      {
-        "fieldName": "improvedFeignDeath",
-        "location": {
-          "rowIdx": 3,
-          "colIdx": 3
-        },
-        "spellIds": [
-          19286,
-          19287
-        ],
-        "maxPoints": 2
-      },
-      {
-        "fieldName": "killerInstinct",
-        "location": {
-          "rowIdx": 4,
-          "colIdx": 1
-        },
-        "spellIds": [
-          19370,
-          19371,
-          19373
-        ],
-        "maxPoints": 3
+        "maxPoints": 5
       },
       {
         "fieldName": "counterattack",
+        "id": 104989,
+        "name": "Counterattack",
+        "status": "not modelled",
         "location": {
-          "rowIdx": 4,
+          "rowIdx": 3,
           "colIdx": 2
         },
         "spellIds": [
@@ -615,37 +788,114 @@
         "prereqLocation": {
           "rowIdx": 2,
           "colIdx": 2
-        }
+        },
+        "prerequisites": [
+          [
+            104986,
+            1
+          ]
+        ]
+      },
+      {
+        "fieldName": "resourcefulness",
+        "id": 104983,
+        "name": "Resourcefulness",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 0
+        },
+        "spellIds": [
+          440529,
+          440529
+        ],
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "exposePrey",
+        "id": 104985,
+        "name": "Expose Prey",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 1
+        },
+        "spellIds": [
+          1310532,
+          1310532
+        ],
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "survivalistsDiscipline",
+        "id": 110860,
+        "name": "Survivalist's Discipline",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 2
+        },
+        "spellIds": [
+          1310496,
+          1310496
+        ],
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "striderKick",
+        "id": 104981,
+        "name": "Strider Kick",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 3
+        },
+        "spellIds": [
+          1317257
+        ],
+        "maxPoints": 1
       },
       {
         "fieldName": "lightningReflexes",
+        "id": 110859,
+        "name": "Lightning Reflexes",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 2
         },
         "spellIds": [
           19168,
-          19180,
-          19181,
-          24296,
-          24297
+          19168,
+          19168,
+          19168,
+          19168
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "wyvernSting",
+        "fieldName": "laceratingStrikes",
+        "id": 104984,
+        "name": "Lacerating Strikes",
+        "status": "not modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
         },
         "spellIds": [
-          19386
+          1310533
         ],
         "maxPoints": 1,
         "prereqLocation": {
           "rowIdx": 4,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            104985,
+            2
+          ]
+        ]
       }
     ]
   }

@@ -5,61 +5,66 @@ option go_package = "./proto";
 
 message RogueTalents {
     // Assassination
-    int32 improved_eviscerate = 1;
+    int32 improved_gouge = 16;
     int32 remorseless_attacks = 2;
     int32 malice = 3;
     int32 ruthlessness = 4;
-    int32 murder = 5;
-    int32 improved_slice_and_dice = 6;
-    bool relentless_strikes = 7;
     int32 improved_expose_armor = 8;
+    int32 improved_slice_and_dice = 6;
+    int32 vigor = 15;
+    bool blood_splatter = 52;
     int32 lethality = 9;
     int32 vile_poisons = 10;
-    int32 improved_poisons = 11;
     bool cold_blood = 12;
+    int32 improved_poisons = 11;
+    int32 relentless_strikes = 7;
+    bool venom = 53;
     int32 improved_kidney_shot = 13;
     int32 seal_fate = 14;
-    bool vigor = 15;
+    bool mutilate = 54;
 
     // Combat
-    int32 improved_gouge = 16;
+    int32 improved_eviscerate = 1;
     int32 improved_sinister_strike = 17;
     int32 lightning_reflexes = 18;
-    int32 improved_backstab = 19;
+    int32 puncturing_wounds = 55;
     int32 deflection = 20;
     int32 precision = 21;
+    int32 improved_sprint = 24;
     int32 endurance = 22;
     bool riposte = 23;
-    int32 improved_sprint = 24;
+    int32 composure = 56;
     int32 improved_kick = 25;
-    int32 dagger_specialization = 26;
-    int32 dual_wield_specialization = 27;
-    int32 mace_specialization = 28;
-    bool blade_flurry = 29;
-    int32 sword_specialization = 30;
-    int32 fist_weapon_specialization = 31;
+    bool flawless_execution = 57;
     int32 weapon_expertise = 32;
     int32 aggression = 33;
+    int32 dual_wield_specialization = 27;
+    bool blade_flurry = 29;
+    int32 sword_specialization = 30;
+    int32 flash_of_steel = 58;
     bool adrenaline_rush = 34;
 
     // Subtlety
+    int32 setup = 43;
     int32 master_of_deception = 35;
     int32 opportunity = 36;
-    int32 sleight_of_hand = 37;
-    int32 elusiveness = 38;
+    int32 dirty_deeds = 48;
     int32 camouflage = 39;
-    int32 initiative = 40;
-    bool ghostly_strike = 41;
     int32 improved_ambush = 42;
-    int32 setup = 43;
-    int32 improved_sap = 44;
+    int32 dirty_tricks = 59;
+    int32 initiative = 40;
+    bool premeditation = 51;
     int32 serrated_blades = 45;
+    int32 elusiveness = 38;
+    bool ghostly_strike = 41;
+    int32 quick_getaway = 60;
     int32 heightened_senses = 46;
     bool preparation = 47;
-    int32 dirty_deeds = 48;
     bool hemorrhage = 49;
-    int32 deadliness = 50;
-    bool premeditation = 51;
+    int32 boot_knife = 61;
+    bool death_mark = 62;
+
+    reserved 5, 19, 26, 28, 31, 37, 44, 50;
 }
 
 enum RogueRune {

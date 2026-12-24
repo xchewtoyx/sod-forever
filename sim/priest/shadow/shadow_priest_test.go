@@ -134,9 +134,9 @@ func TestShadow(t *testing.T) {
 }
 
 var Phase1Talents = "-20535000001"
-var Phase2Talents = "--5022204002501251"
-var Phase3Talents = "-0055-5022204002501251"
-var Phase4Talents = "0512301302--5002504103501251"
+var Phase2Talents = "--20542200001300051"
+var Phase3Talents = "-0055-20542200001300051"
+var Phase4Talents = "02010002133--50542201001300051"
 
 var Phase1Consumes = core.ConsumesCombo{
 	Label: "P1-Consumes",

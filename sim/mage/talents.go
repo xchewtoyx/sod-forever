@@ -30,16 +30,6 @@ func (mage *Mage) applyArcaneTalents() {
 		})
 	}
 
-	// Arcane Focus
-	if mage.Talents.ArcaneFocus > 0 {
-		mage.AddStaticMod(core.SpellModConfig{
-			Kind:       core.SpellMod_BonusHit_Flat,
-			ClassMask:  ClassSpellMask_MageAll,
-			School:     core.SpellSchoolArcane,
-			FloatValue: 2 * float64(mage.Talents.ArcaneFocus) * core.SpellHitRatingPerHitChance,
-		})
-	}
-
 	// Magic Absorption
 	if mage.Talents.MagicAbsorption > 0 {
 		magicAbsorptionBonus := 2 * float64(mage.Talents.MagicAbsorption)
@@ -133,16 +123,6 @@ func (mage *Mage) applyFrostTalents() {
 			ClassMask:  ClassSpellMask_MageAll,
 			School:     core.SpellSchoolFrost,
 			FloatValue: .20 * float64(mage.Talents.IceShards),
-		})
-	}
-
-	// Piercing Ice
-	if mage.Talents.PiercingIce > 0 {
-		mage.AddStaticMod(core.SpellModConfig{
-			Kind:      core.SpellMod_DamageDone_Flat,
-			ClassMask: ClassSpellMask_MageAll,
-			School:    core.SpellSchoolFrost,
-			IntValue:  int64(2 * mage.Talents.PiercingIce),
 		})
 	}
 

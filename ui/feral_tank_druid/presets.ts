@@ -95,7 +95,7 @@ export const DefaultRotation = FeralTankDruid_Rotation.create({
 export const StandardTalents = {
 	name: 'Standard',
 	data: SavedTalents.create({
-		talentsString: '014005301-5050021323022151-05',
+		talentsString: '000000000002-552300221230021-05003',
 	}),
 };
 

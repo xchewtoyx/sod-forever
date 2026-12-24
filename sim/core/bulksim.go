@@ -228,6 +228,7 @@ func (b *bulkSimRunner) Run(signals simsignals.Signals, progress chan *proto.Pro
 	bum.Pets = nil
 
 	result = &proto.BulkSimResult{
+		UnmodelledTalents: baseResult.Result.UnmodelledTalents,
 		EquippedGearResult: &proto.BulkComboResult{
 			UnitMetrics: bum,
 		},

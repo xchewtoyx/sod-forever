@@ -181,40 +181,40 @@ export const DefaultAPLs: Record<number, Record<number, PresetUtils.PresetRotati
 // Default talents. Uses the wowhead calculator format, make the talents on
 // https://wowhead.com/classic/talent-calc and copy the numbers in the url.
 
-export const TalentsPhase1 = PresetUtils.makePresetTalents('Level 25', SavedTalents.create({ talentsString: '303220203-01' }), {
+export const TalentsPhase1 = PresetUtils.makePresetTalents('Level 25', SavedTalents.create({ talentsString: '30322203-01' }), {
 	customCondition: player => player.getLevel() === 25,
 });
 
-export const TalentsPhase2Arms = PresetUtils.makePresetTalents('40 Arms', SavedTalents.create({ talentsString: '303050213525100001' }), {
+export const TalentsPhase2Arms = PresetUtils.makePresetTalents('40 Arms', SavedTalents.create({ talentsString: '30303213032010001' }), {
 	customCondition: player => player.getLevel() === 40,
 });
-export const TalentsPhase2Fury = PresetUtils.makePresetTalents('40 Fury', SavedTalents.create({ talentsString: '-05050005405010051' }), {
+export const TalentsPhase2Fury = PresetUtils.makePresetTalents('40 Fury', SavedTalents.create({ talentsString: '-050500054000100031' }), {
 	customCondition: player => player.getLevel() === 40,
 });
 
-export const TalentsPhase3Arms = PresetUtils.makePresetTalents('50 Arms', SavedTalents.create({ talentsString: '303050213520105001-0505' }), {
+export const TalentsPhase3Arms = PresetUtils.makePresetTalents('50 Arms', SavedTalents.create({ talentsString: '30303213032010001-0505' }), {
 	customCondition: player => player.getLevel() === 50,
 });
-export const TalentsPhase3Fury = PresetUtils.makePresetTalents('50 Fury', SavedTalents.create({ talentsString: '303040003-0505000540501003' }), {
+export const TalentsPhase3Fury = PresetUtils.makePresetTalents('50 Fury', SavedTalents.create({ talentsString: '30303003-05050005400010003' }), {
 	customCondition: player => player.getLevel() === 50,
 });
 // Glad talents are identical to fury at the moment
 export const TalentsPhase3Glad = TalentsPhase3Fury;
 
-export const TalentsFury2HPhase4_5 = PresetUtils.makePresetTalents('P4/5 Fury 2H', SavedTalents.create({ talentsString: '20305020332-55020005025010051' }), {
+export const TalentsFury2HPhase4_5 = PresetUtils.makePresetTalents('P4/5 Fury 2H', SavedTalents.create({ talentsString: '20303203032-550200050020100031' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const TalentsFuryDWPhase4_5 = PresetUtils.makePresetTalents('P4/5 Fury DW', SavedTalents.create({ talentsString: '20305020302-05050005525010051' }), {
+export const TalentsFuryDWPhase4_5 = PresetUtils.makePresetTalents('P4/5 Fury DW', SavedTalents.create({ talentsString: '20303203002-050500055020100031' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const TalentsGladPhase4 = PresetUtils.makePresetTalents('P4 Glad', SavedTalents.create({ talentsString: '30305020302-05050005025012251' }), {
+export const TalentsGladPhase4 = PresetUtils.makePresetTalents('P4 Glad', SavedTalents.create({ talentsString: '30303203002-050500050022102031' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 
-export const TalentsFury2HPhase6 = PresetUtils.makePresetTalents('P6 Fury 2H', SavedTalents.create({ talentsString: '20305020332-05052005005012051' }), {
+export const TalentsFury2HPhase6 = PresetUtils.makePresetTalents('P6 Fury 2H', SavedTalents.create({ talentsString: '20303203032-050500050000102031' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const TalentsFuryDWPhase6 = PresetUtils.makePresetTalents('P6 Fury DW', SavedTalents.create({ talentsString: '30315020302-55000005505010051' }), {
+export const TalentsFuryDWPhase6 = PresetUtils.makePresetTalents('P6 Fury DW', SavedTalents.create({ talentsString: '30313203002-550000055000100031' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 

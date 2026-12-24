@@ -205,89 +205,89 @@ export const APLPresets = {
 // Default talents. Uses the wowhead calculator format, make the talents on
 // https://wowhead.com/classic/talent-calc and copy the numbers in the url.
 
-export const TalentsBeastMasteryPhase1 = PresetUtils.makePresetTalents('P1 Beast Mastery', SavedTalents.create({ talentsString: '53000200501' }), {
+export const TalentsBeastMasteryPhase1 = PresetUtils.makePresetTalents('P1 Beast Mastery', SavedTalents.create({ talentsString: '5300200501' }), {
 	customCondition: player => player.getLevel() === 25,
 });
 
-export const TalentsMarksmanPhase1 = PresetUtils.makePresetTalents('P1 Marksmanship', SavedTalents.create({ talentsString: '-050515' }), {
+export const TalentsMarksmanPhase1 = PresetUtils.makePresetTalents('P1 Marksmanship', SavedTalents.create({ talentsString: '-00505005' }), {
 	customCondition: player => player.getLevel() === 25,
 });
 
-export const TalentsSurvivalPhase1 = PresetUtils.makePresetTalents('P1 Survival', SavedTalents.create({ talentsString: '--33502001101' }), {
+export const TalentsSurvivalPhase1 = PresetUtils.makePresetTalents('P1 Survival', SavedTalents.create({ talentsString: '--350210011' }), {
 	customCondition: player => player.getLevel() === 25,
 });
 
-export const TalentsBeastMasteryPhase2 = PresetUtils.makePresetTalents('P2 Beast Mastery', SavedTalents.create({ talentsString: '5300021150501251' }), {
+export const TalentsBeastMasteryPhase2 = PresetUtils.makePresetTalents('P2 Beast Mastery', SavedTalents.create({ talentsString: '5300211505001251' }), {
 	customCondition: player => player.getLevel() === 40,
 });
 
-export const TalentsMarksmanPhase2 = PresetUtils.makePresetTalents('P2 Marksmanship', SavedTalents.create({ talentsString: '-05551001503051' }), {
+export const TalentsMarksmanPhase2 = PresetUtils.makePresetTalents('P2 Marksmanship', SavedTalents.create({ talentsString: '-005050000150305' }), {
 	customCondition: player => player.getLevel() === 40,
 });
 
-export const TalentsSurvivalPhase2 = PresetUtils.makePresetTalents('P2 Survival', SavedTalents.create({ talentsString: '--335020051030315' }), {
+export const TalentsSurvivalPhase2 = PresetUtils.makePresetTalents('P2 Survival', SavedTalents.create({ talentsString: '--35025003100100005' }), {
 	customCondition: player => player.getLevel() === 40,
 });
 
-export const TalentsRangedMMPhase3 = PresetUtils.makePresetTalents('P3 Ranged MM', SavedTalents.create({ talentsString: '5-05051404503051-3' }), {
+export const TalentsRangedMMPhase3 = PresetUtils.makePresetTalents('P3 Ranged MM', SavedTalents.create({ talentsString: '5-005050040150305-3' }), {
 	customCondition: player => player.getLevel() === 50,
 });
-export const TalentsMeleeBMPhase3 = PresetUtils.makePresetTalents('P3 Melee BM', SavedTalents.create({ talentsString: '0500321150521251--33002' }), {
+export const TalentsMeleeBMPhase3 = PresetUtils.makePresetTalents('P3 Melee BM', SavedTalents.create({ talentsString: '0500211505021251--3002' }), {
 	customCondition: player => player.getLevel() === 50,
 });
 
-export const TalentsWeavePhase4 = PresetUtils.makePresetTalents('60 Weave', SavedTalents.create({ talentsString: '-055500005-3305202202303051' }), {
+export const TalentsWeavePhase4 = PresetUtils.makePresetTalents('60 Weave', SavedTalents.create({ talentsString: '-00505000005-30522023020000005' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const TalentsRangedMMPhase4 = PresetUtils.makePresetTalents('60 Ranged MM', SavedTalents.create({ talentsString: '-05451002503051-33400023023' }), {
+export const TalentsRangedMMPhase4 = PresetUtils.makePresetTalents('60 Ranged MM', SavedTalents.create({ talentsString: '-005050000150305-3400302302' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const TalentsRangedSVPhase4 = PresetUtils.makePresetTalents('60 Ranged SV', SavedTalents.create({ talentsString: '1-054510005-334000250230305' }), {
-	customCondition: player => player.getLevel() === 60,
-});
-
-export const TalentsWeavePhase5 = PresetUtils.makePresetTalents('P5 Weave', SavedTalents.create({ talentsString: '-055500005-3305202202303051' }), {
-	customCondition: player => player.getLevel() === 60,
-});
-export const TalentsRangedMMPhase5 = PresetUtils.makePresetTalents('P5 Ranged MM', SavedTalents.create({ talentsString: '5-05451005503051-3320202' }), {
-	customCondition: player => player.getLevel() === 60,
-});
-export const TalentsRangedSVPhase5 = PresetUtils.makePresetTalents('P5 Ranged SV', SavedTalents.create({ talentsString: '1-054510005-334000250230305' }), {
-	customCondition: player => player.getLevel() === 60,
-});
-export const TalentsMeleeBMPhase5 = PresetUtils.makePresetTalents('P5 Melee BM', SavedTalents.create({ talentsString: '5500020050521251-0505-33002' }), {
-	customCondition: player => player.getLevel() === 60,
-});
-export const TalentsMeleeSVPhase5 = PresetUtils.makePresetTalents('P5 Melee SV', SavedTalents.create({ talentsString: '-055500005-3320202412303051' }), {
+export const TalentsRangedSVPhase4 = PresetUtils.makePresetTalents('60 Ranged SV', SavedTalents.create({ talentsString: '1-00505000005-34005023020000005' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 
-export const TalentsWeavePhase6 = PresetUtils.makePresetTalents('P6 Weave', SavedTalents.create({ talentsString: '-054510005-3305202202303051' }), {
+export const TalentsWeavePhase5 = PresetUtils.makePresetTalents('P5 Weave', SavedTalents.create({ talentsString: '-00505000005-30522023020000005' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const TalentsRangedMMPhase6 = PresetUtils.makePresetTalents('P6 Ranged MM', SavedTalents.create({ talentsString: '5-05451005503051-3320202' }), {
+export const TalentsRangedMMPhase5 = PresetUtils.makePresetTalents('P5 Ranged MM', SavedTalents.create({ talentsString: '5-005050000150305-3202002' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const TalentsRangedSVPhase6 = PresetUtils.makePresetTalents('P6 Ranged SV', SavedTalents.create({ talentsString: '-054510015-334000250230305' }), {
+export const TalentsRangedSVPhase5 = PresetUtils.makePresetTalents('P5 Ranged SV', SavedTalents.create({ talentsString: '1-00505000005-34005023020000005' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const TalentsMeleeBMPhase6 = PresetUtils.makePresetTalents('P6 Melee BM', SavedTalents.create({ talentsString: '5500020050501251-0505-33202' }), {
+export const TalentsMeleeBMPhase5 = PresetUtils.makePresetTalents('P5 Melee BM', SavedTalents.create({ talentsString: '5500200505021251-00505-3002' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const TalentsMeleeSVPhase6 = PresetUtils.makePresetTalents('P6 Melee SV', SavedTalents.create({ talentsString: '-055500005-3320202412303051' }), {
+export const TalentsMeleeSVPhase5 = PresetUtils.makePresetTalents('P5 Melee SV', SavedTalents.create({ talentsString: '-00505000005-32024023120000005' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 
-export const TalentsWeavePhase7 = PresetUtils.makePresetTalents('P7 Weave', SavedTalents.create({ talentsString: '-054510005-3305202202303051' }), {
+export const TalentsWeavePhase6 = PresetUtils.makePresetTalents('P6 Weave', SavedTalents.create({ talentsString: '-00505000005-30522023020000005' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const TalentsRangedMMPhase7 = PresetUtils.makePresetTalents('P7 Ranged', SavedTalents.create({ talentsString: '5-05451005503051-3320202' }), {
+export const TalentsRangedMMPhase6 = PresetUtils.makePresetTalents('P6 Ranged MM', SavedTalents.create({ talentsString: '5-005050000150305-3202002' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const TalentsMeleeDWPhase7 = PresetUtils.makePresetTalents('P7 DW', SavedTalents.create({ talentsString: '1-052500305-332020241230305' }), {
+export const TalentsRangedSVPhase6 = PresetUtils.makePresetTalents('P6 Ranged SV', SavedTalents.create({ talentsString: '-00505000005-34005023020000005' }), {
 	customCondition: player => player.getLevel() === 60,
 });
-export const TalentsMelee2HPhase7 = PresetUtils.makePresetTalents('P7 2H', SavedTalents.create({ talentsString: '-055500005-3320202412303051' }), {
+export const TalentsMeleeBMPhase6 = PresetUtils.makePresetTalents('P6 Melee BM', SavedTalents.create({ talentsString: '5500200505001251-00505-3202' }), {
+	customCondition: player => player.getLevel() === 60,
+});
+export const TalentsMeleeSVPhase6 = PresetUtils.makePresetTalents('P6 Melee SV', SavedTalents.create({ talentsString: '-00505000005-32024023120000005' }), {
+	customCondition: player => player.getLevel() === 60,
+});
+
+export const TalentsWeavePhase7 = PresetUtils.makePresetTalents('P7 Weave', SavedTalents.create({ talentsString: '-00505000005-30522023020000005' }), {
+	customCondition: player => player.getLevel() === 60,
+});
+export const TalentsRangedMMPhase7 = PresetUtils.makePresetTalents('P7 Ranged', SavedTalents.create({ talentsString: '5-005050000150305-3202002' }), {
+	customCondition: player => player.getLevel() === 60,
+});
+export const TalentsMeleeDWPhase7 = PresetUtils.makePresetTalents('P7 DW', SavedTalents.create({ talentsString: '1-30505000005-32024023120000005' }), {
+	customCondition: player => player.getLevel() === 60,
+});
+export const TalentsMelee2HPhase7 = PresetUtils.makePresetTalents('P7 2H', SavedTalents.create({ talentsString: '-00505000005-32024023120000005' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 

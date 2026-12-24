@@ -44,7 +44,7 @@ func TestFeralTank(t *testing.T) {
 	}))
 }
 
-var StandardTalents = "500005001-5050321303022151-05002"
+var StandardTalents = "5-552303021230021-05"
 
 var PlayerOptionsDefault = &proto.Player_FeralTankDruid{
 	FeralTankDruid: &proto.FeralTankDruid{

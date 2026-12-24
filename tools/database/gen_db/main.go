@@ -10,6 +10,7 @@ import (
 	"os"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/wowsims/sod/sim"
 	"github.com/wowsims/sod/sim/core"
@@ -17,6 +18,7 @@ import (
 	_ "github.com/wowsims/sod/sim/encounters" // Needed for preset encounters.
 	"github.com/wowsims/sod/tools"
 	"github.com/wowsims/sod/tools/database"
+	"github.com/wowsims/sod/ui/core/talents/trees"
 )
 
 // To do a full re-scrape, delete the previous output file first.
@@ -413,6 +415,16 @@ type RotContainer struct {
 func GetAllRotationSpellIds() map[string][]int32 {
 	sim.RegisterAll()
 
+	// Include every talent-gated Mage spell even when the picker order changes.
+	var mageTrees []string
+	for _, tree := range trees.ForClass("Mage") {
+		var ranks strings.Builder
+		for _, talent := range tree.Talents {
+			ranks.WriteString(strconv.Itoa(talent.MaxPoints))
+		}
+		mageTrees = append(mageTrees, ranks.String())
+	}
+
 	rotMapping := []RotContainer{
 		{Name: "feral", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
 			Class:     proto.Class_ClassDruid,
@@ -448,7 +460,7 @@ func GetAllRotationSpellIds() map[string][]int32 {
 			Class:         proto.Class_ClassMage,
 			Level:         60,
 			Equipment:     &proto.EquipmentSpec{},
-			TalentsString: "2352342212231531-5532323123233121-25221213122351351",
+			TalentsString: strings.Join(mageTrees, "-"),
 		}, &proto.Player_Mage{Mage: &proto.Mage{Options: &proto.Mage_Options{}}}), nil, nil, nil)},
 		{Name: "shadow", Raid: core.SinglePlayerRaidProto(core.WithSpec(&proto.Player{
 			Class:     proto.Class_ClassPriest,

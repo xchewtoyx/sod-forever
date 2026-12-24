@@ -5,74 +5,111 @@
     "talents": [
       {
         "fieldName": "convection",
+        "id": 104773,
+        "name": "Convection",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
           16039,
-          16109,
-          16110,
-          16111,
-          16112
+          16039,
+          16039,
+          16039,
+          16039
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "concussion",
+        "id": 104772,
+        "name": "Concussion",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
           16035,
-          16105,
-          16106,
-          16107,
-          16108
+          16035,
+          16035,
+          16035,
+          16035
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "earthsGrasp",
+        "fieldName": "elementalDevastation",
+        "id": 104769,
+        "name": "Elemental Devastation",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 0
         },
         "spellIds": [
-          16043,
-          16130
+          30160,
+          30160,
+          30160
         ],
-        "maxPoints": 2
+        "maxPoints": 3
       },
       {
-        "fieldName": "elementalWarding",
+        "fieldName": "reverberation",
+        "id": 104767,
+        "name": "Reverberation",
+        "status": "modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
-          28996,
-          28997,
-          28998
+          16040,
+          16040,
+          16040,
+          16040,
+          16040
         ],
-        "maxPoints": 3
+        "maxPoints": 5
       },
       {
-        "fieldName": "callOfFlame",
+        "fieldName": "lightningMastery",
+        "id": 104771,
+        "name": "Elemental Alacrity",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 2
         },
         "spellIds": [
+          16578,
+          16578,
+          16578
+        ],
+        "maxPoints": 3
+      },
+      {
+        "fieldName": "callOfFlame",
+        "id": 104770,
+        "name": "Call of Flame",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 1,
+          "colIdx": 3
+        },
+        "spellIds": [
           16038,
-          16160,
-          16161
+          16038,
+          16038
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "elementalFocus",
+        "id": 104768,
+        "name": "Elemental Focus",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 0
@@ -83,117 +120,154 @@
         "maxPoints": 1
       },
       {
-        "fieldName": "reverberation",
+        "fieldName": "elementalWarding",
+        "id": 104765,
+        "name": "Elemental Warding",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 1
         },
         "spellIds": [
-          16040,
-          16113,
-          16114,
-          16115,
-          16116
+          28996,
+          28996,
+          28996
         ],
-        "maxPoints": 5
-      },
-      {
-        "fieldName": "callOfThunder",
-        "location": {
-          "rowIdx": 2,
-          "colIdx": 2
-        },
-        "spellIds": [
-          16041,
-          16117,
-          16118,
-          16119,
-          16120
-        ],
-        "maxPoints": 5
+        "maxPoints": 3
       },
       {
         "fieldName": "improvedFireTotems",
+        "id": 104764,
+        "name": "Trial by Fire",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 0
         },
         "spellIds": [
           16086,
-          16544
+          16086
         ],
         "maxPoints": 2
       },
       {
         "fieldName": "eyeOfTheStorm",
+        "id": 104763,
+        "name": "Eye of the Storm",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
           29062,
-          29064,
-          29065
+          29062,
+          29062
         ],
         "maxPoints": 3
       },
       {
-        "fieldName": "elementalDevastation",
+        "fieldName": "earthbound",
+        "id": 104762,
+        "name": "Earthbound",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 3,
           "colIdx": 3
         },
         "spellIds": [
-          30160,
-          29179,
-          29180
+          1222988
         ],
-        "maxPoints": 3
+        "maxPoints": 1
       },
       {
         "fieldName": "stormReach",
+        "id": 104761,
+        "name": "Elemental Reach",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 4,
           "colIdx": 0
         },
         "spellIds": [
           28999,
-          29000
+          28999
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "elementalFury",
+        "fieldName": "callOfThunder",
+        "id": 104760,
+        "name": "Call of Thunder",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 1
         },
         "spellIds": [
-          16089
+          16120
         ],
         "maxPoints": 1
       },
       {
-        "fieldName": "lightningMastery",
+        "fieldName": "lightningOverload",
+        "id": 104759,
+        "name": "Lightning Overload",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 2
+        },
+        "spellIds": [
+          408438,
+          408438,
+          408438
+        ],
+        "maxPoints": 3,
+        "prereqLocation": {
+          "rowIdx": 1,
+          "colIdx": 2
+        },
+        "prerequisites": [
+          [
+            104771,
+            3
+          ]
+        ]
+      },
+      {
+        "fieldName": "elementalFury",
+        "id": 104766,
+        "name": "Elemental Fury",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 2
         },
         "spellIds": [
-          16578,
-          16579,
-          16580,
-          16581,
-          16582
+          16089,
+          16089,
+          16089,
+          16089,
+          16089
         ],
         "maxPoints": 5,
         "prereqLocation": {
-          "rowIdx": 2,
+          "rowIdx": 4,
           "colIdx": 2
-        }
+        },
+        "prerequisites": [
+          [
+            104759,
+            3
+          ]
+        ]
       },
       {
         "fieldName": "elementalMastery",
+        "id": 104758,
+        "name": "Lightning Mastery",
+        "status": "not modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
@@ -205,7 +279,13 @@
         "prereqLocation": {
           "rowIdx": 4,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            104760,
+            1
+          ]
+        ]
       }
     ]
   },
@@ -214,185 +294,232 @@
     "backgroundUrl": "https://wow.zamimg.com/images/wow/talents/backgrounds/classic/263.jpg",
     "talents": [
       {
-        "fieldName": "ancestralKnowledge",
+        "fieldName": "earthsGrasp",
+        "id": 104757,
+        "name": "Earth's Grasp",
+        "status": "no sim effect",
+        "location": {
+          "rowIdx": 0,
+          "colIdx": 0
+        },
+        "spellIds": [
+          16043,
+          16043
+        ],
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "thunderingStrikes",
+        "id": 104753,
+        "name": "Thundering Strikes",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
-          17485,
-          17486,
-          17487,
-          17488,
-          17489
+          16255,
+          16255,
+          16255,
+          16255,
+          16255
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "shieldSpecialization",
+        "fieldName": "ancestralKnowledge",
+        "id": 104756,
+        "name": "Ancestral Knowledge",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
-          16253,
-          16298
+          17485,
+          17485,
+          17485,
+          17485,
+          17485
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "guardianTotems",
+        "id": 104754,
+        "name": "Guardian Totems",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 0
         },
         "spellIds": [
           16258,
-          16293
+          16258
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "thunderingStrikes",
+        "fieldName": "mentalDexterity",
+        "id": 104755,
+        "name": "Mental Dexterity",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
-          16255,
-          16302,
-          16303,
-          16304,
-          16305
+          415140,
+          415140,
+          415140
         ],
-        "maxPoints": 5
+        "maxPoints": 3
       },
       {
-        "fieldName": "improvedGhostWolf",
+        "fieldName": "improvedLightningShield",
+        "id": 104751,
+        "name": "Improved Lightning Shield",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 2
         },
         "spellIds": [
-          16262,
-          16287
-        ],
-        "maxPoints": 2
-      },
-      {
-        "fieldName": "improvedLightningShield",
-        "location": {
-          "rowIdx": 1,
-          "colIdx": 3
-        },
-        "spellIds": [
           16261,
-          16290
+          16261,
+          16261
         ],
         "maxPoints": 3
       },
       {
-        "fieldName": "enhancingTotems",
+        "fieldName": "elementalWeapons",
+        "id": 104750,
+        "name": "Elemental Weapons",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 0
         },
         "spellIds": [
-          16259,
-          16295
+          16266,
+          16266,
+          16266
         ],
-        "maxPoints": 2
+        "maxPoints": 3
       },
       {
-        "fieldName": "twoHandedAxesAndMaces",
+        "fieldName": "shamanisticFocus",
+        "id": 104749,
+        "name": "Shamanistic Focus",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 2
         },
         "spellIds": [
-          16269
+          1223030
         ],
         "maxPoints": 1
       },
       {
         "fieldName": "anticipation",
+        "id": 104748,
+        "name": "Anticipation",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 3
         },
         "spellIds": [
           16254,
-          16271,
-          16272,
-          16273,
-          16274
+          16254,
+          16254
+        ],
+        "maxPoints": 3
+      },
+      {
+        "fieldName": "toughness",
+        "id": 104746,
+        "name": "Toughness",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 3,
+          "colIdx": 0
+        },
+        "spellIds": [
+          16252,
+          16252,
+          16252,
+          16252,
+          16252
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "flurry",
+        "id": 104747,
+        "name": "Flurry",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
           16256,
-          16281,
-          16282,
-          16283,
-          16284
+          16256,
+          16256,
+          16256,
+          16256
         ],
         "maxPoints": 5,
         "prereqLocation": {
           "rowIdx": 1,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            104755,
+            3
+          ]
+        ]
       },
       {
-        "fieldName": "toughness",
+        "fieldName": "stormstrike",
+        "id": 104743,
+        "name": "Stormstrike",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 2
         },
         "spellIds": [
-          16252,
-          16306,
-          16307,
-          16308,
-          16309
+          17364
         ],
-        "maxPoints": 5
+        "maxPoints": 1
       },
       {
-        "fieldName": "improvedWeaponTotems",
+        "fieldName": "improvedGhostWolf",
+        "id": 104752,
+        "name": "Improved Ghost Wolf",
+        "status": "no sim effect",
         "location": {
-          "rowIdx": 4,
-          "colIdx": 0
+          "rowIdx": 3,
+          "colIdx": 3
         },
         "spellIds": [
-          29192,
-          29193
+          16262,
+          16262
         ],
         "maxPoints": 2
       },
       {
-        "fieldName": "elementalWeapons",
-        "location": {
-          "rowIdx": 4,
-          "colIdx": 1
-        },
-        "spellIds": [
-          16266,
-          29079,
-          29080
-        ],
-        "maxPoints": 3
-      },
-      {
         "fieldName": "parry",
+        "id": 104745,
+        "name": "Spirit Weapons",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
-          "colIdx": 2
+          "colIdx": 0
         },
         "spellIds": [
           16268
@@ -400,34 +527,86 @@
         "maxPoints": 1
       },
       {
-        "fieldName": "weaponMastery",
+        "fieldName": "mentalQuickness",
+        "id": 104744,
+        "name": "Mental Quickness",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 1
+        },
+        "spellIds": [
+          30812,
+          30812
+        ],
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "improvedStormstrike",
+        "id": 104742,
+        "name": "Improved Stormstrike",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 4,
+          "colIdx": 2
+        },
+        "spellIds": [
+          1223031,
+          1223031
+        ],
+        "maxPoints": 2,
+        "prereqLocation": {
+          "rowIdx": 3,
+          "colIdx": 2
+        },
+        "prerequisites": [
+          [
+            104743,
+            1
+          ]
+        ]
+      },
+      {
+        "fieldName": "maelstromWeapon",
+        "id": 104741,
+        "name": "Maelstrom Weapon",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 2
         },
         "spellIds": [
-          29082,
-          29084,
-          29086,
-          29087,
-          29088
+          408498,
+          408498,
+          408498,
+          408498,
+          408498
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "stormstrike",
+        "fieldName": "rageOfTheFarseer",
+        "id": 104740,
+        "name": "Rage of the Farseer",
+        "status": "not modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
         },
         "spellIds": [
-          17364
+          425336
         ],
         "maxPoints": 1,
         "prereqLocation": {
           "rowIdx": 4,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            104744,
+            2
+          ]
+        ]
       }
     ]
   },
@@ -437,171 +616,222 @@
     "talents": [
       {
         "fieldName": "improvedHealingWave",
+        "id": 104739,
+        "name": "Improved Healing Wave",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 1
         },
         "spellIds": [
           16182,
-          16226,
-          16227,
-          16228,
-          16229
+          16182,
+          16182,
+          16182,
+          16182
         ],
         "maxPoints": 5
       },
       {
         "fieldName": "tidalFocus",
+        "id": 104729,
+        "name": "Tidal Focus",
+        "status": "not modelled",
         "location": {
           "rowIdx": 0,
           "colIdx": 2
         },
         "spellIds": [
           16179,
-          16214,
-          16215,
-          16216,
-          16217
+          16179,
+          16179,
+          16179,
+          16179
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "improvedReincarnation",
+        "fieldName": "mindfulness",
+        "id": 104734,
+        "name": "Mindfulness",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 0
         },
         "spellIds": [
-          16184,
-          16209
+          1223033,
+          1223033,
+          1223033
         ],
-        "maxPoints": 2
+        "maxPoints": 3
       },
       {
-        "fieldName": "ancestralHealing",
+        "fieldName": "healingGrace",
+        "id": 104736,
+        "name": "Natural Grace",
+        "status": "not modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 1
         },
         "spellIds": [
-          16176,
-          16235,
-          16240
+          29187,
+          29187,
+          29187
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "totemicFocus",
+        "id": 104735,
+        "name": "Totemic Focus",
+        "status": "modelled",
         "location": {
           "rowIdx": 1,
           "colIdx": 2
         },
         "spellIds": [
           16173,
-          16222,
-          16223,
-          16224,
-          16225
+          16173,
+          16173,
+          16173,
+          16173
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "naturesGuidance",
+        "fieldName": "improvedReincarnation",
+        "id": 104737,
+        "name": "Improved Reincarnation",
+        "status": "not modelled",
+        "location": {
+          "rowIdx": 1,
+          "colIdx": 3
+        },
+        "spellIds": [
+          16184,
+          16184
+        ],
+        "maxPoints": 2
+      },
+      {
+        "fieldName": "ancestralHealing",
+        "id": 104731,
+        "name": "Ancestral Healing",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 0
         },
         "spellIds": [
-          16180,
-          16196,
-          16198
+          16176,
+          16176,
+          16176
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "healingFocus",
+        "id": 104733,
+        "name": "Healing Focus",
+        "status": "no sim effect",
         "location": {
           "rowIdx": 2,
           "colIdx": 1
         },
         "spellIds": [
           16181,
-          16230,
-          16232,
-          16233,
-          16234
+          16181,
+          16181
         ],
-        "maxPoints": 5
+        "maxPoints": 3
       },
       {
-        "fieldName": "totemicMastery",
+        "fieldName": "waterShield",
+        "id": 104732,
+        "name": "Water Shield",
+        "status": "not modelled",
         "location": {
           "rowIdx": 2,
           "colIdx": 2
         },
         "spellIds": [
-          16189
+          408510
         ],
         "maxPoints": 1
       },
       {
-        "fieldName": "healingGrace",
+        "fieldName": "tidalMastery",
+        "id": 104738,
+        "name": "Tidal Mastery",
+        "status": "not modelled",
         "location": {
-          "rowIdx": 2,
-          "colIdx": 3
+          "rowIdx": 3,
+          "colIdx": 0
         },
         "spellIds": [
-          29187,
-          29189,
-          29191
+          16194,
+          16194,
+          16194,
+          16194,
+          16194
         ],
-        "maxPoints": 3
+        "maxPoints": 5
       },
       {
         "fieldName": "restorativeTotems",
+        "id": 104730,
+        "name": "Restorative Totems",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 1
         },
         "spellIds": [
           16187,
-          16205,
-          16206,
-          16207,
-          16208
+          16187,
+          16187,
+          16187,
+          16187
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "tidalMastery",
+        "fieldName": "manaTideTotem",
+        "id": 104728,
+        "name": "Mana Tide Totem",
+        "status": "not modelled",
         "location": {
           "rowIdx": 3,
           "colIdx": 2
         },
         "spellIds": [
-          16194,
-          16218,
-          16219,
-          16220,
-          16221
+          16190
         ],
-        "maxPoints": 5
+        "maxPoints": 1
       },
       {
         "fieldName": "healingWay",
+        "id": 104727,
+        "name": "Healing Way",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
-          "colIdx": 0
+          "colIdx": 1
         },
         "spellIds": [
           29206,
-          29202,
-          29205
+          29206,
+          29206
         ],
         "maxPoints": 3
       },
       {
         "fieldName": "naturesSwiftness",
+        "id": 104726,
+        "name": "Nature's Swiftness",
+        "status": "not modelled",
         "location": {
           "rowIdx": 4,
           "colIdx": 2
@@ -613,33 +843,45 @@
       },
       {
         "fieldName": "purification",
+        "id": 104725,
+        "name": "Purification",
+        "status": "not modelled",
         "location": {
           "rowIdx": 5,
           "colIdx": 2
         },
         "spellIds": [
           16178,
-          16210,
-          16211,
-          16212,
-          16213
+          16178,
+          16178,
+          16178,
+          16178
         ],
         "maxPoints": 5
       },
       {
-        "fieldName": "manaTideTotem",
+        "fieldName": "riptide",
+        "id": 104724,
+        "name": "Riptide",
+        "status": "not modelled",
         "location": {
           "rowIdx": 6,
           "colIdx": 1
         },
         "spellIds": [
-          16190
+          408521
         ],
         "maxPoints": 1,
         "prereqLocation": {
-          "rowIdx": 3,
+          "rowIdx": 4,
           "colIdx": 1
-        }
+        },
+        "prerequisites": [
+          [
+            104727,
+            3
+          ]
+        ]
       }
     ]
   }

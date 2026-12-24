@@ -11,7 +11,7 @@ func (druid *Druid) registerEnrageSpell() {
 	actionID := core.ActionID{SpellID: 5229}
 	rageMetrics := druid.NewRageMetrics(actionID)
 
-	instantRage := []float64{20, 25, 30}[druid.Talents.ImprovedEnrage]
+	instantRage := 20.0
 	armorMod := 1 - 0.16
 
 	druid.EnrageAura = druid.RegisterAura(core.Aura{

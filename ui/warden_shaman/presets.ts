@@ -78,9 +78,9 @@ export const DefaultAPLs: Record<number, PresetUtils.PresetRotation> = {
 //                                 Talent Presets
 ///////////////////////////////////////////////////////////////////////////
 
-export const TalentsHardCastPhase4 = PresetUtils.makePresetTalents('60 Ele', SavedTalents.create({ talentsString: '55030155000015-050003-500053' }));
-export const TalentsSpellhancePhase4 = PresetUtils.makePresetTalents('60 Spellhance', SavedTalents.create({ talentsString: '5503015000301-05250320550001' }));
-export const TalentsDeepEnhPhase4 = PresetUtils.makePresetTalents('60 Enh', SavedTalents.create({ talentsString: '05033150003-0505032015003151' }));
+export const TalentsHardCastPhase4 = PresetUtils.makePresetTalents('60 Ele', SavedTalents.create({ talentsString: '550530130000101-000003-50005' }));
+export const TalentsSpellhancePhase4 = PresetUtils.makePresetTalents('60 Spellhance', SavedTalents.create({ talentsString: '553500130000001-05020300305001' }));
+export const TalentsDeepEnhPhase4 = PresetUtils.makePresetTalents('60 Enh', SavedTalents.create({ talentsString: '05350313-05000330105101' }));
 
 export const TalentPresets = {
 	[Phase.Phase1]: [],

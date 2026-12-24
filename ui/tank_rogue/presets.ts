@@ -144,51 +144,51 @@ export const DefaultAPLs: Record<number, Record<number, PresetUtils.PresetRotati
 // Default talents. Uses the wowhead calculator format, make the talents on
 // https://wowhead.com/classic/talent-calc and copy the numbers in the url.
 
-export const CombatDagger25Talents = PresetUtils.makePresetTalents('P1 Combat Dagger', SavedTalents.create({ talentsString: '-023305002001' }), {
+export const CombatDagger25Talents = PresetUtils.makePresetTalents('P1 Combat Dagger', SavedTalents.create({ talentsString: '-023003200000001' }), {
 	customCondition: player => player.getLevel() === 25,
 });
 
-export const ColdBloodMutilate40Talents = PresetUtils.makePresetTalents('P2 CB Mutilate', SavedTalents.create({ talentsString: '005303103551--05' }), {
+export const ColdBloodMutilate40Talents = PresetUtils.makePresetTalents('P2 CB Mutilate', SavedTalents.create({ talentsString: '0053030025151--005' }), {
 	customCondition: player => player.getLevel() === 40,
 });
 
-export const IEAMutilate40Talents = PresetUtils.makePresetTalents('P2 CB/IEA Mutilate', SavedTalents.create({ talentsString: '005303121551--05' }), {
+export const IEAMutilate40Talents = PresetUtils.makePresetTalents('P2 CB/IEA Mutilate', SavedTalents.create({ talentsString: '0053230015151--005' }), {
 	customCondition: player => player.getLevel() === 40,
 });
 
-export const CombatMutilate40Talents = PresetUtils.makePresetTalents('P2 AR/BF Mutilate', SavedTalents.create({ talentsString: '-0053052020550100201' }), {
+export const CombatMutilate40Talents = PresetUtils.makePresetTalents('P2 AR/BF Mutilate', SavedTalents.create({ talentsString: '-0050032200002021001' }), {
 	customCondition: player => player.getLevel() === 40,
 });
 
 export const TankMutilate50Talents = PresetUtils.makePresetTalents(
 	'P3 HAT/CttC Mutilate',
-	SavedTalents.create({ talentsString: '00532012-00532500004501001-02' }),
+	SavedTalents.create({ talentsString: '0053200000001-0050230000001021-002' }),
 	{
 		customCondition: player => player.getLevel() === 50,
 	},
 );
 
-export const TankSaber50Talents = PresetUtils.makePresetTalents('P3 Saber Carnage', SavedTalents.create({ talentsString: '0053221-02505501000501031' }), {
+export const TankSaber50Talents = PresetUtils.makePresetTalents('P3 Saber Carnage', SavedTalents.create({ talentsString: '0053020000001-0250330010001021' }), {
 	customCondition: player => player.getLevel() === 50,
 });
 
-export const TankBladeFlurry50Talents = PresetUtils.makePresetTalents('P3 BF Poison', SavedTalents.create({ talentsString: '0053221205-02330520000501' }), {
+export const TankBladeFlurry50Talents = PresetUtils.makePresetTalents('P3 BF Poison', SavedTalents.create({ talentsString: '0053220005001-0230030200000021' }), {
 	customCondition: player => player.getLevel() === 50,
 });
 
-export const TankSaber60Talents = PresetUtils.makePresetTalents('P4 Saber', SavedTalents.create({ talentsString: '305323102-0230550100050150131' }), {
+export const TankSaber60Talents = PresetUtils.makePresetTalents('P4 Saber', SavedTalents.create({ talentsString: '0053030020001-3230330010001321501' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 
-export const P5TankSaberTalents = PresetUtils.makePresetTalents('P5 Saber', SavedTalents.create({ talentsString: '30532312-0230550100050140231' }), {
+export const P5TankSaberTalents = PresetUtils.makePresetTalents('P5 Saber', SavedTalents.create({ talentsString: '0053230000001-3230330010002321401' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 
-export const P6TankMGTalents = PresetUtils.makePresetTalents('P6 Main Gauche', SavedTalents.create({ talentsString: '305303125-023055010005013013' }), {
+export const P6TankMGTalents = PresetUtils.makePresetTalents('P6 Main Gauche', SavedTalents.create({ talentsString: '0053230020001-32303300100013213' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 
-export const P6TankSaberTalents = PresetUtils.makePresetTalents('P6 Saber', SavedTalents.create({ talentsString: '305303105-0230550100050130231' }), {
+export const P6TankSaberTalents = PresetUtils.makePresetTalents('P6 Saber', SavedTalents.create({ talentsString: '0053030020001-3230330010002321301' }), {
 	customCondition: player => player.getLevel() === 60,
 });
 

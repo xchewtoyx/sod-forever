@@ -257,14 +257,6 @@ function playerSpecAndTalentInternal<T extends Spec>(
 function playerSpecAndTalent<T extends Spec>(spec: T, talentName: keyof SpecTalents<T>, extraCondition?: (player: Player<T>) => boolean): PlayerProvider {
 	return playerSpecAndTalentInternal(spec, talentName, false, extraCondition);
 }
-function playerSpecAndMissingTalent<T extends Spec>(
-	spec: T,
-	talentName: keyof SpecTalents<T>,
-	extraCondition?: (player: Player<T>) => boolean,
-): PlayerProvider {
-	return playerSpecAndTalentInternal(spec, talentName, true, extraCondition);
-}
-
 function raidBuff(buffName: keyof RaidBuffs): RaidProvider {
 	return (raid: Raid): boolean => {
 		return Boolean(raid.getBuffs()[buffName]);
@@ -331,14 +323,9 @@ const RAID_STATS_OPTIONS: RaidStatsOptions = {
 					label: 'Stats',
 					effects: [
 						{
-							label: 'Improved Gift of the Wild',
-							actionId: ActionId.fromSpellId(17051),
-							playerData: playerClassAndTalent(Class.ClassDruid, 'improvedMarkOfTheWild'),
-						},
-						{
 							label: 'Gift of the Wild',
 							actionId: ActionId.fromSpellId(48470),
-							playerData: playerClassAndMissingTalent(Class.ClassDruid, 'improvedMarkOfTheWild'),
+							playerData: playerClass(Class.ClassDruid),
 						},
 					],
 				},
@@ -356,22 +343,9 @@ const RAID_STATS_OPTIONS: RaidStatsOptions = {
 					label: 'Armor',
 					effects: [
 						{
-							label: 'Improved Devotion Aura',
-							actionId: ActionId.fromSpellId(20140),
-							playerData: playerClassAndTalent(
-								Class.ClassPaladin,
-								'improvedDevotionAura',
-								player => player.getSpecOptions().aura == PaladinAura.DevotionAura,
-							),
-						},
-						{
 							label: 'Devotion Aura',
 							actionId: ActionId.fromSpellId(48942),
-							playerData: playerClassAndMissingTalent(
-								Class.ClassPaladin,
-								'improvedDevotionAura',
-								player => player.getSpecOptions().aura == PaladinAura.DevotionAura,
-							),
+							playerData: playerClass(Class.ClassPaladin, player => player.getSpecOptions().aura == PaladinAura.DevotionAura),
 						},
 						{
 							label: 'Scroll of Protection',
@@ -384,14 +358,9 @@ const RAID_STATS_OPTIONS: RaidStatsOptions = {
 					label: 'Stamina',
 					effects: [
 						{
-							label: 'Improved Power Word Fortitude',
-							actionId: ActionId.fromSpellId(14767),
-							playerData: playerClassAndTalent(Class.ClassPriest, 'improvedPowerWordFortitude'),
-						},
-						{
 							label: 'Power Word Fortitude',
 							actionId: ActionId.fromSpellId(48161),
-							playerData: playerClassAndMissingTalent(Class.ClassPriest, 'improvedPowerWordFortitude'),
+							playerData: playerClass(Class.ClassPriest),
 						},
 						{
 							label: 'Scroll of Stamina',
@@ -459,22 +428,9 @@ const RAID_STATS_OPTIONS: RaidStatsOptions = {
 							playerData: playerClass(Class.ClassPaladin),
 						},
 						{
-							label: 'Improved Battle Shout',
-							actionId: ActionId.fromSpellId(12861),
-							playerData: playerClassAndTalent(
-								Class.ClassWarrior,
-								'improvedBattleShout',
-								player => player.getSpecOptions().shout == WarriorShout.WarriorShoutBattle,
-							),
-						},
-						{
 							label: 'Battle Shout',
 							actionId: ActionId.fromSpellId(47436),
-							playerData: playerClassAndMissingTalent(
-								Class.ClassWarrior,
-								'improvedBattleShout',
-								player => player.getSpecOptions().shout == WarriorShout.WarriorShoutBattle,
-							),
+							playerData: playerClass(Class.ClassWarrior, player => player.getSpecOptions().shout == WarriorShout.WarriorShoutBattle),
 						},
 					],
 				},
@@ -502,14 +458,9 @@ const RAID_STATS_OPTIONS: RaidStatsOptions = {
 					label: 'MP5',
 					effects: [
 						{
-							label: 'Improved Blessing of Wisdom',
-							actionId: ActionId.fromSpellId(20245),
-							playerData: playerClassAndTalent(Class.ClassPaladin, 'improvedBlessingOfWisdom'),
-						},
-						{
 							label: 'Blessing of Wisdom',
 							actionId: ActionId.fromSpellId(48938),
-							playerData: playerClassAndMissingTalent(Class.ClassPaladin, 'improvedBlessingOfWisdom'),
+							playerData: playerClass(Class.ClassPaladin),
 						},
 					],
 				},
@@ -647,32 +598,17 @@ const RAID_STATS_OPTIONS: RaidStatsOptions = {
 							),
 						},
 						{
-							label: 'Improved Demoralizing Shout',
-							actionId: ActionId.fromSpellId(12879),
-							playerData: playerClassAndTalent(Class.ClassWarrior, 'improvedDemoralizingShout'),
-						},
-						{
 							label: 'Demoralizing Shout',
 							actionId: ActionId.fromSpellId(11556),
-							playerData: playerClassAndMissingTalent(Class.ClassWarrior, 'improvedDemoralizingShout'),
-						},
-						{
-							label: 'Improved Demoralizing Roar',
-							actionId: ActionId.fromSpellId(16862),
-							playerData: playerSpecAndTalent(
-								Spec.SpecFeralTankDruid,
-								'feralAggression',
-								player => player.getSimpleRotation().maintainDemoralizingRoar,
-							),
+							playerData: playerClass(Class.ClassWarrior),
 						},
 						{
 							label: 'Demoralizing Roar',
 							actionId: ActionId.fromSpellId(9898),
-							playerData: playerSpecAndMissingTalent(
-								Spec.SpecFeralTankDruid,
-								'feralAggression',
-								player => player.getSimpleRotation().maintainDemoralizingRoar,
-							),
+							playerData: {
+								class: Class.ClassDruid,
+								condition: player => player.isSpec(Spec.SpecFeralTankDruid) && (player as Player<Spec.SpecFeralTankDruid>).getSimpleRotation().maintainDemoralizingRoar,
+							},
 						},
 						// {
 						// 	label: 'Improved Curse of Weakness',
