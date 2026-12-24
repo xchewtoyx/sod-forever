@@ -11,6 +11,8 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
+var preset string
+
 var simCmd = &cobra.Command{
 	Use:   "sim",
 	Short: "simulate items & settings",
@@ -21,6 +23,7 @@ func init() {
 	simCmd.Flags().StringVar(&infile, "infile", "input.json", "location of input file (RaidSimRequest in protojson format)")
 	simCmd.Flags().StringVar(&outfile, "outfile", "", "location of output file, defaults to stdout")
 	simCmd.Flags().BoolVar(&verbose, "verbose", false, "print information during runtime")
+	simCmd.Flags().StringVar(&preset, "preset", "", "solo encounter: levelling or levelling+2")
 	simCmd.MarkFlagRequired("infile")
 }
 
@@ -34,6 +37,12 @@ func simMain(cmd *cobra.Command, args []string) {
 	err = protojson.UnmarshalOptions{DiscardUnknown: true}.Unmarshal(data, input)
 	if err != nil {
 		log.Fatalf("failed to load input json file: %s", err)
+	}
+
+	if preset != "" {
+		if err := applyLevelling(input, preset); err != nil {
+			log.Fatal(err)
+		}
 	}
 
 	var output []byte

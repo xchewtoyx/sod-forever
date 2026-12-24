@@ -7,13 +7,20 @@ import (
 )
 
 func (warrior *Warrior) registerBloodthirstSpell(cdTimer *core.Timer) {
-	if !warrior.Talents.Bloodthirst {
+	if !warrior.Talents.Bloodthirst || warrior.Level < 40 {
 		return
 	}
 
+	levels := [...]int32{40, 48, 54, 60}
+	rank := 0
+	for rank+1 < len(levels) && levels[rank+1] <= warrior.Level {
+		rank++
+	}
 	warrior.Bloodthirst = warrior.RegisterSpell(AnyStance, core.SpellConfig{
 		ClassSpellMask: ClassSpellMask_WarriorBloodthirst,
-		ActionID:       core.ActionID{SpellID: 23894},
+		ActionID:       core.ActionID{SpellID: [...]int32{23881, 23892, 23893, 23894}[rank]},
+		RequiredLevel:  int(levels[rank]),
+		Rank:           rank + 1,
 		SpellSchool:    core.SpellSchoolPhysical,
 		DefenseType:    core.DefenseTypeMelee,
 		ProcMask:       core.ProcMaskMeleeMHSpecial,
