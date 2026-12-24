@@ -11,9 +11,9 @@ import (
 const CorruptionRanks = 7
 
 func (warlock *Warlock) getCorruptionConfig(rank int) core.SpellConfig {
-	dotTickCoeff := [CorruptionRanks + 1]float64{0, .08, .155, .167, .167, .167, .167, .167}[rank] // per tick
+	// ForeverDB build 1.60.1.71619, all ranks: https://foreverdb.net/spell/6222
 	ticks := [CorruptionRanks + 1]int32{0, 4, 5, 6, 6, 6, 6, 6}[rank]
-	baseDamage := [CorruptionRanks + 1]float64{0, 40, 90, 222, 324, 486, 666, 822}[rank] / float64(ticks)
+	tickDamage := [CorruptionRanks + 1]float64{0, 40, 65, 132, 168, 240, 342, 438}[rank] / float64(ticks)
 	spellId := [CorruptionRanks + 1]int32{0, 172, 6222, 6223, 7648, 11671, 11672, 25311}[rank]
 	manaCost := [CorruptionRanks + 1]float64{0, 35, 55, 100, 160, 225, 290, 340}[rank]
 	level := [CorruptionRanks + 1]int{0, 4, 14, 24, 34, 44, 54, 60}[rank]
@@ -57,10 +57,11 @@ func (warlock *Warlock) getCorruptionConfig(rank int) core.SpellConfig {
 
 			NumberOfTicks:    ticks,
 			TickLength:       time.Second * 3,
-			BonusCoefficient: dotTickCoeff,
+			BonusCoefficient: 0.2,
+			DamageMultiplier: 1 + 0.02*float64(warlock.Talents.ImprovedCorruption),
 
 			OnSnapshot: func(sim *core.Simulation, target *core.Unit, dot *core.Dot, isRollover bool) {
-				dot.Snapshot(target, baseDamage, isRollover)
+				dot.Snapshot(target, tickDamage, isRollover)
 				if !isRollover {
 					if warlock.zilaGularAura.IsActive() {
 						dot.SnapshotAttackerMultiplier *= 1.10
@@ -92,11 +93,10 @@ func (warlock *Warlock) getCorruptionConfig(rank int) core.SpellConfig {
 				}
 				return dot.CalcSnapshotDamage(sim, target, dot.Spell.OutcomeExpectedMagicAlwaysHit)
 			} else {
-				baseDamage := baseDamage / float64(ticks)
 				if hasPandemicRune {
-					return spell.CalcPeriodicDamage(sim, target, baseDamage, spell.OutcomeExpectedMagicCrit)
+					return spell.CalcPeriodicDamage(sim, target, tickDamage, spell.OutcomeExpectedMagicCrit)
 				}
-				return spell.CalcPeriodicDamage(sim, target, baseDamage, spell.OutcomeExpectedMagicAlwaysHit)
+				return spell.CalcPeriodicDamage(sim, target, tickDamage, spell.OutcomeExpectedMagicAlwaysHit)
 			}
 		},
 	}
