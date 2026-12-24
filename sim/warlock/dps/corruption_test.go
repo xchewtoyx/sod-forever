@@ -176,3 +176,55 @@ func TestForeverCorruptionSupport(t *testing.T) {
 		}
 	}
 }
+
+func TestForeverCorruptionRefresh(t *testing.T) {
+	for _, build := range []string{"000", "005"} {
+		sim, w := corruptionSim(14, build)
+		spell := w.Corruption[1]
+		spell.CurDot().Apply(sim)
+		refresh := w.NewAPLValue(w.Rotation, &proto.APLValue{
+			Value: &proto.APLValue_WarlockShouldRefreshCorruption{
+				WarlockShouldRefreshCorruption: &proto.APLValueWarlockShouldRefreshCorruption{},
+			},
+		})
+		if refresh.GetBool(sim) {
+			t.Errorf("%s refreshed unchanged Corruption", build)
+		}
+		w.PseudoStats.DamageDealtMultiplier *= 1.2
+		if !refresh.GetBool(sim) {
+			t.Errorf("%s missed 20%% refresh", build)
+		}
+	}
+}
+
+// The retained SoD copy spells use the source base snapshot and their own modifiers.
+func TestForeverCorruptionCopies(t *testing.T) {
+	for _, build := range []string{"000", "005"} {
+		req := corruptionRequest(60, build)
+		req.Raid.Parties[0].Players[0].Equipment.Items = []*proto.ItemSpec{
+			{Id: 236066, Rune: int32(proto.WarlockRune_RuneBeltInvocation)}, {Id: 236059}, {Id: 236060}, {Id: 236061},
+		}
+		sim := core.NewSim(req, simsignals.CreateSignals())
+		sim.Reset()
+		w := sim.Raid.Parties[0].Players[0].(*DpsWarlock)
+		spell := w.Corruption[6]
+		dot := spell.CurDot()
+		invocation := w.GetSpell(core.ActionID{SpellID: 426241})
+		pulse := w.GetSpell(core.ActionID{SpellID: 1219428})
+		dot.Apply(sim)
+		want := spell.ExpectedTickDamageFromCurrentSnapshot(sim, w.CurrentTarget)
+		checkTick(t, "Invocation on gain", invocation.SpellMetrics[0].TotalDamage, want)
+		w.OnSpellHitDealt(sim, w.ShadowBolt[0], &core.SpellResult{Target: w.CurrentTarget, Outcome: core.OutcomeCrit})
+		checkTick(t, "Plagueheart", pulse.SpellMetrics[0].TotalDamage, 0.33*want)
+		for dot.TickCount < 4 {
+			if sim.Step() {
+				t.Fatal("Corruption expired before the late refresh")
+			}
+		}
+		checkTick(t, "scheduled", spell.SpellMetrics[0].TotalDamage, 4*want)
+		before := invocation.SpellMetrics[0].TotalDamage
+		dot.ApplyOrReset(sim)
+		checkTick(t, "Invocation on refresh", invocation.SpellMetrics[0].TotalDamage-before, 2*want)
+		t.Logf("%s tick=%.3f Invocation=%.3f late=%.3f pulse=%.3f", build, want, before, invocation.SpellMetrics[0].TotalDamage-before, pulse.SpellMetrics[0].TotalDamage)
+	}
+}

@@ -13,6 +13,7 @@ func (warlock *Warlock) ApplyTalents() {
 
 	// Affliction
 	warlock.applySuppression()
+	warlock.applyImprovedCorruption()
 	warlock.applyNightfall()
 	warlock.applyShadowMastery()
 
@@ -136,6 +137,19 @@ func (warlock *Warlock) applySuppression() {
 		if spell.Flags.Matches(WarlockFlagAffliction) {
 			spell.BonusHitRating += 2 * points * core.CritRatingPerCritChance
 		}
+	})
+}
+
+func (warlock *Warlock) applyImprovedCorruption() {
+	if warlock.Talents.ImprovedCorruption == 0 {
+		return
+	}
+
+	// The spell mask covers copied ticks and keeps the talent on both sides of the refresh comparison.
+	warlock.AddStaticMod(core.SpellModConfig{
+		Kind:       core.SpellMod_DamageDone_Pct,
+		ClassMask:  ClassSpellMask_WarlockCorruption,
+		FloatValue: 1 + 0.02*float64(warlock.Talents.ImprovedCorruption),
 	})
 }
 

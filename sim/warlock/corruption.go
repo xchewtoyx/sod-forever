@@ -58,7 +58,6 @@ func (warlock *Warlock) getCorruptionConfig(rank int) core.SpellConfig {
 			NumberOfTicks:    ticks,
 			TickLength:       time.Second * 3,
 			BonusCoefficient: 0.2,
-			DamageMultiplier: 1 + 0.02*float64(warlock.Talents.ImprovedCorruption),
 
 			OnSnapshot: func(sim *core.Simulation, target *core.Unit, dot *core.Dot, isRollover bool) {
 				dot.Snapshot(target, tickDamage, isRollover)
