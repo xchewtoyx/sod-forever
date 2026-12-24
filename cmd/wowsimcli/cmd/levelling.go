@@ -33,7 +33,11 @@ func applyLevelling(req *proto.RaidSimRequest, name string) error {
 		return fmt.Errorf("unknown preset %q", name)
 	}
 	// Only enable existing SoD implementations with a known Forever trainer source.
-	for _, items := range [][]*proto.ItemSpec{p.Equipment.GetItems(), p.ItemSwap.GetItems()} {
+	loadouts := [][]*proto.ItemSpec{p.Equipment.GetItems()}
+	if p.EnableItemSwap {
+		loadouts = append(loadouts, p.ItemSwap.GetItems())
+	}
+	for _, items := range loadouts {
 		for _, item := range items {
 			runeID := item.GetRune()
 			switch {
@@ -49,6 +53,10 @@ func applyLevelling(req *proto.RaidSimRequest, name string) error {
 		p.Equipment = &proto.EquipmentSpec{}
 	}
 	req.Raid.Buffs, req.Raid.Debuffs, party.Buffs, p.Buffs, p.Consumes = nil, nil, nil, nil, nil
+	req.Raid.TargetDummies = 0
+	if p.Rotation != nil {
+		p.Rotation.StrictSpellRanks = true
+	}
 	p.InFrontOfTarget = true
 	target := &proto.Target{Level: level, Stats: stats.Stats{stats.Armor: mobArmor[level-10]}.ToFloatArray()}
 	req.Encounter = &proto.Encounter{Duration: 30, Targets: []*proto.Target{target}}

@@ -563,7 +563,7 @@ func (spell *Spell) TimeToReady(sim *Simulation) time.Duration {
 
 // Returns whether a call to Cast() would be successful, without actually doing a cast.
 func (spell *Spell) CanCast(sim *Simulation, target *Unit) bool {
-	if spell == nil || spell.RequiredLevel > int(spell.Unit.Level) {
+	if spell == nil || spell.Unit.Level != 0 && spell.RequiredLevel > int(spell.Unit.Level) {
 		return false
 	}
 
@@ -633,7 +633,7 @@ func (spell *Spell) CanCast(sim *Simulation, target *Unit) bool {
 
 // Use to cast the spell at
 func (spell *Spell) Cast(sim *Simulation, target *Unit) bool {
-	if spell.RequiredLevel > int(spell.Unit.Level) {
+	if spell.Unit.Level != 0 && spell.RequiredLevel > int(spell.Unit.Level) {
 		return false
 	}
 	if target == nil {

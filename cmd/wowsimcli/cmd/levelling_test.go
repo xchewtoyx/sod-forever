@@ -40,7 +40,7 @@ func TestLevellingRanks(t *testing.T) {
 			if p.GetWarrior() != nil {
 				p.GetWarrior().Options.StartingRage = 100
 			}
-			req := &proto.RaidSimRequest{Raid: &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{p}}}}, SimOptions: &proto.SimOptions{Iterations: 1, RandomSeed: 42}}
+			req := &proto.RaidSimRequest{Raid: &proto.Raid{TargetDummies: 1, Parties: []*proto.Party{{Players: []*proto.Player{p}}}}, SimOptions: &proto.SimOptions{Iterations: 1, RandomSeed: 42}}
 			for p.Level = 10; p.Level <= 60; p.Level++ {
 				if err := applyLevelling(req, "levelling"); err != nil {
 					t.Fatal(err)
@@ -73,6 +73,9 @@ func TestLevellingRanks(t *testing.T) {
 			if res.Error != nil {
 				t.Fatal(res.Error)
 			}
+			if len(res.RaidMetrics.Parties[0].Players) != 1 || !p.Rotation.StrictSpellRanks {
+				t.Fatal("expected a solo fight with strict rank lookup")
+			}
 			casts := map[int]int32{}
 			for _, a := range res.RaidMetrics.Parties[0].Players[0].Actions {
 				// Exclude the Warrior queue action.
@@ -98,7 +101,14 @@ func TestLevellingPreset(t *testing.T) {
 	if applyLevelling(req, "levelling") == nil {
 		t.Fatal("early rune")
 	}
-	p.Level = 40
+	p.ItemSwap, p.Equipment = &proto.ItemSwap{Items: p.Equipment.Items}, nil
+	for _, enabled := range []bool{true, false} {
+		p.EnableItemSwap = enabled
+		if err := applyLevelling(req, "levelling"); (err != nil) != enabled {
+			t.Fatalf("swap enabled=%v, got %v", enabled, err)
+		}
+	}
+	p.Level, p.Equipment = 40, &proto.EquipmentSpec{Items: p.ItemSwap.Items}
 	for name, want := range map[string]int32{"levelling": 40, "levelling+2": 42} {
 		if err := applyLevelling(req, name); err != nil {
 			t.Fatal(err)

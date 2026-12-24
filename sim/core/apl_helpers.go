@@ -129,6 +129,10 @@ func (rot *APLRotation) GetAPLICDAura(sourceUnit UnitReference, auraId *proto.Ac
 
 func (rot *APLRotation) GetAPLSpell(spellId *proto.ActionID) *Spell {
 	actionID := ProtoToActionID(spellId)
+	// Saved phase 2/3 rotations used the level-60 ID for Bloodthirst casts and cooldowns.
+	if !rot.strictSpellRanks && actionID.SpellID == 23894 && (rot.unit.Level == 40 || rot.unit.Level == 50) {
+		actionID.SpellID = TernaryInt32(rot.unit.Level == 40, 23881, 23892)
+	}
 	var spell *Spell
 
 	if actionID.IsOtherAction(proto.OtherAction_OtherActionPotion) {
