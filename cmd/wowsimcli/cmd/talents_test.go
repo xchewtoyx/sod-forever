@@ -64,3 +64,25 @@ func TestForeverTalentRefusal(t *testing.T) {
 		}
 	}
 }
+
+func TestForeverBloodFrenzyWithoutRage(t *testing.T) {
+	sim.RegisterAll()
+	req := &proto.RaidSimRequest{}
+	if err := protojson.Unmarshal([]byte(`{
+   "allowUnmodelled":true,
+   "raid":{"parties":[{"players":[{
+     "class":"ClassDruid","race":"RaceNightElf","level":60,"balanceDruid":{"options":{}},
+     "talentsString":"-00000000000002",
+     "rotation":{"type":"TypeAPL","priorityList":[{"action":{"castSpell":{"spellId":{"spellId":5178}}}}]}
+   }]}]},
+   "simOptions":{"iterations":2,"randomSeed":42}
+ }`), req); err != nil {
+		t.Fatal(err)
+	}
+	if err := applyLevelling(req, "levelling"); err != nil {
+		t.Fatal(err)
+	}
+	if r := core.RunRaidSimConcurrent(req); r.Error != nil || r.IterationsDone != 2 || !slices.Equal(r.UnmodelledTalents, []string{"Blood Frenzy"}) {
+		t.Fatal(r.Error, r.UnmodelledTalents)
+	}
+}

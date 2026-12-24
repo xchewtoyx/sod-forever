@@ -167,7 +167,7 @@ func (druid *Druid) applyFerocity() {
 }
 
 func (druid *Druid) applyPrimalFury() {
-	if druid.Talents.PrimalFury == 0 {
+	if druid.Talents.PrimalFury == 0 || !druid.HasRageBar() {
 		return
 	}
 
