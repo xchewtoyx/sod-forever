@@ -25,7 +25,13 @@ Check `error`, then read `raidMetrics.dps.avg`. One standard error is `raidMetri
 
 ## Forever talent builds
 
+This fork targets the headless CLI. Browser presets can fail validation. For example, the Phase 7 Fire Mage default spends points in unsupported talents. The browser has no diagnostic opt-in and does not migrate saved settings or shared links. Treat old exports as SoD data even when their digits fit the new trees.
+
 Use the Forever tree order for every request. Old SoD point strings are positional and cannot safely be reused. Each digit is the rank of one talent in row and column order. Separate trees with a hyphen and omit trailing zeroes. The simulator checks ranks and field mappings. It does not check whether a character could spend the points at that level or whether a build meets every prerequisite.
+
+The digits alone cannot identify their source. For example, Paladin `01` meant Divine Intellect in SoD. In Forever it means Divine Strength. Convert one point in Divine Intellect by name to get `-1`. The `sim` and `bulk` commands print the Forever interpretation of allocated points to stderr. Check those names before using results. The `decodelink` command only decodes the original export.
+
+Bulk requests validate the base build before generating gear combinations. A rejected `bulk` command exits with an error and writes no rankings. With explicit opt-in, keep the `unmodelledTalents` diagnostic from stderr alongside the CSV. Use the default non-verbose mode for CSV on stdout.
 
 Convert a target file with `./wowsimcli talents target.json`, or pipe JSON to the same command.
 

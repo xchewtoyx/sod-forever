@@ -8,8 +8,27 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/wowsims/sod/sim/core/proto"
 	"github.com/wowsims/sod/ui/core/talents/trees"
 )
+
+// A valid string can mean different talents in SoD and Forever. Show the
+// interpretation on stderr without changing machine-readable results.
+func reportTalentOrder(w io.Writer, raid *proto.Raid) {
+	for _, party := range raid.GetParties() {
+		for _, player := range party.GetPlayers() {
+			class := strings.TrimPrefix(player.GetClass().String(), "Class")
+			value := player.GetTalentsString()
+			var points []string
+			err := trees.ForClass(class).Walk(value, func(t trees.Talent, rank int) {
+				points = append(points, fmt.Sprintf("%s %d", t.Name, rank))
+			})
+			if err == nil && len(points) > 0 {
+				fmt.Fprintf(w, "Forever %s %q = %s. Rebuild SoD strings by talent ID or name.\n", class, value, strings.Join(points, ", "))
+			}
+		}
+	}
+}
 
 type targetTalent struct {
 	Talent    string

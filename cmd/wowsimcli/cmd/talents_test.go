@@ -13,6 +13,23 @@ import (
 	"google.golang.org/protobuf/encoding/protojson"
 )
 
+func TestForeverTalentOrder(t *testing.T) {
+	player := &proto.Player{Class: proto.Class_ClassPaladin, TalentsString: "01"}
+	raid := &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}}}}
+	var out bytes.Buffer
+	reportTalentOrder(&out, raid)
+	if !strings.Contains(out.String(), `Forever Paladin "01" = Divine Strength 1`) || !strings.Contains(out.String(), "SoD") {
+		t.Fatal(out.String())
+	}
+	out.Reset()
+	if err := convertTargets(strings.NewReader(`{"class":"Paladin","slots":[{"target":[{"talent":"Divine Intellect","ranks":1}]}]}`), &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"talentsString":"-1"`) {
+		t.Fatal(out.String())
+	}
+}
+
 func TestForeverTargets(t *testing.T) {
 	input := `{"class":"Mage","slots":[
  {"slot":"A","target":[{"tree":"Arcane","talent":"Old Label","id":105809,"ranks":1},{"tree":"Frost","talent":"Improved Frostbolt","id":-1,"ranks":5}]},

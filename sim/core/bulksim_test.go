@@ -1,6 +1,8 @@
 package core
 
 import (
+	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -86,6 +88,32 @@ func createEquipmentFromItems(items ...*itemWithSlot) *proto.EquipmentSpec {
 		}
 	}
 	return spec
+}
+
+func TestForeverBulkTalentRefusal(t *testing.T) {
+	player := &proto.Player{
+		Name: "Mage", Class: proto.Class_ClassMage, TalentsString: "0000001",
+		Equipment: createEquipmentFromItems(), Database: &proto.SimDatabase{},
+	}
+	base := &proto.RaidSimRequest{
+		Raid:       &proto.Raid{Parties: []*proto.Party{{Players: []*proto.Player{player}}}},
+		SimOptions: &proto.SimOptions{Iterations: 1},
+	}
+	var calls atomic.Int32
+	bulk := bulkSimRunner{
+		Request: &proto.BulkSimRequest{BaseSettings: base, BulkSettings: &proto.BulkSettings{}},
+		SingleRaidSimRunner: func(req *proto.RaidSimRequest, progress chan *proto.ProgressMetrics, skip bool, signals simsignals.Signals) *proto.RaidSimResult {
+			calls.Add(1)
+			return runSim(req, progress, skip, signals)
+		},
+	}
+	got := bulk.Run(simsignals.CreateSignals(), make(chan *proto.ProgressMetrics, 1))
+	if !strings.Contains(got.GetError().GetMessage(), "Missile Barrage") || got.EquippedGearResult != nil || len(got.Results) != 0 {
+		t.Fatalf("expected named refusal without rankings, got %v", got)
+	}
+	if calls.Load() != 0 || player.Database == nil {
+		t.Fatalf("expected refusal before setup, got %d worker calls and database cleared = %t", calls.Load(), player.Database == nil)
+	}
 }
 
 func TestBulkSim(t *testing.T) {

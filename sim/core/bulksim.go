@@ -85,6 +85,11 @@ func (b *bulkSimRunner) Run(signals simsignals.Signals, progress chan *proto.Pro
 			},
 		}
 	}
+	// Every gear combination shares the same talents. Reject the build before
+	// generating substitutions or launching workers that would all fail.
+	if _, err := validateTalents(b.Request.BaseSettings); err != nil {
+		return &proto.BulkSimResult{Error: &proto.ErrorOutcome{Message: err.Error()}}
+	}
 	if player.GetDatabase() != nil {
 		addToDatabase(player.GetDatabase())
 	}
