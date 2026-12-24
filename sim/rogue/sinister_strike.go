@@ -7,23 +7,19 @@ import (
 )
 
 func (rogue *Rogue) registerSinisterStrikeSpell() {
-	flatDamageBonus := map[int32]float64{
-		25: 15,
-		40: 33,
-		50: 52,
-		60: 68,
-	}[rogue.Level]
-
-	spellID := map[int32]int32{
-		25: 1759,
-		40: 8621,
-		50: 11293,
-		60: 11294,
-	}[rogue.Level]
+	levels := [...]int32{1, 6, 14, 22, 30, 38, 46, 54}
+	rank := 0
+	for rank+1 < len(levels) && levels[rank+1] <= rogue.Level {
+		rank++
+	}
+	spellID := [...]int32{1752, 1757, 1758, 1759, 1760, 8621, 11293, 11294}[rank]
+	flatDamageBonus := [...]float64{3, 6, 10, 15, 22, 33, 52, 68}[rank]
 
 	rogue.SinisterStrike = rogue.RegisterSpell(core.SpellConfig{
 		ClassSpellMask: ClassSpellMask_RogueSinisterStrike,
 		ActionID:       core.ActionID{SpellID: spellID},
+		RequiredLevel:  int(levels[rank]),
+		Rank:           rank + 1,
 		SpellSchool:    core.SpellSchoolPhysical,
 		DefenseType:    core.DefenseTypeMelee,
 		ProcMask:       core.ProcMaskMeleeMHSpecial,

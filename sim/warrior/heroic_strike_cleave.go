@@ -5,19 +5,13 @@ import (
 )
 
 func (warrior *Warrior) registerHeroicStrikeSpell(realismICD *core.Cooldown) {
-	flatDamageBonus := map[int32]float64{
-		25: 44,
-		40: 80,
-		50: 111,
-		60: core.TernaryFloat64(core.IncludeAQ, 157, 138),
-	}[warrior.Level]
-
-	spellID := map[int32]int32{
-		25: 1608,
-		40: 11565,
-		50: 11566,
-		60: core.TernaryInt32(core.IncludeAQ, 25286, 11567),
-	}[warrior.Level]
+	levels := [...]int32{1, 8, 16, 24, 32, 40, 48, 56, 60}
+	rank := 0
+	for rank+1 < len(levels) && levels[rank+1] <= warrior.Level && (rank+1 < len(levels)-1 || core.IncludeAQ) {
+		rank++
+	}
+	spellID := [...]int32{78, 284, 285, 1608, 11564, 11565, 11566, 11567, 25286}[rank]
+	flatDamageBonus := [...]float64{11, 21, 32, 44, 58, 80, 111, 138, 157}[rank]
 
 	// No known equation
 	threat := map[int32]float64{
@@ -29,6 +23,8 @@ func (warrior *Warrior) registerHeroicStrikeSpell(realismICD *core.Cooldown) {
 
 	warrior.HeroicStrike = warrior.RegisterSpell(AnyStance, core.SpellConfig{
 		ActionID:       core.ActionID{SpellID: spellID},
+		RequiredLevel:  int(levels[rank]),
+		Rank:           rank + 1,
 		ClassSpellMask: ClassSpellMask_WarriorHeroicStrike,
 		SpellSchool:    core.SpellSchoolPhysical,
 		DefenseType:    core.DefenseTypeMelee,
@@ -65,19 +61,12 @@ func (warrior *Warrior) registerHeroicStrikeSpell(realismICD *core.Cooldown) {
 }
 
 func (warrior *Warrior) registerCleaveSpell(realismICD *core.Cooldown) {
-	flatDamageBonus := map[int32]float64{
-		25: 5,
-		40: 18,
-		50: 32,
-		60: 50,
-	}[warrior.Level]
-
-	spellID := map[int32]int32{
-		25: 845,
-		40: 11608,
-		50: 11609,
-		60: 20569,
-	}[warrior.Level]
+	if warrior.Level < 20 {
+		return
+	}
+	rank := warrior.Level/10 - 2
+	spellID := [...]int32{845, 7369, 11608, 11609, 20569}[rank]
+	flatDamageBonus := [...]float64{5, 10, 18, 32, 50}[rank]
 
 	threat := map[int32]float64{
 		25: 20, //guess
@@ -93,6 +82,8 @@ func (warrior *Warrior) registerCleaveSpell(realismICD *core.Cooldown) {
 
 	warrior.Cleave = warrior.RegisterSpell(AnyStance, core.SpellConfig{
 		ActionID:       core.ActionID{SpellID: spellID},
+		RequiredLevel:  int(rank+2) * 10,
+		Rank:           int(rank) + 1,
 		ClassSpellMask: ClassSpellMask_WarriorCleave,
 		SpellSchool:    core.SpellSchoolPhysical,
 		DefenseType:    core.DefenseTypeMelee,

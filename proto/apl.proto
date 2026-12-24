@@ -19,6 +19,7 @@ message APLRotation {
     Type type = 3;
 
     SimpleRotation simple = 4;
+    bool strict_spell_ranks = 5;
 
 	repeated APLPrepullAction prepull_actions = 1;
 	repeated APLListItem priority_list = 2;
