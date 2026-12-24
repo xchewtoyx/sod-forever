@@ -1,5 +1,4 @@
 import * as OtherInputs from '../core/components/other_inputs.js';
-import { SPELL_HIT_RATING_PER_HIT_CHANCE } from '../core/constants/mechanics';
 import { Phase } from '../core/constants/other.js';
 import { IndividualSimUI, registerSpecConfig } from '../core/individual_sim_ui.js';
 import { Player } from '../core/player.js';
@@ -92,16 +91,6 @@ const SPEC_CONFIG = registerSpecConfig(Spec.SpecMage, {
 		partyBuffs: Presets.DefaultBuild.settings!.partyBuffs!,
 		individualBuffs: Presets.DefaultBuild.settings!.buffs!,
 		debuffs: Presets.DefaultBuild.settings!.debuffs!,
-	},
-
-	modifyDisplayStats: (player: Player<Spec.SpecMage>) => {
-		let stats = new Stats();
-		stats = stats.addPseudoStat(PseudoStat.PseudoStatSchoolHitFire, player.getTalents().elementalPrecision * 2 * SPELL_HIT_RATING_PER_HIT_CHANCE);
-		stats = stats.addPseudoStat(PseudoStat.PseudoStatSchoolHitFrost, player.getTalents().elementalPrecision * 2 * SPELL_HIT_RATING_PER_HIT_CHANCE);
-
-		return {
-			talents: stats,
-		};
 	},
 
 	// IconInputs to include in the 'Player' section on the settings tab.

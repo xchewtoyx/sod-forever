@@ -451,7 +451,7 @@ The table includes every talent so that value changes are covered even when Fore
 | Fire | Combustion | 105781 |  | not modelled |
 | Frost | Frost Warding | 105780 |  | not modelled |
 | Frost | Improved Frostbolt | 105779 |  | modelled |
-| Frost | Precision | 105778 |  | not modelled |
+| Frost | Precision | 105778 |  | modelled |
 | Frost | Ice Shards | 105777 |  | modelled |
 | Frost | Frostbite | 105774 |  | not modelled |
 | Frost | Improved Frost Nova | 105775 |  | no sim effect |

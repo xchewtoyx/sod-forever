@@ -82,6 +82,32 @@ func TestForeverTalentRefusal(t *testing.T) {
 	}
 }
 
+func TestForeverPrecisionLevelling(t *testing.T) {
+	sim.RegisterAll()
+	req := &proto.RaidSimRequest{}
+	if err := protojson.Unmarshal([]byte(`{
+		"raid":{"parties":[{"players":[{
+			"class":"ClassMage","race":"RaceHuman","level":12,"mage":{"options":{}},
+			"talentsString":"--003",
+			"rotation":{"type":"TypeAPL","priorityList":[{"action":{"castSpell":{"spellId":{"spellId":5143}}}}]}
+		}]}]},
+		"simOptions":{"iterations":3,"randomSeed":42}
+	}`), req); err != nil {
+		t.Fatal(err)
+	}
+	if err := applyLevelling(req, "levelling"); err != nil {
+		t.Fatal(err)
+	}
+	if r := core.RunRaidSimConcurrent(req); r.Error != nil || len(r.UnmodelledTalents) != 0 || r.IterationsDone != 3 || r.GetRaidMetrics().GetDps().GetAvg() <= 0 {
+		t.Fatal(r)
+	}
+	// Spend one of the three points on Frost Warding instead.
+	req.Raid.Parties[0].Players[0].TalentsString = "--102"
+	if r := core.RunRaidSimConcurrent(req); !strings.Contains(r.GetError().GetMessage(), "unmodelled talents: Frost Warding (") || r.IterationsDone != 0 {
+		t.Fatal(r)
+	}
+}
+
 func TestForeverBloodFrenzyWithoutRage(t *testing.T) {
 	sim.RegisterAll()
 	req := &proto.RaidSimRequest{}

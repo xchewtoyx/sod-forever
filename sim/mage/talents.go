@@ -106,15 +106,8 @@ func (mage *Mage) applyFrostTalents() {
 	mage.applyImprovedBlizzard()
 	mage.applyWintersChill()
 
-	// Elemental Precision
-	if mage.Talents.ElementalPrecision > 0 {
-		mage.AddStaticMod(core.SpellModConfig{
-			Kind:       core.SpellMod_BonusHit_Flat,
-			ClassMask:  ClassSpellMask_MageAll,
-			School:     core.SpellSchoolFire | core.SpellSchoolFrost,
-			FloatValue: 2 * float64(mage.Talents.ElementalPrecision) * core.SpellHitRatingPerHitChance,
-		})
-	}
+	// Forever Precision (29438) keeps the Elemental Precision wire field.
+	mage.PseudoStats.SchoolBonusHitChance.AddToMagicSchools(2 * float64(mage.Talents.ElementalPrecision) * core.SpellHitRatingPerHitChance)
 
 	// Ice Shards
 	if mage.Talents.IceShards > 0 {
