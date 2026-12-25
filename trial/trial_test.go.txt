@@ -1,0 +1,39 @@
+package mage
+
+import (
+	"fmt"
+	"math"
+	"testing"
+
+	"github.com/wowsims/forever/sim/core"
+	"github.com/wowsims/forever/sim/core/proto"
+	"github.com/wowsims/forever/sim/core/spelldata"
+)
+
+func TestTrialHit(t *testing.T) {
+	core.TrialLevel = 12
+	defer func() { core.TrialLevel = 60 }()
+	for i := 0; i < 4; i++ {
+		sim, m := newMageSimAgainst(fmt.Sprintf("--00%d", i), &proto.Encounter{Duration: 30, Targets: []*proto.Target{{Level: 12}, {Level: 15}}})
+		if m.Level != 12 || m.Talents.Precision != int32(i) {
+			t.Fatal(m.Level, m.Talents.Precision)
+		}
+		for j := 0; j < 2; j++ {
+			target := sim.Encounter.ActiveTargetUnits[j]
+			table := m.AttackTables[target.UnitIndex]
+			physical := (&core.Spell{Unit: &m.Unit, ProcMask: core.ProcMaskMeleeMHAuto}).PhysicalHitChance(table)
+			for _, id := range []int32{spelldata.MustFind(5143).PeriodicEffect().TriggerID, 2136, 205} {
+				s := m.GetSpell(core.ActionID{SpellID: id})
+				if s == nil {
+					t.Fatal(id)
+				}
+				hit := s.SpellHitChance(target)
+				miss := s.SpellChanceToMiss(table)
+				t.Logf("rank=%d L%d spell=%d hit=%.4f miss=%.4f physical=%.4f", i, target.Level, id, hit, miss, physical)
+				if physical != 0 || math.Abs(hit-float64(i)*0.02) > 1e-8 || math.Abs(miss-math.Max(0.01, []float64{.04, .17}[j]-float64(i)*.02)) > 1e-8 {
+					t.Error("mismatch")
+				}
+			}
+		}
+	}
+}
