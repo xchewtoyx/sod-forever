@@ -1,0 +1,526 @@
+use forever_engine::{
+    contracts::prepared_v2::PreparedV2, prepare_json_with, prepared_refusals, simulate,
+    simulate_prepared, simulate_prepared_gated, validate_prepared, Gated, PrepareError,
+    PreparedError, RaidError, Refusal, Request, Rules, SOURCE_REVISION,
+};
+use serde::Deserialize;
+use std::{
+    env, fs,
+    hint::black_box,
+    io::Write,
+    path::{Path, PathBuf},
+    process,
+};
+
+/// Reads only the schema version so each contract keeps its own strict parser.
+#[derive(Deserialize)]
+struct SchemaPeek {
+    schema_version: Option<u32>,
+}
+
+fn prepared_v2(input: &[u8]) -> Result<Option<PreparedV2>, String> {
+    let peek: SchemaPeek =
+        serde_json::from_slice(input).map_err(|err| format!("request rejected: {err}"))?;
+    if peek.schema_version != Some(2) {
+        return Ok(None);
+    }
+    serde_json::from_slice(input)
+        .map(Some)
+        .map_err(|err| format!("prepared input rejected: {err}"))
+}
+
+/// The process id that keeps concurrent writers' temporary files apart. WebAssembly has no
+/// process ids (std panics asking for one), and a host runs one instance per output there.
+#[cfg(not(target_family = "wasm"))]
+fn process_id() -> u32 {
+    process::id()
+}
+
+#[cfg(target_family = "wasm")]
+fn process_id() -> u32 {
+    0
+}
+
+/// Writes `contents` to `path` so a reader sees the whole file or none of it.
+///
+/// The bytes go to a hidden sibling file, which is flushed to disk and then renamed over the
+/// destination. A run that is killed or timed out part way, by a signal, a worker's timeout or
+/// a full disk, leaves at most that sibling behind, never a truncated report. The sibling's
+/// name starts with a dot and ends with `.tmp`, so it is never mistaken for a result.
+fn write_atomically(path: &str, contents: &str) -> Result<(), String> {
+    let destination = Path::new(path);
+    let name = destination
+        .file_name()
+        .ok_or_else(|| format!("{path} is not a file path"))?;
+    let mut sibling = std::ffi::OsString::from(".");
+    sibling.push(name);
+    sibling.push(format!(".{}.tmp", process_id()));
+    let temporary: PathBuf = destination.with_file_name(sibling);
+    let written = fs::File::create(&temporary)
+        .and_then(|mut file| {
+            file.write_all(contents.as_bytes())?;
+            file.sync_all()
+        })
+        .and_then(|()| fs::rename(&temporary, destination));
+    if let Err(err) = written {
+        // Best effort: the error being reported is the write's, not the cleanup's.
+        let _ = fs::remove_file(&temporary);
+        return Err(err.to_string());
+    }
+    Ok(())
+}
+
+/// What ended a run without its output, and the exit status that tells a caller which.
+///
+/// Status 1 is any error. With `sim --gate`, the coverage gate's refusal and an input that
+/// fails validation have a status of their own, so a worker that runs the gate and the
+/// simulation as one process can tell a fallback from a fault without reading messages.
+struct Failure {
+    status: i32,
+    message: Option<String>,
+}
+
+/// The exit status of `sim --gate` when the gate refuses a valid input: its report is on
+/// standard output, as `check` prints it, and nothing was simulated.
+const EXIT_REFUSED: i32 = 3;
+/// The exit status of `sim --gate` when the prepared input fails validation.
+const EXIT_REJECTED: i32 = 4;
+/// The exit status of `prepare` and `sim --request` when Rust preparation does not cover the
+/// request: the refusal is on standard output and Go can prepare the request instead.
+const EXIT_NOT_PREPARED: i32 = 5;
+
+/// Prepares a request in Rust, or ends with `EXIT_NOT_PREPARED` and the refusal on standard
+/// output. A request Rust cannot read is refused too: Go reads protojson itself and decides.
+///
+/// A panic inside preparation is reported the same way, with the code `prepare_fault`, so a
+/// defect in Rust preparation sends the request to Go rather than failing it.
+fn prepare_request(
+    request: &[u8],
+    scenario: &str,
+    rules: Rules,
+) -> Result<serde_json::Value, Failure> {
+    let prepared = std::panic::catch_unwind(|| prepare_json_with(request, scenario, rules))
+        .unwrap_or_else(|panic| {
+            let reason = panic
+                .downcast_ref::<String>()
+                .cloned()
+                .or_else(|| panic.downcast_ref::<&str>().map(|text| text.to_string()))
+                .unwrap_or_else(|| "preparation panicked".to_string());
+            Err(PrepareError::Fault(reason))
+        });
+    prepared.map_err(|err| {
+        let (code, reason) = match &err {
+            PrepareError::Refused(refusal) => (refusal.code.to_string(), refusal.reason.clone()),
+            PrepareError::Invalid(reason) => ("request".to_string(), reason.clone()),
+            PrepareError::Fault(reason) => ("prepare_fault".to_string(), reason.clone()),
+        };
+        println!(
+            "{}",
+            serde_json::json!({"prepared": false, "refusal": {"code": code, "reason": reason}})
+        );
+        Failure {
+            status: EXIT_NOT_PREPARED,
+            message: None,
+        }
+    })
+}
+
+impl From<String> for Failure {
+    fn from(message: String) -> Self {
+        Failure {
+            status: 1,
+            message: Some(message),
+        }
+    }
+}
+
+impl From<&str> for Failure {
+    fn from(message: &str) -> Self {
+        message.to_string().into()
+    }
+}
+
+/// The gate's verdict as `check` prints it.
+fn coverage_report(prepared: &PreparedV2, refusals: &[Refusal]) -> Result<String, String> {
+    let reasons: Vec<&str> = refusals
+        .iter()
+        .map(|refusal| refusal.reason.as_str())
+        .collect();
+    let report = serde_json::json!({
+        "scenario_id": prepared.scenario_id,
+        "supported": refusals.is_empty(),
+        "reasons": reasons,
+        "refusals": refusals,
+    });
+    serde_json::to_string_pretty(&report).map_err(|err| err.to_string())
+}
+
+fn run() -> Result<(), Failure> {
+    let args: Vec<String> = env::args().skip(1).collect();
+    if args == ["version"] {
+        println!(
+            "forever-rust-prototype-{} source-{SOURCE_REVISION}",
+            env!("CARGO_PKG_VERSION")
+        );
+        return Ok(());
+    }
+    if args == ["capabilities"] {
+        println!(
+            "{}",
+            serde_json::json!({
+                "healing_targets": 1,
+                "reference_pin": env!("FOREVER_REFERENCE_REVISION"),
+                "client_build": env!("FOREVER_CLIENT_BUILD"),
+            })
+        );
+        return Ok(());
+    }
+    if args == ["target-levels"] {
+        let (lowest, levels_above) = forever_engine::target_level_range();
+        println!(
+            "{}",
+            serde_json::json!({"lowest": lowest, "levels_above": levels_above})
+        );
+        return Ok(());
+    }
+    if args.is_empty() || args == ["--help"] {
+        println!("forever-engine sim --infile REQUEST.json|PREPARED_V2.json [--outfile RESULT.json] [--trace] [--gate] [--rotation-stats]\nforever-engine sim --request RAID_SIM_REQUEST.json [--scenario ID] [--outfile RESULT.json] [--gate] [--rotation-stats] [--go-rules]\nforever-engine prepare --request RAID_SIM_REQUEST.json [--scenario ID] [--outfile PREPARED_V2.json] [--go-rules]\nforever-engine bench --infile REQUEST.json|PREPARED_V2.json [--outfile RESULT.json] [--warmups 3] [--samples 7]\nforever-engine check --infile PREPARED_V2.json\nforever-engine target-levels\nforever-engine capabilities\nforever-engine version");
+        return Ok(());
+    }
+    if args.len() == 3 && args[0] == "check" && args[1] == "--infile" {
+        let input = fs::read(&args[2]).map_err(|err| err.to_string())?;
+        let prepared = prepared_v2(&input)?.ok_or("check requires a prepared v2 input")?;
+        // An invalid input is an error, never a refusal.
+        validate_prepared(&prepared).map_err(|err| PreparedError::Invalid(err).to_string())?;
+        let refusals = prepared_refusals(&prepared);
+        println!("{}", coverage_report(&prepared, &refusals)?);
+        return Ok(());
+    }
+    if args[0] == "raid" {
+        return raid(&args[1..]);
+    }
+    if args[0] != "sim" && args[0] != "bench" && args[0] != "prepare" {
+        return Err(
+            "expected sim, raid, prepare, bench, check, target-levels, capabilities or version"
+                .into(),
+        );
+    }
+    let mut infile = None;
+    let mut request_file = None;
+    let mut scenario = None;
+    let mut outfile = None;
+    let mut trace = false;
+    let mut gate = false;
+    // Add the rotation the application shows and Go's validation messages of its lines, as
+    // MythicSim's Go CLI adapter does.
+    let mut rotation_stats = false;
+    // Prepare with the Go reference's rules where Rust departs from it, as the exporter does.
+    let mut go_rules = false;
+    let mut warmups = 3u32;
+    let mut samples = 7u32;
+    let mut index = 1;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--infile" | "--outfile" | "--request" | "--scenario" => {
+                let flag = &args[index];
+                index += 1;
+                let value = args
+                    .get(index)
+                    .ok_or_else(|| format!("{flag} requires a value"))?;
+                let target = match flag.as_str() {
+                    "--infile" => &mut infile,
+                    "--request" => &mut request_file,
+                    "--scenario" => &mut scenario,
+                    _ => &mut outfile,
+                };
+                if target.replace(value.clone()).is_some() {
+                    return Err(format!("duplicate {flag}").into());
+                }
+            }
+            "--trace" if !trace => trace = true,
+            "--gate" if args[0] == "sim" && !gate => gate = true,
+            "--rotation-stats" if args[0] == "sim" && !rotation_stats => rotation_stats = true,
+            "--go-rules" if args[0] != "bench" && !go_rules => go_rules = true,
+            "--warmups" | "--samples" if args[0] == "bench" => {
+                let flag = &args[index];
+                index += 1;
+                let value: u32 = args
+                    .get(index)
+                    .ok_or_else(|| format!("{flag} requires a count"))?
+                    .parse()
+                    .map_err(|_| format!("invalid {flag}"))?;
+                if flag == "--warmups" {
+                    warmups = value;
+                } else {
+                    samples = value;
+                }
+            }
+            unknown => return Err(format!("unsupported argument {unknown}").into()),
+        }
+        index += 1;
+    }
+    let rules = if go_rules {
+        Rules::GoReference
+    } else {
+        Rules::Forever
+    };
+    if go_rules && request_file.is_none() {
+        return Err("--go-rules requires --request".into());
+    }
+    if args[0] == "prepare" {
+        let request = request_file.ok_or("prepare requires --request")?;
+        if infile.is_some() || trace || gate {
+            return Err(
+                "prepare takes only --request, --scenario, --outfile and --go-rules".into(),
+            );
+        }
+        let input = fs::read(request).map_err(|err| err.to_string())?;
+        let prepared = prepare_request(&input, scenario.as_deref().unwrap_or("rust"), rules)?;
+        let output = serde_json::to_string_pretty(&prepared).map_err(|err| err.to_string())?;
+        if let Some(path) = outfile {
+            write_atomically(&path, &(output + "\n"))?;
+        } else {
+            println!("{output}");
+        }
+        return Ok(());
+    }
+    if scenario.is_some() && request_file.is_none() {
+        return Err("--scenario requires --request".into());
+    }
+    let prepared_from_request = match request_file {
+        Some(request) => {
+            if infile.is_some() || args[0] != "sim" {
+                return Err("--request replaces --infile and is for sim and prepare".into());
+            }
+            let input = fs::read(request).map_err(|err| err.to_string())?;
+            let prepared = prepare_request(&input, scenario.as_deref().unwrap_or("rust"), rules)?;
+            Some(serde_json::to_vec(&prepared).map_err(|err| err.to_string())?)
+        }
+        None => None,
+    };
+    let input = match prepared_from_request {
+        Some(prepared) => prepared,
+        None => fs::read(infile.ok_or("--infile is required")?).map_err(|err| err.to_string())?,
+    };
+    if let Some(prepared) = prepared_v2(&input)? {
+        if trace {
+            return Err(
+                "prepared v2 inputs do not support --trace; set debugFirstIteration for logs"
+                    .into(),
+            );
+        }
+        let mut report = if gate {
+            validate_prepared(&prepared).map_err(|err| Failure {
+                status: EXIT_REJECTED,
+                message: Some(PreparedError::Invalid(err).to_string()),
+            })?;
+            match simulate_prepared_gated(&prepared).map_err(|err| err.to_string())? {
+                Gated::Simulated(report) => *report,
+                Gated::Refused(refusals) => {
+                    println!("{}", coverage_report(&prepared, &refusals)?);
+                    return Err(Failure {
+                        status: EXIT_REFUSED,
+                        message: None,
+                    });
+                }
+            }
+        } else {
+            simulate_prepared(&prepared).map_err(|err| err.to_string())?
+        };
+        if rotation_stats {
+            report.add_rotation_stats();
+        }
+        let output = if args[0] == "bench" {
+            if warmups > 20 || !(1..=100).contains(&samples) {
+                return Err("bench requires 0 to 20 warmups and 1 to 100 samples".into());
+            }
+            for _ in 1..warmups {
+                black_box(simulate_prepared(black_box(&prepared)).map_err(|err| err.to_string())?);
+            }
+            let mut timings = Vec::with_capacity(samples as usize);
+            for _ in 0..samples {
+                let sample = black_box(simulate_prepared(black_box(&prepared)))
+                    .map_err(|err| err.to_string())?;
+                if sample.result != report.result {
+                    return Err("bench samples produced different results".into());
+                }
+                timings.push(sample.elapsed_ns);
+            }
+            serde_json::to_string_pretty(&serde_json::json!({
+                "warmups": warmups.max(1), "samples": samples,
+                "elapsed_ns_samples": timings, "report": report,
+            }))
+        } else {
+            serde_json::to_string_pretty(&report)
+        }
+        .map_err(|err| err.to_string())?;
+        if let Some(path) = outfile {
+            write_atomically(&path, &(output + "\n"))?;
+        } else {
+            println!("{output}");
+        }
+        return Ok(());
+    }
+    if gate || rotation_stats {
+        return Err("--gate and --rotation-stats require a prepared v2 input".into());
+    }
+    let request: Request =
+        serde_json::from_slice(&input).map_err(|err| format!("request rejected: {err}"))?;
+    let output = if args[0] == "bench" {
+        if trace || warmups > 20 || !(1..=100).contains(&samples) {
+            return Err("bench requires no trace, 0 to 20 warmups and 1 to 100 samples".into());
+        }
+        for _ in 0..warmups {
+            black_box(simulate(black_box(&request), false)?);
+        }
+        let mut timings = Vec::with_capacity(samples as usize);
+        let mut reports = Vec::with_capacity(samples as usize);
+        for _ in 0..samples {
+            let report = black_box(simulate(black_box(&request), false)?);
+            timings.push(report.elapsed_ns);
+            reports.push(report);
+        }
+        serde_json::to_string_pretty(&serde_json::json!({
+            "warmups": warmups, "samples": samples,
+            "elapsed_ns_samples": timings, "reports": reports,
+        }))
+    } else {
+        serde_json::to_string_pretty(&simulate(&request, trace)?)
+    }
+    .map_err(|err| err.to_string())?;
+    if let Some(path) = outfile {
+        write_atomically(&path, &(output + "\n"))?;
+    } else {
+        println!("{output}");
+    }
+    Ok(())
+}
+
+/// `raid --request FILE [--outfile FILE] [--rotation-stats] [--go-rules]`: simulate a raid
+/// input (see `engine::raid`). When Rust does not support a member, the refusals, each naming
+/// its member, are on standard output and the exit status is `EXIT_REFUSED`.
+fn raid(args: &[String]) -> Result<(), Failure> {
+    let mut request = None;
+    let mut outfile = None;
+    let mut rotation_stats = false;
+    let mut go_rules = false;
+    let mut index = 0;
+    while index < args.len() {
+        match args[index].as_str() {
+            "--request" | "--outfile" => {
+                let flag = &args[index];
+                index += 1;
+                let value = args
+                    .get(index)
+                    .ok_or_else(|| format!("{flag} requires a value"))?;
+                let target = if flag == "--request" {
+                    &mut request
+                } else {
+                    &mut outfile
+                };
+                if target.replace(value.clone()).is_some() {
+                    return Err(format!("duplicate {flag}").into());
+                }
+            }
+            "--rotation-stats" if !rotation_stats => rotation_stats = true,
+            "--go-rules" if !go_rules => go_rules = true,
+            unknown => return Err(format!("unsupported argument {unknown}").into()),
+        }
+        index += 1;
+    }
+    let request = request.ok_or("raid requires --request")?;
+    let input = fs::read(request).map_err(|err| err.to_string())?;
+    let rules = if go_rules {
+        Rules::GoReference
+    } else {
+        Rules::Forever
+    };
+    let report = match forever_engine::simulate_raid(&input, rules, rotation_stats) {
+        Ok(report) => report,
+        Err(RaidError::Refused(refusals)) => {
+            let reasons: Vec<String> = refusals
+                .iter()
+                .map(|refusal| format!("member {}: {}", refusal.member, refusal.reason))
+                .collect();
+            let report = serde_json::json!({
+                "scenario_id": "raid",
+                "supported": false,
+                "reasons": reasons,
+                "refusals": refusals,
+            });
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&report).map_err(|err| err.to_string())?
+            );
+            return Err(Failure {
+                status: EXIT_REFUSED,
+                message: None,
+            });
+        }
+        Err(err) => return Err(err.to_string().into()),
+    };
+    let output = serde_json::to_string_pretty(&report).map_err(|err| err.to_string())?;
+    if let Some(path) = outfile {
+        write_atomically(&path, &(output + "\n"))?;
+    } else {
+        println!("{output}");
+    }
+    Ok(())
+}
+
+fn main() {
+    if let Err(failure) = run() {
+        if let Some(message) = failure.message {
+            eprintln!("{message}");
+        }
+        process::exit(failure.status);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::write_atomically;
+    use std::fs;
+
+    fn scratch(label: &str) -> std::path::PathBuf {
+        let directory =
+            std::env::temp_dir().join(format!("forever-main-{label}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&directory);
+        fs::create_dir_all(&directory).unwrap();
+        directory
+    }
+
+    fn names(directory: &std::path::Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(directory)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().to_string_lossy().into_owned())
+            .collect();
+        names.sort();
+        names
+    }
+
+    #[test]
+    fn a_written_file_is_complete_and_alone() {
+        let directory = scratch("whole");
+        let path = directory.join("result.json");
+        write_atomically(path.to_str().unwrap(), "first\n").unwrap();
+        write_atomically(path.to_str().unwrap(), "second\n").unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "second\n");
+        assert_eq!(names(&directory), ["result.json"]);
+        fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn a_failed_write_leaves_the_destination_and_no_temporary_file() {
+        let directory = scratch("failed");
+        // A directory cannot be replaced by a file, so the final rename fails after the
+        // temporary file was written.
+        let path = directory.join("result.json");
+        fs::create_dir(&path).unwrap();
+        fs::write(path.join("kept"), "kept").unwrap();
+        assert!(write_atomically(path.to_str().unwrap(), "new\n").is_err());
+        assert_eq!(names(&directory), ["result.json"]);
+        assert_eq!(fs::read_to_string(path.join("kept")).unwrap(), "kept");
+        fs::remove_dir_all(directory).unwrap();
+    }
+}
