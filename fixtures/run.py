@@ -134,20 +134,37 @@ def named_refusals(sim):
         ("mage", 15, 837, "--02301", "Frostbite"),
         ("warlock", 14, 6222, "014", "Suppression"),
         ("warlock", 14, 6222, "104", "Improved Life Tap"),
+        ("warlock", 14, 6222, "-1", "Improved Health Funnel"),
     ]
-    accepted, refused = [], []
+    refused = []
+    accepted = []
     for cls, level, spell, raw, talent in cases:
         result = sim(level, cls, spell=spell, talents_string=raw)
         if result["error"] is None:
-            positive(result, spell)
             accepted.append(talent)
         else:
-            require(talent.lower() in result["error"]["message"].lower(), f"{talent}: {result['error']}")
+            require(result["error"]["code"] == "unsupported_talents"
+                    and talent in result["error"]["message"], f"{talent}: {result['error']}")
             refused.append(talent)
-    observed = "; ".join(filter(None, [f"Accepted: {', '.join(accepted)}" if accepted else "",
-                                      f"Named refusals: {', '.join(refused)}" if refused else ""]))
-    note = "CCP-1501: accepted talents should be refused by name." if accepted else "The tracked refusal gap no longer reproduces."
-    return observed, "KNOWN_FAILURE" if accepted else "PASS", note
+    require(not accepted, f"Accepted unsupported talents: {', '.join(accepted)}")
+    return ", ".join(refused), "PASS", "The CLI refused every case by name."
+
+
+def illegal_builds(sim):
+    cases = [
+        ("mage", 12, "--05", "budget"),
+        ("mage", 20, "--0001", "Ice Shards: tier 2"),
+        ("mage", 30, "--0535000320200001", "Fingers of Frost requires Ice Lance at rank 1"),
+        ("mage", 14, "--004", "Precision has 4 ranks, maximum is 3"),
+        ("priest", 20, "50200001", "Priest Discipline tier 3 gate"),
+    ]
+    messages = []
+    for cls, level, raw, reason in cases:
+        error = sim(level, cls, talents_string=raw)["error"]
+        require(error is not None and error["code"] == "talents" and reason in error["message"],
+                f"{cls} L{level} {raw!r}: expected {reason}, got {error}")
+        messages.append(error["message"])
+    return "; ".join(messages), "PASS", "Every illegal request failed before simulation."
 
 
 def slot_a(sim):
@@ -190,9 +207,10 @@ FIXTURES = [
     ("2. Level scaling", "29.584 → 29.653 DPS; trainer 149.182", level_scaling),
     ("3. Precision (105778)", "+0/2/4/6 pp spell hit; physical unchanged; same-level miss floor 1%", precision),
     ("4. Improved Corruption (105924)", "1.993333 → 2.192667 DPS (1.10×)", improved_corruption),
-    ("5. Named unsupported refusals", "Frost Warding, Frostbite, Suppression, Improved Life Tap refused", named_refusals),
+    ("5. Named unsupported refusals", "Frost Warding, Frostbite, Suppression, Improved Life Tap, Improved Health Funnel refused", named_refusals),
     ("6. Synthetic Slot A L20/L40", "No public Slot A numeric oracle", slot_a),
     ("7. Levelling target", "L20 target, 852 armor, 30s, trained Frostbolt book", levelling_target),
+    ("8. Illegal builds", "Budget, tier, prerequisite, rank and Priest Discipline gate enforced", illegal_builds),
 ]
 
 SMOKE = [

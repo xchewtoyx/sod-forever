@@ -2,6 +2,12 @@ use super::{translate::key, Error};
 use forever_engine::levelling::talent_layout;
 use serde::Deserialize;
 
+const SUPPORTED: &[u32] = &[
+    105779, // Improved Frostbolt
+    105778, // Precision
+    105924, // Improved Corruption
+];
+
 #[derive(Deserialize)]
 pub(super) struct Row {
     tree: String,
@@ -23,7 +29,21 @@ struct Talent {
     name: String,
     field_name: String,
     max_points: u32,
+    location: Location,
+    prereq_location: Option<Location>,
+    #[serde(default)]
+    prerequisites: Vec<Prerequisite>,
 }
+
+#[derive(Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+struct Location {
+    row_idx: u32,
+    col_idx: u32,
+}
+
+#[derive(Deserialize)]
+struct Prerequisite(u32, u32, #[serde(default)] u8);
 
 macro_rules! tree_data {
     ($class:literal) => {
@@ -35,10 +55,7 @@ macro_rules! tree_data {
     };
 }
 
-pub(super) fn encode(class: &str, rows: &[Row]) -> Result<String, Error> {
-    if rows.is_empty() {
-        return Ok(String::new());
-    }
+fn trees(class: &str) -> Result<Vec<Tree>, Error> {
     let data = match class {
         "ClassWarrior" => tree_data!("warrior"),
         "ClassPaladin" => tree_data!("paladin"),
@@ -51,48 +68,35 @@ pub(super) fn encode(class: &str, rows: &[Row]) -> Result<String, Error> {
         "ClassDruid" => tree_data!("druid"),
         _ => return Err(Error::new("class", format!("no talent data for {class}"))),
     };
-    let data: Vec<Tree> =
-        serde_json::from_str(data).map_err(|err| Error::new("talents", err.to_string()))?;
-    let layout = talent_layout(class).ok_or_else(|| Error::new("class", "no talent layout"))?;
-    let mut digits = layout.each_ref().map(|tree| vec![None; tree.len()]);
+    serde_json::from_str(data).map_err(|err| Error::new("talents", err.to_string()))
+}
+
+fn empty_build(data: &[Tree]) -> Vec<Vec<Option<u32>>> {
+    data.iter()
+        .map(|tree| vec![None; tree.talents.len()])
+        .collect()
+}
+
+pub(super) fn encode(class: &str, level: u32, rows: &[Row]) -> Result<String, Error> {
+    if rows.is_empty() {
+        return Ok(String::new());
+    }
+    let data = trees(class)?;
+    let mut build = empty_build(&data);
     for row in rows {
         let tree_name = key(&row.tree);
         let talent_name = key(&row.talent);
-        let matched = data
-            .iter()
-            .enumerate()
-            .flat_map(|(index, tree)| tree.talents.iter().map(move |talent| (index, tree, talent)))
-            .find(|(_, tree, talent)| {
-                (row.id != 0 && row.id == talent.id)
-                    || (key(&tree.name) == tree_name && key(&talent.name) == talent_name)
-            });
-        let tree = matched
-            .map(|(index, _, _)| index)
-            .or_else(|| data.iter().position(|tree| key(&tree.name) == tree_name));
-        let Some((tree, slot, max)) = tree.and_then(|tree| {
-            layout
-                .get(tree)?
-                .iter()
-                .enumerate()
-                .find_map(|(slot, talent)| {
-                    let data = matched.map(|(_, _, data)| data);
-                    let same_talent = data.is_some_and(|data| {
-                        key(&talent.field) == key(&data.field_name)
-                            || key(talent.name) == key(&data.name)
-                            || (talent.name.is_empty() && key(&talent.field) == key(&data.name))
-                    }) || (!talent_name.is_empty()
-                        && key(talent.name) == talent_name);
-                    same_talent.then(|| {
-                        (
-                            tree,
-                            slot,
-                            talent
-                                .max_ranks
-                                .unwrap_or_else(|| data.map_or(0, |data| data.max_points)),
-                        )
-                    })
-                })
-        }) else {
+        let found = data.iter().enumerate().find_map(|(index, tree)| {
+            tree.talents.iter().enumerate().find_map(|(slot, talent)| {
+                let matches = if row.id != 0 {
+                    row.id == talent.id
+                } else {
+                    key(&tree.name) == tree_name && key(&talent.name) == talent_name
+                };
+                matches.then_some((index, slot, talent))
+            })
+        });
+        let Some((tree, slot, talent)) = found else {
             return Err(Error::new(
                 "talents",
                 format!(
@@ -101,24 +105,219 @@ pub(super) fn encode(class: &str, rows: &[Row]) -> Result<String, Error> {
                 ),
             ));
         };
-        if row.ranks > max || row.ranks > 9 {
+        if build[tree][slot].replace(row.ranks).is_some() {
             return Err(Error::new(
                 "talents",
-                format!("{} has {} ranks, maximum is {max}", row.talent, row.ranks),
-            ));
-        }
-        if digits[tree][slot].replace(row.ranks).is_some() {
-            return Err(Error::new(
-                "talents",
-                format!("duplicate talent {}", row.talent),
+                format!("duplicate talent {}", talent.name),
             ));
         }
     }
+    validate(class, level, &data, &build)
+}
+
+pub(super) fn decode(class: &str, level: u32, raw: &str) -> Result<String, Error> {
+    if raw.is_empty() {
+        return Ok(String::new());
+    }
+    let data = trees(class)?;
+    let mut build = empty_build(&data);
+    for (index, digits) in raw.split('-').enumerate() {
+        let tree = data
+            .get(index)
+            .ok_or_else(|| Error::new("talents", "too many talent trees"))?;
+        for (slot, digit) in digits.chars().enumerate() {
+            let talent = tree.talents.get(slot).ok_or_else(|| {
+                Error::new("talents", format!("too many talents in {}", tree.name))
+            })?;
+            let rank = digit.to_digit(10).ok_or_else(|| {
+                Error::new(
+                    "talents",
+                    format!("invalid rank {digit:?} for {}", talent.name),
+                )
+            })?;
+            build[index][slot] = Some(rank);
+        }
+    }
+    validate(class, level, &data, &build)
+}
+
+fn check_rank(talent: &Talent, rank: u32) -> Result<(), Error> {
+    let max = talent.max_points.min(9);
+    if rank > max {
+        return Err(Error::new(
+            "talents",
+            format!("{} has {rank} ranks, maximum is {max}", talent.name),
+        ));
+    }
+    Ok(())
+}
+
+fn check_prerequisites(tree: &Tree, ranks: &[Option<u32>], talent: &Talent) -> Result<(), Error> {
+    let mut alternatives = Vec::new();
+    let mut met_alternative = false;
+    for &Prerequisite(id, rank, required) in &talent.prerequisites {
+        let (index, parent) = tree
+            .talents
+            .iter()
+            .enumerate()
+            .find(|(_, t)| t.id == id)
+            .ok_or_else(|| {
+                Error::new(
+                    "talents",
+                    format!("missing prerequisite data for {}", talent.name),
+                )
+            })?;
+        let met = ranks[index].unwrap_or(0) >= rank;
+        if required != 0 {
+            if !met {
+                return Err(Error::new(
+                    "talents",
+                    format!("{} requires {} at rank {rank}", talent.name, parent.name),
+                ));
+            }
+        } else {
+            met_alternative |= met;
+            alternatives.push(format!("{} at rank {rank}", parent.name));
+        }
+    }
+    if alternatives.is_empty() && talent.prerequisites.is_empty() {
+        if let Some(location) = &talent.prereq_location {
+            let (index, parent) = tree
+                .talents
+                .iter()
+                .enumerate()
+                .find(|(_, t)| &t.location == location)
+                .ok_or_else(|| {
+                    Error::new(
+                        "talents",
+                        format!("missing prerequisite data for {}", talent.name),
+                    )
+                })?;
+            met_alternative = ranks[index].unwrap_or(0) >= parent.max_points;
+            alternatives.push(format!("{} at rank {}", parent.name, parent.max_points));
+        }
+    }
+    if !alternatives.is_empty() && !met_alternative {
+        return Err(Error::new(
+            "talents",
+            format!("{} requires {}", talent.name, alternatives.join(" or ")),
+        ));
+    }
+    Ok(())
+}
+
+fn validate(
+    class: &str,
+    level: u32,
+    data: &[Tree],
+    build: &[Vec<Option<u32>>],
+) -> Result<String, Error> {
+    let unsupported = data
+        .iter()
+        .zip(build)
+        .flat_map(|(tree, ranks)| allocated(tree, ranks))
+        .filter(|(talent, _)| !SUPPORTED.contains(&talent.id))
+        .map(|(talent, _)| talent.name.as_str())
+        .collect::<Vec<_>>();
+    let refusal = (!unsupported.is_empty())
+        .then(|| format!("unsupported talents: {}", unsupported.join(", ")));
+    let spent = match check_legal(class, level, data, build) {
+        Ok(spent) => spent,
+        Err(mut error) => {
+            if let Some(refusal) = refusal {
+                error.message.push_str("; ");
+                error.message.push_str(&refusal);
+            }
+            return Err(error);
+        }
+    };
+    if let Some(refusal) = refusal {
+        return Err(Error::new("unsupported_talents", refusal));
+    }
+    if spent == 0 {
+        return Ok(String::new());
+    }
+    encode_for_engine(class, data, build)
+}
+
+fn check_legal(
+    class: &str,
+    level: u32,
+    data: &[Tree],
+    build: &[Vec<Option<u32>>],
+) -> Result<u32, Error> {
+    for (tree, ranks) in data.iter().zip(build) {
+        for (talent, rank) in allocated(tree, ranks) {
+            check_rank(talent, rank)?;
+        }
+    }
+    let spent: u32 = build.iter().flatten().flatten().sum();
+    let budget = level - 9;
+    if spent > budget {
+        return Err(Error::new(
+            "talents",
+            format!("level {level} talent budget is {budget} points, build spends {spent}"),
+        ));
+    }
+    for (tree, ranks) in data.iter().zip(build) {
+        for (talent, _) in allocated(tree, ranks) {
+            let row = talent.location.row_idx;
+            let needed = 5 * row;
+            let earlier: u32 = allocated(tree, ranks)
+                .filter(|(other, _)| other.location.row_idx < row)
+                .map(|(_, rank)| rank)
+                .sum();
+            if earlier < needed {
+                let reason = if class == "ClassPriest" && tree.name == "Discipline" && row == 2 {
+                    // The named gate also counts Improved Power Word: Shield, but it cannot unlock itself.
+                    format!("{}: Priest Discipline tier 3 gate", talent.name)
+                } else {
+                    format!("{}: tier {} of {}", talent.name, row + 1, tree.name)
+                };
+                return Err(Error::new(
+                    "talents",
+                    format!("{reason} requires {needed} points in earlier tiers, has {earlier}"),
+                ));
+            }
+            check_prerequisites(tree, ranks, talent)?;
+        }
+    }
+    Ok(spent)
+}
+
+fn allocated<'a>(
+    tree: &'a Tree,
+    ranks: &'a [Option<u32>],
+) -> impl Iterator<Item = (&'a Talent, u32)> {
+    tree.talents
+        .iter()
+        .zip(ranks)
+        .filter_map(|(talent, rank)| rank.filter(|&rank| rank > 0).map(|rank| (talent, rank)))
+}
+
+fn encode_for_engine(
+    class: &str,
+    data: &[Tree],
+    build: &[Vec<Option<u32>>],
+) -> Result<String, Error> {
+    let layout = talent_layout(class).ok_or_else(|| Error::new("class", "no talent layout"))?;
+    let mut digits = layout.each_ref().map(|tree| vec!['0'; tree.len()]);
+    for (index, (tree, ranks)) in data.iter().zip(build).enumerate() {
+        for (talent, rank) in allocated(tree, ranks) {
+            let field = key(&talent.field_name);
+            let slot = layout[index]
+                .iter()
+                .position(|slot| key(&slot.field) == field || key(slot.name) == key(&talent.name))
+                .ok_or_else(|| {
+                    Error::new("talents", format!("no engine position for {}", talent.name))
+                })?;
+            digits[index][slot] = char::from_digit(rank, 10).unwrap();
+        }
+    }
     Ok(digits
-        .map(|ranks| {
-            ranks
+        .map(|digits| {
+            digits
                 .into_iter()
-                .map(|rank| char::from_digit(rank.unwrap_or(0), 10).unwrap())
                 .collect::<String>()
                 .trim_end_matches('0')
                 .to_owned()
@@ -137,12 +336,12 @@ mod tests {
             {"tree": "Frost", "talent": "Precision", "id": 0, "ranks": 3}
         ]))
         .unwrap();
-        assert_eq!(encode("ClassMage", &rows).unwrap(), "--003");
+        assert_eq!(encode("ClassMage", 12, &rows).unwrap(), "--003");
         let rows: Vec<Row> = serde_json::from_value(json!([
             {"tree": "", "talent": "", "id": 105924, "ranks": 5}
         ]))
         .unwrap();
-        assert_eq!(encode("ClassWarlock", &rows).unwrap(), "005--");
+        assert_eq!(encode("ClassWarlock", 14, &rows).unwrap(), "005--");
     }
 
     #[test]
@@ -152,8 +351,67 @@ mod tests {
                 {"tree": "Frost", "talent": talent, "id": 0, "ranks": ranks}
             ]))
             .unwrap();
-            assert_eq!(encode("ClassMage", &rows).unwrap_err().code, "talents");
+            assert_eq!(encode("ClassMage", 12, &rows).unwrap_err().code, "talents");
         }
-        assert_eq!(encode("ClassMage", &[]).unwrap(), "");
+        assert_eq!(encode("ClassMage", 12, &[]).unwrap(), "");
+    }
+
+    #[test]
+    fn reports_illegal_builds_before_unsupported_talents() {
+        for (class, level, raw, reason) in [
+            ("Mage", 12, "--05", "budget"),
+            ("Mage", 20, "--0001", "Ice Shards: tier 2"),
+            (
+                "Mage",
+                30,
+                "--0535000320200001",
+                "Fingers of Frost requires Ice Lance at rank 1",
+            ),
+            ("Mage", 14, "--004", "Precision has 4 ranks, maximum is 3"),
+            ("Priest", 20, "50200001", "Priest Discipline tier 3 gate"),
+            ("Priest", 20, "5020000003", "Priest Discipline tier 3 gate"),
+        ] {
+            let input = json!({"class": class, "level": level, "talents_string": raw});
+            let error = super::super::simulate(input.to_string().as_bytes())
+                .err()
+                .unwrap();
+            assert_eq!(error.code, "talents");
+            assert!(error.message.contains(reason), "{}", error.message);
+        }
+    }
+
+    #[test]
+    fn rejects_malformed_talent_strings() {
+        for raw in ["---1", "--0000000000000000001", "--00x"] {
+            let input = json!({"class": "mage", "level": 20, "talents_string": raw});
+            let error = super::super::simulate(input.to_string().as_bytes())
+                .err()
+                .unwrap();
+            assert_eq!(error.code, "talents");
+        }
+    }
+
+    #[test]
+    fn does_not_refuse_zero_rank_unsupported_talents() {
+        for input in [
+            json!({"class": "Warlock", "level": 14, "talents_string": "005-0"}),
+            json!({"class": "Warlock", "level": 14, "talents": [
+                {"tree": "Demonology", "talent": "Improved Health Funnel", "id": 0, "ranks": 0},
+                {"tree": "Affliction", "talent": "Improved Corruption", "id": 105924, "ranks": 5}
+            ]}),
+            json!({"class": "Mage", "level": 10, "talents_string": ""}),
+        ] {
+            assert!(super::super::simulate(input.to_string().as_bytes()).is_ok());
+        }
+    }
+
+    #[test]
+    fn discipline_tier_three_accepts_ten_earlier_points() {
+        let error =
+            super::super::simulate(br#"{"class":"Priest","level":20,"talents_string":"50500001"}"#)
+                .err()
+                .unwrap();
+        assert_eq!(error.code, "unsupported_talents");
+        assert!(error.message.contains("Mental Agility"));
     }
 }
