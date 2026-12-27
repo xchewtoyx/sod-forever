@@ -8,7 +8,7 @@ use serde_json::{json, Map, Value};
 use crate::contracts::prepared_v2::{ActionId, CONTRACT, SCHEMA_VERSION};
 use crate::contracts::request::Message;
 
-use super::attack::{Weapon, FOREVER_SPELL_MISS_FLOOR};
+use super::attack::Weapon;
 use super::env::Environment;
 use super::sim::{AuraId, Cooldown, Rules, Sim, TimerId, UnitId};
 use super::spell::SpellFlag;
@@ -1220,9 +1220,9 @@ pub(crate) fn export_state(
     // Forever's beta logs show no partial resists from the target's level (docs/mechanics.md);
     // the reference keeps them.
     if env.rules == Rules::Forever {
-        // Forever's rules (docs/mechanics.md): a player's spell has no least chance to miss,
-        // where the reference keeps 1%, so 17% hit caps it against a level 63 boss.
-        prepared["player"]["attack_table"]["spell_miss_floor"] = json!(FOREVER_SPELL_MISS_FLOOR);
+        let gap = super::level_gap::gap(env.sim.unit(env.encounter.targets[0]).level);
+        prepared["player"]["attack_table"]["spell_miss_floor"] =
+            json!(super::level_gap::forever_spell_miss_floor(gap));
         prepared["target"]["no_level_partial_resist"] = json!(true);
         // The raid's Judgement of the Crusader is the main target's alone; a raid's paladin who
         // judges it (`RaidLive`) judges the target it fights.
