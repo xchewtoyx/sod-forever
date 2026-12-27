@@ -135,7 +135,7 @@ const FOREVER_PROTECTION: &[LayoutTalent] = &protection(3);
 const GO_PROTECTION: &[LayoutTalent] = &protection(5);
 
 /// The three trees under `rules`, in the order a talent string lists them.
-pub(super) fn trees(rules: Rules) -> [&'static [LayoutTalent]; 3] {
+pub(crate) fn trees(rules: Rules) -> [&'static [LayoutTalent]; 3] {
     match rules {
         Rules::Forever => [FOREVER_ARMS, FOREVER_FURY, FOREVER_PROTECTION],
         Rules::GoReference => [GO_ARMS, GO_FURY, GO_PROTECTION],

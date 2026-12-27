@@ -21,10 +21,10 @@ const TALENT_TREE_SIZES: [usize; 3] = [19, 17, 18];
 
 /// A talent of client 1.60.1.70707's Mage tree: its proto.MageTalents field, its client name and
 /// its ranks (TraitNodeEntry MaxRanks).
-struct ForeverTalent {
-    field: &'static str,
-    name: &'static str,
-    max_ranks: u32,
+pub(crate) struct ForeverTalent {
+    pub field: &'static str,
+    pub name: &'static str,
+    pub max_ranks: u32,
 }
 
 const fn talent(field: &'static str, name: &'static str, max_ranks: u32) -> ForeverTalent {
@@ -108,7 +108,8 @@ const FOREVER_FROST: &[ForeverTalent] = &[
     talent("ice_barrier", "Ice Barrier", 1),
 ];
 
-const FOREVER_TREES: [&[ForeverTalent]; 3] = [FOREVER_ARCANE, FOREVER_FIRE, FOREVER_FROST];
+pub(crate) const FOREVER_TREES: [&[ForeverTalent]; 3] =
+    [FOREVER_ARCANE, FOREVER_FIRE, FOREVER_FROST];
 
 /// Under Forever's rules a talent above its ranks in client 1.60.1.70707 is refused, as Go refuses
 /// Elemental Precision above 3: an old string read in the new order can put five points in a two

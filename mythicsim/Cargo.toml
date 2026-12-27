@@ -4,6 +4,11 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT"
 description = "Experimental Frostbolt simulation kernel for MythicSim Forever"
+default-run = "forever-engine"
+
+[[bin]]
+name = "forever-sim"
+path = "src/bin/forever_sim.rs"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }

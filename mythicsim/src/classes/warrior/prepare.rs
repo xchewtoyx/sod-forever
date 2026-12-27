@@ -13,7 +13,7 @@ mod spell_data;
 pub(crate) const RUN_SPELLS: [i32; 6] = [100, 6178, 11578, 20252, 20616, 20617];
 mod spells;
 mod stances;
-mod talent_ranks;
+pub(crate) mod talent_ranks;
 mod talents;
 pub(crate) mod trees_20261104;
 

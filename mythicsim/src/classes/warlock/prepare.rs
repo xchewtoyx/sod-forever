@@ -22,7 +22,7 @@ use crate::prepare::Refusal;
 use pets::WarlockPets;
 
 /// Go warlock.TalentTreeSizes.
-const TALENT_TREE_SIZES: [usize; 3] = [17, 19, 16];
+pub(crate) const TALENT_TREE_SIZES: [usize; 3] = [17, 19, 16];
 
 /// tools/oracle-v2/warlock.go `warlockClassSpells`.
 static CLASS_SPELLS: &[ClassSpellName] = &[

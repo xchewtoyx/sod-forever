@@ -85,6 +85,7 @@ pub(crate) struct Character {
     pub level: i32,
     /// The spell ids its spellbook holds, when the export carried them.
     pub known_spells: Option<BTreeSet<i32>>,
+    pub explicit_spellbook: bool,
     /// Its character sheet, when the export carried it.
     pub sheet: Option<Sheet>,
     /// What its sheet says about the numbers the engine has for level 60 only ([`calibrate`]).
@@ -196,6 +197,7 @@ impl Character {
         Character {
             level,
             known_spells: (!spells.is_empty()).then_some(spells),
+            explicit_spellbook: false,
             sheet: player
                 .message("character_sheet")
                 .and_then(Sheet::from_message),
@@ -709,11 +711,11 @@ pub(crate) fn is_unlearned(spell_id: i32) -> bool {
         if character.unlearned.contains(&spell_id) {
             return true;
         }
-        if character.level == MAX_LEVEL {
-            return false;
-        }
         if book_withholds(&character, spell_id) {
             return true;
+        }
+        if character.level == MAX_LEVEL {
+            return false;
         }
         let row = crate::prepare::spelldata::find(spell_id);
         row.id != 0 && row.rank.starts_with("Rank ") && !knows_rank(&character, row)
@@ -772,14 +774,14 @@ pub(crate) fn mark_unlearned(spell_id: i32) {
 /// level row says. Shadowfiend's row (401977) reads level 1 and Shank's rank 2 (1329549) has none
 /// in the store, and levelling characters that had trained neither cast both (18 Nov 2026). A
 /// talent is never withheld: a class registers it only with points in it. Without a spellbook,
-/// and at level 60, nothing is.
+/// and at level 60 without an explicit spellbook, nothing is.
 fn book_withholds(character: &Character, spell_id: i32) -> bool {
-    if character.level == MAX_LEVEL {
-        return false;
-    }
     let Some(book) = &character.known_spells else {
         return false;
     };
+    if character.level == MAX_LEVEL && !character.explicit_spellbook {
+        return false;
+    }
     !book.contains(&spell_id)
         && trainer_rank(spell_id).is_some()
         && !crate::prepare::spelldata::ladder::is_talent_row(spell_id)
@@ -846,11 +848,12 @@ fn known_family_rank(id: i32, character: &Character) -> Option<i32> {
 }
 
 /// Whether the character has trained an unranked spell such as a conjure: in its spellbook, or
-/// without one at or below its level. Every spell is known at level 60.
+/// without one at or below its level. At level 60, every spell is known unless the CLI
+/// supplied an explicit spellbook.
 pub(crate) fn knows_spell(spell_id: i32) -> bool {
     CURRENT.with(|current| {
         let character = current.borrow();
-        if character.level == MAX_LEVEL {
+        if character.level == MAX_LEVEL && !character.explicit_spellbook {
             return true;
         }
         if let Some(book) = &character.known_spells {

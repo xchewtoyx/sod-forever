@@ -165,6 +165,24 @@ pub(crate) fn prepare_json_raid(
     rules: Rules,
     raid_live: env::RaidLive,
 ) -> Result<serde_json::Value, PrepareError> {
+    prepare_json_with_agent(
+        request,
+        scenario,
+        rules,
+        raid_live,
+        crate::classes::prepare_agent,
+        false,
+    )
+}
+
+pub(crate) fn prepare_json_with_agent(
+    request: &[u8],
+    scenario: &str,
+    rules: Rules,
+    raid_live: env::RaidLive,
+    factory: env::AgentFactory,
+    explicit_spellbook: bool,
+) -> Result<serde_json::Value, PrepareError> {
     let bytes = request;
     let mut request = Request::from_json(bytes).map_err(PrepareError::Invalid)?;
     let options = request.message().message("sim_options");
@@ -178,6 +196,10 @@ pub(crate) fn prepare_json_raid(
         }
     }
     let mut character = levels::Character::from_request(request.message());
+    if explicit_spellbook {
+        character.explicit_spellbook = true;
+        character.known_spells.get_or_insert_with(Default::default);
+    }
     if let Some(reason) = levels::level_refusal(
         &first_player_class(request.message()),
         character.level,
@@ -209,13 +231,8 @@ pub(crate) fn prepare_json_raid(
         }
     }
     levels::with_character(character, || {
-        let mut env = env::Environment::with_options(
-            request.message(),
-            crate::classes::prepare_agent,
-            rules,
-            raid_live,
-        )
-        .map_err(PrepareError::Refused)?;
+        let mut env = env::Environment::with_options(request.message(), factory, rules, raid_live)
+            .map_err(PrepareError::Refused)?;
         export::export(&mut env, &digest, scenario).map_err(PrepareError::Refused)
     })
 }
