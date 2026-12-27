@@ -237,6 +237,31 @@ pub(crate) fn prepare_json_with_agent(
     })
 }
 
+/// The player's stats as `request` prepares it for `character` with no buffs up, the class's
+/// own included, and no calibration pass.
+pub(crate) fn player_stats(
+    request: &[u8],
+    mut character: impl FnMut(levels::Character) -> levels::Character,
+    rules: Rules,
+) -> Result<serde_json::Value, PrepareError> {
+    let mut value: serde_json::Value =
+        serde_json::from_slice(request).map_err(|err| PrepareError::Invalid(err.to_string()))?;
+    without_buffs(&mut value);
+    let bare = serde_json::to_vec(&value).map_err(|err| PrepareError::Fault(err.to_string()))?;
+    let request = Request::from_json(&bare).map_err(PrepareError::Invalid)?;
+    let digest = request.sha256();
+    let mut character = character(levels::Character::from_request(request.message()));
+    character.no_class_buffs = true;
+    levels::with_character(character, || {
+        let mut env =
+            env::Environment::with_rules(request.message(), crate::classes::prepare_agent, rules)
+                .map_err(PrepareError::Refused)?;
+        let mut prepared =
+            export::export(&mut env, &digest, "sheet").map_err(PrepareError::Refused)?;
+        Ok(prepared["player"]["stats"].take())
+    })
+}
+
 /// A levelling character's calibration ([`levels::calibrate`]): the request prepared once with
 /// no buffs or consumables, in the gear the sheet was read in, its player's stats read against
 /// the sheet.

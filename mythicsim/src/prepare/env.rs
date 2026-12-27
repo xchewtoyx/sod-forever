@@ -389,13 +389,18 @@ impl Environment {
             .message("buffs")
             .cloned()
             .unwrap_or_else(|| Message::empty("proto.RaidBuffs"));
-        self.agent.add_raid_buffs(&mut raid_buffs);
+        let class_buffs = !super::levels::no_class_buffs();
+        if class_buffs {
+            self.agent.add_raid_buffs(&mut raid_buffs);
+        }
         let party = raid.messages("parties")[0];
         let mut party_buffs = party
             .message("buffs")
             .cloned()
             .unwrap_or_else(|| Message::empty("proto.PartyBuffs"));
-        self.agent.add_party_buffs(&self.sim, &mut party_buffs);
+        if class_buffs {
+            self.agent.add_party_buffs(&self.sim, &mut party_buffs);
+        }
         // Go `spreadRaidWidePartyBuffs`: Leader of the Pack and Moonkin Aura reach the whole raid
         // since the 16 October 2026 beta notes, so either on any party reaches the player.
         for field in ["leader_of_the_pack", "moonkin_aura"] {

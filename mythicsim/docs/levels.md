@@ -12,6 +12,8 @@ A request for a character below level 60 sets three Forever-only player fields (
 
 A level 60 request without these fields prepares exactly as before.
 
+Without an export, `forever-sim sheet` builds the sheet from a `forever-sim` request's class, race, level, gear and talents. A `forever-sim` sim below 60 still builds its own simpler sheet from the level table alone. Level rows come from the fork's `sim/core/level_stats.go`, with the measured rows of `base_stats.go` at 25, 40, 50 and 60; race, racials, gear and talents are applied by preparation, with no buffs up, the class's own included, so it differs from the fork's stats wherever Forever's rules do. Health is 15 a point of stamina. Gear is read by item id alone (no random suffix or enchant); ids the database lacks or gives no slot (shirts) are listed as `unknownItems` and count as empty.
+
 ## How preparation uses them
 
 `prepare/levels.rs` holds the character being prepared for the whole of preparation (`with_character`, the pattern `rotation::with_current_target` uses). Two readers follow it:

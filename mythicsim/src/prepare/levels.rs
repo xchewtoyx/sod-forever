@@ -90,6 +90,8 @@ pub(crate) struct Character {
     pub sheet: Option<Sheet>,
     /// What its sheet says about the numbers the engine has for level 60 only ([`calibrate`]).
     pub calibration: Calibration,
+    /// The class casts none of its own raid or party buffs: a sheet read with nothing up.
+    pub no_class_buffs: bool,
     /// Every rank of each ladder preparation asked for that the character knows none of
     /// ([`unlearned_rank`]).
     pub unlearned: BTreeSet<i32>,
@@ -108,7 +110,7 @@ pub(crate) struct Character {
 }
 
 /// The attributes in the sheet's order.
-const ATTRIBUTES: [Stat; 5] = [
+pub(crate) const ATTRIBUTES: [Stat; 5] = [
     Stat::Strength,
     Stat::Agility,
     Stat::Stamina,
@@ -202,6 +204,7 @@ impl Character {
                 .message("character_sheet")
                 .and_then(Sheet::from_message),
             calibration: Calibration::default(),
+            no_class_buffs: false,
             unlearned: BTreeSet::new(),
             known_as: std::collections::BTreeMap::new(),
             registered: std::collections::BTreeMap::new(),
@@ -237,6 +240,10 @@ pub(crate) fn with_character<T>(character: Character, f: impl FnOnce() -> T) -> 
 /// attacker level of its attack tables and the level its weapon skill is capped at.
 pub(crate) fn character_level() -> i32 {
     CURRENT.with(|current| current.borrow().level)
+}
+
+pub(crate) fn no_class_buffs() -> bool {
+    CURRENT.with(|current| current.borrow().no_class_buffs)
 }
 
 /// The share of a proc's chance a spell keeps for its level under Forever's rules: all of it down
