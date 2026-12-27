@@ -86,17 +86,21 @@ pub(super) fn encode(class: &str, level: u32, rows: &[Row]) -> Result<String, Er
     for row in rows {
         let tree_name = key(&row.tree);
         let talent_name = key(&row.talent);
-        let found = data.iter().enumerate().find_map(|(index, tree)| {
-            tree.talents.iter().enumerate().find_map(|(slot, talent)| {
-                let matches = if row.id != 0 {
-                    row.id == talent.id
-                } else {
-                    key(&tree.name) == tree_name && key(&talent.name) == talent_name
-                };
-                matches.then_some((index, slot, talent))
-            })
+        let mut candidates = data.iter().enumerate().flat_map(|(index, tree)| {
+            tree.talents
+                .iter()
+                .enumerate()
+                .map(move |(slot, talent)| (index, slot, tree, talent))
         });
-        let Some((tree, slot, talent)) = found else {
+        let found = candidates
+            .clone()
+            .find(|(_, _, _, talent)| row.id != 0 && row.id == talent.id)
+            .or_else(|| {
+                candidates.find(|(_, _, tree, talent)| {
+                    key(&tree.name) == tree_name && key(&talent.name) == talent_name
+                })
+            });
+        let Some((tree, slot, _, talent)) = found else {
             return Err(Error::new(
                 "talents",
                 format!(
@@ -167,6 +171,9 @@ fn check_prerequisites(tree: &Tree, ranks: &[Option<u32>], talent: &Talent) -> R
                     format!("missing prerequisite data for {}", talent.name),
                 )
             })?;
+        if parent.location.row_idx > talent.location.row_idx {
+            continue;
+        }
         let met = ranks[index].unwrap_or(0) >= rank;
         if required != 0 {
             if !met {
@@ -193,7 +200,8 @@ fn check_prerequisites(tree: &Tree, ranks: &[Option<u32>], talent: &Talent) -> R
                         format!("missing prerequisite data for {}", talent.name),
                     )
                 })?;
-            met_alternative = ranks[index].unwrap_or(0) >= parent.max_points;
+            met_alternative = parent.location.row_idx <= talent.location.row_idx
+                && ranks[index].unwrap_or(0) >= parent.max_points;
             alternatives.push(format!("{} at rank {}", parent.name, parent.max_points));
         }
     }
@@ -354,6 +362,41 @@ mod tests {
             assert_eq!(encode("ClassMage", 12, &rows).unwrap_err().code, "talents");
         }
         assert_eq!(encode("ClassMage", 12, &[]).unwrap(), "");
+    }
+
+    #[test]
+    fn falls_back_to_name_when_a_nonzero_id_is_unknown() {
+        let input = json!({
+            "class": "Mage", "level": 12, "known_spells": [205], "iterations": 1,
+            "talents": [{"tree": "Frost", "talent": "Precision", "id": u32::MAX, "ranks": 3}]
+        });
+        assert!(super::super::simulate(input.to_string().as_bytes()).is_ok());
+    }
+
+    #[test]
+    fn prevents_bestial_wrath_from_unlocking_its_own_prerequisite() {
+        let error = decode("ClassHunter", 43, "5523200505001041").unwrap_err();
+        assert_eq!(error.code, "talents");
+        assert!(
+            error
+                .message
+                .contains("Intimidation requires Bestial Swiftness at rank 1"),
+            "{}",
+            error.message
+        );
+        let error = decode("ClassHunter", 43, "5523201505001041").unwrap_err();
+        assert_eq!(error.code, "unsupported_talents");
+    }
+
+    #[test]
+    fn enforces_same_tier_prerequisites() {
+        let error = decode("ClassPriest", 21, "--550000001").unwrap_err();
+        assert_eq!(error.code, "talents");
+        assert!(error
+            .message
+            .contains("Improved Mind Flay requires Mind Flay at rank 1"));
+        let error = decode("ClassPriest", 21, "--550000011").unwrap_err();
+        assert_eq!(error.code, "unsupported_talents");
     }
 
     #[test]
