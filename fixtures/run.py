@@ -197,6 +197,25 @@ def levelling_target(sim):
             "PASS", "Armor-sensitive control for 852 armor; lower book and shorter duration change the result.")
 
 
+def corruption_refresh(sim):
+    refresh = {
+        "castSpell": {"spellId": {"spellId": 6222}},
+        "condition": {"cmp": {
+            "op": "OpGt",
+            "lhs": {"dotPercentIncrease": {"spellId": {"spellId": 6222}}},
+            "rhs": {"const": {"val": "15%"}},
+        }},
+    }
+    result = sim(14, "warlock", talents_string="005", iterations=1, fight_length=8,
+                 rotation=[{"action": refresh}])
+    dps = positive(result, 6222)
+    casts = count(result, 6222)
+    require(casts == 1, f"Corruption was recast {casts - 1} times with nothing to gain")
+    require(math.isclose(dps * 8, 28.6, abs_tol=0.001), f"{dps * 8:.3f} damage by 8s, not two 14.3 ticks")
+    return (f"{dps * 8:.1f} damage by 8s / {casts} cast", "PASS",
+            "The Power Infusion half is a forever-sim unit test: requests carry no raid buffs.")
+
+
 FIXTURES = [
     ("1. Rank gating", "837 / 1100, 7322 / 1100, 8406 / 0, 3140 / 800, 6222 / 100", rank_gating),
     ("2. Level scaling", "29.584 → 29.653 DPS; trainer 149.182", level_scaling),
@@ -206,6 +225,7 @@ FIXTURES = [
     ("6. Synthetic Slot A L20/L40", "No public Slot A numeric oracle", slot_a),
     ("7. Levelling target", "L20 target, 852 armor, 30s, trained Frostbolt book", levelling_target),
     ("8. Illegal builds", "Budget, tier, prerequisite, rank and Priest Discipline gate enforced", illegal_builds),
+    ("9. Corruption refresh (6222)", "28.6 damage by 8s / 1 cast", corruption_refresh),
 ]
 
 SMOKE = [

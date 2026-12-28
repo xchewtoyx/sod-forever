@@ -3753,6 +3753,7 @@ fn coverage_expected_tick(prepared: &PreparedV2, id: &ActionId) -> Option<usize>
         "mind_flay",
         "starshards",
         "bane_of_agony",
+        "corruption",
         "flame_shock_dot",
     ];
     spell

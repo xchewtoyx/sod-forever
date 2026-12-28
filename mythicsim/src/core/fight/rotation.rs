@@ -549,7 +549,7 @@ impl<A: Agent> Fight<A> {
     }
 
     /// The spell holding the dot of a spell whose Go `ExpectedTickDamage` the runtime computes:
-    /// Rake and Rip by their class, the Priest's dots, Agony and Flame Shock here.
+    /// Rake and Rip by their class, the Priest's dots, Agony, Corruption and Flame Shock here.
     fn expected_tick_spell(&self, id: &ActionId) -> Option<SpellId> {
         let spell = self.apl_spell(id)?;
         let holder = match self.spells[spell].dot {
@@ -566,6 +566,7 @@ impl<A: Agent> Fight<A> {
             "mind_flay",
             "starshards",
             "bane_of_agony",
+            "corruption",
             "flame_shock_dot",
         ];
         self.spells[holder]
@@ -610,8 +611,9 @@ impl<A: Agent> Fight<A> {
                 }
             }
             class => {
-                // agony.go reads every tick as a hit; the Priest's dots scale by the hit chance.
-                let outcome = if class == Some("bane_of_agony") {
+                // agony.go and corruption.go read every tick as a hit; the Priest's dots scale by
+                // the hit chance.
+                let outcome = if matches!(class, Some("bane_of_agony" | "corruption")) {
                     super::damage::Outcome::ExpectedMagicAlwaysHit
                 } else {
                     super::damage::Outcome::ExpectedMagicHit
