@@ -217,6 +217,9 @@ impl Warrior {
             return;
         }
         let rank = spell_data().shield_slam.highest();
+        // Bought before level 40, the first rank stands in for the ranks a rotation names.
+        let ranks = &spell_data().shield_slam;
+        ranks.each(|_, named| crate::prepare::levels::note_known_as(named.id, rank.id));
         let cd = new_cooldown(sim, unit, cooldown_of(rank));
         sim.register_spell(
             unit,

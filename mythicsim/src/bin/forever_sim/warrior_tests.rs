@@ -1135,8 +1135,14 @@ fn a_talents_own_spell_casts_as_soon_as_it_is_bought() {
             BLOODTHIRST[3].1,
             BLOODTHIRST[0].1,
         ),
+        (25, "--05053012130000100", CONCUSSION_BLOW, CONCUSSION_BLOW),
+        (35, SLAMMER, SHIELD_SLAM[0].1, SHIELD_SLAM[0].1),
+        (35, SLAMMER, SHIELD_SLAM[3].1, SHIELD_SLAM[0].1),
     ] {
         let mut request = late(level, AXE.0, talents, &[cast(BATTLE), cast(named)], 20);
+        if talents.starts_with("--") {
+            request["gear"] = json!(SHIELD);
+        }
         request["talent_head_start"] = json!(5);
         request["targets"] = json!(2);
         assert!(rage(&fight(&request, &[]), spell).1 > 0.0, "{named}");
@@ -1766,10 +1772,9 @@ fn defiance_makes_more_threat_in_defensive_stance_with_a_shield() {
     }
 }
 
-/// Builds of the first three Protection tiers, as `forever-sim` runs them, and the first talent
-/// below them.
+/// Builds of the first three Protection tiers, as `forever-sim` runs them.
 #[test]
-fn accepts_the_early_protection_talents_and_refuses_the_next_by_name() {
+fn accepts_the_early_protection_talents() {
     let builds = ["--2505301203", "05323213--2535331233"];
     for ((case, (revenge, clap)), talents) in CASES.iter().zip(TANK).zip(builds) {
         let rotation = [DEFENSIVE, BLOODRAGE, 12975, revenge, 676, clap].map(cast);
@@ -1781,8 +1786,299 @@ fn accepts_the_early_protection_talents_and_refuses_the_next_by_name() {
             assert!(casts.any(|cast| cast.spell_id == *spell), "{spell}");
         }
     }
-    let input = request(&CASES[1], "--25053000001", &[], 1).to_string();
-    let error = simulate(input.as_bytes()).err().unwrap();
-    assert_eq!(error.code, "unsupported_talents");
-    assert_eq!(error.message, "unsupported talents: Improved Sunder Armor");
+}
+
+/// A Protection build that ends at Shield Slam with the fewest points.
+const SLAMMER: &str = "--250533121330001101";
+const CONCUSSION_BLOW: u32 = 12809;
+/// Each rank of Shield Slam: the level it is trained at, its spell, the damage ForeverDB states,
+/// the threat over it (docs/mechanics.md), and what Strength adds to a shield's block value there.
+const SHIELD_SLAM: [(i64, u32, (f64, f64), f64, f64); 4] = [
+    (40, 23922, (421.0, 439.0), 178.0, 2.0),
+    (48, 23923, (494.0, 516.0), 203.0, 3.0),
+    (54, 23924, (567.0, 593.0), 229.0, 4.0),
+    (60, 23925, (640.0, 670.0), 255.0, 5.0),
+];
+
+/// A shielded fight in one stance at any level, with the target swinging for next to nothing.
+fn guarded(level: i64, talents: &str, stance: u32, spells: &[u32], iterations: u32) -> Value {
+    let rotation: Vec<Value> = [&[stance], spells].concat().into_iter().map(cast).collect();
+    let mut request = late(level, SHIELD[0], talents, &rotation, iterations);
+    request["gear"] = json!(SHIELD);
+    swinging(request, 10.0, 2)
+}
+
+/// What each cast of a spell took in Rage.
+fn cost(request: &Value, spell: u32) -> f64 {
+    let (spent, casts) = rage(&fight(request, &[]), spell);
+    assert!(casts > 0.0, "{spell} was never cast");
+    -spent / casts
+}
+
+/// "Reduces the Rage cost of your Sunder Armor ability by 1/2/3", from 15.
+#[test]
+fn improved_sunder_armor_costs_less_rage() {
+    for (level, sunder) in [(40, 8380), (60, 11597)] {
+        for (rank, rage) in [15.0, 14.0, 13.0, 12.0].into_iter().enumerate() {
+            let talents = format!("--0505300200{rank}");
+            let request = guarded(level, &talents, DEFENSIVE, &[sunder], 20);
+            assert_near(
+                cost(&request, sunder),
+                rage,
+                1e-9,
+                &format!("L{level} rank {rank}"),
+            );
+        }
+    }
+}
+
+/// "Your Charge ability is now usable while in Defensive Stance." Charge only works before the
+/// pull, which a `forever-sim` request can not ask for, so the test adds it, from 25 yards away.
+#[test]
+fn vanguard_charges_in_defensive_stance() {
+    let at = |seconds: &str, mut entry: Value| {
+        entry["doAtValue"] = json!({"const": {"val": seconds}});
+        entry
+    };
+    for case in &CASES {
+        let (charge, gained) = case.charge;
+        for (rank, stance, times) in [
+            (0, DEFENSIVE, 0.0),
+            (1, DEFENSIVE, 10.0),
+            (0, BATTLE, 10.0),
+            (1, BERSERKER, 0.0),
+        ] {
+            let away = json!({"action": {"move": {"rangeFromTarget": {"const": {"val": "25"}}}}});
+            let prepull = [
+                at("-6s", away),
+                at("-3s", cast(stance)),
+                at("-1s", cast(charge)),
+            ];
+            let talents = format!("--05053002000{rank}");
+            let result = fight(&shielded(case, &talents, &[cast(stance)], 10), &prepull);
+            assert_eq!(
+                rage(&result, charge),
+                (times * gained, times),
+                "L{} rank {rank} in {stance}",
+                case.level
+            );
+        }
+    }
+}
+
+/// "Gives your Shield Bash ability a 50/100% chance to Silence the target for 3 sec." The target
+/// casts nothing for a silence to stop, so every rank leaves the fight as it was
+/// (docs/mechanics.md).
+#[test]
+fn improved_shield_bash_changes_nothing_without_a_caster() {
+    for (level, bash) in [(40, 1671), (60, 1672)] {
+        let run = |rank: usize| {
+            let talents = format!("--050530020000{rank}");
+            fight(&guarded(level, &talents, DEFENSIVE, &[bash], 2000), &[])
+        };
+        let untalented = run(0);
+        assert!(landed(action(&untalented, bash)) > 5000.0);
+        for rank in 1..=2 {
+            let result = run(rank);
+            for what in ["actions", "dps", "threat", "dtps", "resources"] {
+                let (with, without) = (&player(&result)[what], &player(&untalented)[what]);
+                assert_eq!(with, without, "L{level} rank {rank} {what}");
+            }
+        }
+    }
+}
+
+/// "Reduces the cooldown of your Shield Wall ability by 5.5/11 min", from 15. The longest fight is
+/// 10 minutes, in which that is one, two and three uses of 12 seconds at 60% less damage.
+#[test]
+fn improved_shield_wall_comes_back_sooner() {
+    const SHIELD_WALL: u32 = 871;
+    for level in [40, 60] {
+        let run = |rank: usize, spells: &[u32]| {
+            let talents = format!("--0505301213000{rank}");
+            let mut request = guarded(level, &talents, DEFENSIVE, spells, 200);
+            request["fight_length"] = json!(600);
+            request["target_swing"] = json!({"min_damage": 500, "max_damage": 501, "speed": 1});
+            fight(&request, &[])
+        };
+        let hurt = |result: &Value| number(&player(result)["dtps"]["avg"]);
+        let open = hurt(&run(0, &[]));
+        for (rank, uses) in [1.0, 2.0, 3.0].into_iter().enumerate() {
+            let what = format!("L{level} rank {rank}");
+            let result = run(rank, &[SHIELD_WALL]);
+            assert_eq!(procs(&result, SHIELD_WALL, 200.0), 200.0 * uses, "{what}");
+            let saved = 0.6 * 12.0 * uses / 600.0;
+            assert_near(1.0 - hurt(&result) / open, saved, 0.003, &what);
+        }
+    }
+}
+
+/// "Stuns the target for 5 sec", for 10 Rage every 45 sec. A stunned target swings on here, and the
+/// blow does no damage (docs/mechanics.md).
+#[test]
+fn concussion_blow_lands_for_its_rage() {
+    for level in [40, 60] {
+        let run = |rank: usize| {
+            let talents = format!("--05053012130000{rank}");
+            fight(
+                &guarded(level, &talents, DEFENSIVE, &[CONCUSSION_BLOW], 100),
+                &[],
+            )
+        };
+        assert!(action(&run(0), CONCUSSION_BLOW).is_null());
+        let result = run(1);
+        let blow = action(&result, CONCUSSION_BLOW);
+        assert_eq!(number(&blow["casts"]), 200.0);
+        assert!(number(&blow["hits"]) > 150.0);
+        assert_eq!(number(&blow["damage"]), 0.0);
+        assert_eq!(rage(&result, CONCUSSION_BLOW), (-2000.0, 200.0));
+    }
+}
+
+/// "Reduces the Rage cost of your offensive abilities by 1/2/3", and of a block or a howl by
+/// nothing. Costs are the client's, at level 60.
+#[test]
+fn focused_rage_cuts_the_cost_of_offensive_abilities_only() {
+    for (stance, spell, base, offensive) in [
+        (DEFENSIVE, 11601, 5.0, true),
+        (DEFENSIVE, 11597, 15.0, true),
+        (DEFENSIVE, 11581, 20.0, true),
+        (DEFENSIVE, 1672, 10.0, true),
+        (DEFENSIVE, 676, 20.0, true),
+        (DEFENSIVE, CONCUSSION_BLOW, 10.0, true),
+        (DEFENSIVE, 11567, 15.0, true),
+        (DEFENSIVE, 20569, 20.0, true),
+        (DEFENSIVE, 11574, 10.0, true),
+        (BATTLE, 7373, 10.0, true),
+        (BATTLE, 11605, 15.0, true),
+        (DEFENSIVE, 2565, 10.0, false),
+        (BATTLE, HOWL, 10.0, false),
+    ] {
+        for rank in 0..=3 {
+            let talents = format!("-055001-050530121300001{rank}");
+            let request = guarded(60, &talents, stance, &[spell], 20);
+            let less = if offensive { f64::from(rank) } else { 0.0 };
+            assert_near(
+                cost(&request, spell),
+                base - less,
+                1e-9,
+                &format!("{spell} rank {rank}"),
+            );
+        }
+    }
+}
+
+/// "Increases all Physical damage you deal by 2/4/6/8/10% while a shield is equipped."
+#[test]
+fn bastion_raises_physical_damage_with_a_shield() {
+    for (level, clap) in [(40, 8205), (60, 11581)] {
+        let run = |rank: usize, gear: &[u32]| {
+            let talents = format!("--2505331213000000{rank}");
+            let mut request = guarded(level, &talents, DEFENSIVE, &[clap], 500);
+            request["gear"] = json!(gear);
+            let result = fight(&request, &[]);
+            (hits(swings(&result, 1)).1, hits(action(&result, clap)).1)
+        };
+        for gear in [&SHIELD[..], &[AXE.0][..]] {
+            let base = run(0, gear);
+            for rank in 1..=5 {
+                let what = format!("L{level} rank {rank} with {gear:?}");
+                let more = if gear.len() > 1 {
+                    0.02 * rank as f64
+                } else {
+                    0.0
+                };
+                let raised = run(rank, gear);
+                assert_near(raised.0 / base.0, 1.0 + more, 0.005, &what);
+                assert_near(raised.1 / base.1, 1.0 + more, 0.005, &what);
+            }
+        }
+    }
+}
+
+/// "Slam the target with your shield, causing 421 to 439 damage", 494 to 516, 567 to 593 or 640 to
+/// 670 by rank, "increased by your Block Value", for 20 Rage every 6 sec. The logs behind
+/// docs/mechanics.md show twice the block value, so that is what it adds.
+#[test]
+fn shield_slam_hits_for_its_damage_and_the_block_value() {
+    for (level, spell, (least, most), threat, strength) in SHIELD_SLAM {
+        let run = |talents: &str, shield: u32| {
+            let mut request = guarded(level, talents, DEFENSIVE, &[spell], 2000);
+            request["gear"] = json!([SHIELD[0], shield]);
+            fight_as(&request, |proto| {
+                proto["encounter"]["targets"][0]["stats"][30] = json!(0);
+            })
+        };
+        let what = format!("L{level}");
+        assert!(action(&run(&SLAMMER[..SLAMMER.len() - 1], SHIELD[1]), spell).is_null());
+        // A Metal Buckler and an Ornate Buckler, which block 14 and 23.
+        for (shield, blocks) in [(SHIELD[1], 14.0), (2444, 23.0)] {
+            let result = run(SLAMMER, shield);
+            let slam = action(&result, spell);
+            // Defensive Stance takes 10% off the damage and adds 80% to the threat, and Defiance
+            // adds 20% to that.
+            let added = 2.0 * (blocks + strength);
+            assert_near(hits(slam).0, 0.9 * (least + added), 0.05, &what);
+            assert_near(hits(slam).1, 0.9 * (most + added), 0.05, &what);
+            let all = number(&slam["threat"]);
+            let landed = landed(slam) + number(&slam["blockedCrits"]);
+            let expected = 1.8 * 1.2 * (number(&slam["damage"]) + threat * landed);
+            assert_near(all / expected, 1.0, 1e-6, &what);
+            // One rank of Focused Rage is in the build.
+            let (spent, casts) = rage(&result, spell);
+            assert_eq!(-spent / casts, 19.0, "{what}");
+        }
+    }
+}
+
+/// Protection builds that end at Shield Slam, as `forever-sim` runs them.
+#[test]
+fn accepts_protection_builds_down_to_shield_slam() {
+    for (level, talents, revenge, sunder, slam) in [
+        (40, SLAMMER, 7379, 8380, SHIELD_SLAM[0].1),
+        (60, "3--253533123330101351", 11601, 11597, SHIELD_SLAM[3].1),
+    ] {
+        let spells = [871, CONCUSSION_BLOW, slam, revenge, sunder];
+        let result = guarded(level, talents, DEFENSIVE, &spells, 20).to_string();
+        let result = simulate(result.as_bytes()).unwrap();
+        for spell in spells {
+            let mut casts = result.casts.iter().filter(|cast| cast.casts > 0);
+            assert!(casts.any(|cast| cast.spell_id == spell), "{spell}");
+        }
+    }
+}
+
+/// Four legal builds which between them hold every rank of all 53 Warrior talents.
+#[test]
+fn accepts_every_warrior_talent() {
+    let builds = [
+        "35323213132215231",
+        "-555531355122102231",
+        "-355531355122122231",
+        "--253533123331221351",
+    ];
+    let mut highest = [[0; 18]; 3];
+    for build in builds {
+        for (tree, digits) in build.split('-').enumerate() {
+            for (talent, digit) in digits.chars().enumerate() {
+                let rank = digit.to_digit(10).unwrap();
+                highest[tree][talent] = rank.max(highest[tree][talent]);
+            }
+        }
+        let request = guarded(60, build, BATTLE, &[], 1).to_string();
+        assert!(simulate(request.as_bytes()).is_ok(), "{build}");
+    }
+    let talents = highest.map(|tree| tree.iter().filter(|rank| **rank > 0).count());
+    assert_eq!(talents, [17, 18, 18]);
+    // ForeverDB's trees hold 42, 53 and 48 ranks.
+    assert_eq!(highest.map(|tree| tree.iter().sum::<u32>()), [42, 53, 48]);
+
+    // A talent of another class, and one of no class.
+    for (id, name) in [(105778, "Precision"), (1, "Not a talent")] {
+        let mut request = guarded(60, "", BATTLE, &[], 1);
+        request.as_object_mut().unwrap().remove("talents_string");
+        request["talents"] = json!([{"tree": "Arms", "talent": name, "id": id, "ranks": 1}]);
+        let error = simulate(request.to_string().as_bytes()).err().unwrap();
+        assert_eq!(error.code, "talents", "{}", error.message);
+    }
 }
