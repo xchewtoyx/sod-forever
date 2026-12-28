@@ -14,6 +14,8 @@ A level 60 request without these fields prepares exactly as before.
 
 Without an export, `forever-sim sheet` builds the sheet from a `forever-sim` request's class, race, level, gear and talents. A `forever-sim` sim below 60 still builds its own simpler sheet from the level table alone. Level rows come from the fork's `sim/core/level_stats.go`, with the measured rows of `base_stats.go` at 25, 40, 50 and 60; race, racials, gear and talents are applied by preparation, with no buffs up, the class's own included, so it differs from the fork's stats wherever Forever's rules do. Health is 15 a point of stamina. Gear is read by item id alone (no random suffix or enchant); ids the database lacks or gives no slot (shirts) are listed as `unknownItems` and count as empty.
 
+A `forever-sim` request can also set up its targets, at any level. `targets` is how many copies of the target the player fights, 1 to 5. `target_swing` makes each of them swing at the player: `{"min_damage": 20, "max_damage": 30, "speed": 2}`, damage before the player's armor, avoidance and block, and seconds between swings. All three are required, because the engine holds no mob damage to fall back on. With either field the response adds `tps` and `dtps`, threat and damage taken a second; without them it reads as before. The swing carries no crushing blows, parry haste or attack power. Classes the engine does not fight several swinging targets with are refused by name.
+
 ## How preparation uses them
 
 `prepare/levels.rs` holds the character being prepared for the whole of preparation (`with_character`, the pattern `rotation::with_current_target` uses). Two readers follow it:
