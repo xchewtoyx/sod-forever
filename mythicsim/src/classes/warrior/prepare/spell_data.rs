@@ -232,7 +232,11 @@ pub(super) fn spell_data() -> &'static SpellData {
         master_of_defense: Ladder::talent(1310316, 2),
         master_of_defense_triggered: Ladder::ranked(&[23602]),
         mocking_blow: Ladder::ranked(&[694, 7400, 7402, 20559, 20560]),
-        mortal_strike: Ladder::ranked(&[12294, 21551, 21552, 21553]),
+        mortal_strike: {
+            // The talent brings the first rank, so it is known at any level.
+            Ladder::talent(12294, 1);
+            Ladder::ranked(&[12294, 21551, 21552, 21553])
+        },
         offensive_state: Ladder::ranked(&[1282735]),
         offensive_state_triggered: Ladder::ranked(&[1282733]),
         overpower: Ladder::ranked(&[7384, 7887, 11584, 11585]),

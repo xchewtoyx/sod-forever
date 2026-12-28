@@ -3788,6 +3788,10 @@ impl<A: Agent> Fight<A> {
         if self.player.rotation_timer > self.now {
             return;
         }
+        // A swing due as a cast ends runs first and looks here.
+        if self.due_cast_lands_before_look {
+            self.complete_due_hardcast_of(Side::Player);
+        }
         self.in_rotation = true;
         // Go brings the unit's position up to date before the rotation reads it.
         self.update_position(Side::Player, false);

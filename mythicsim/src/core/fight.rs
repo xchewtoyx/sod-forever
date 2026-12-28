@@ -2261,6 +2261,8 @@ pub(crate) struct Fight<A: Agent> {
     pub(crate) resist_waits_for_reaction: bool,
     /// Forever's rule that an attack the swing pass skipped keeps its swing time.
     pub(crate) moved_swings_stay_due: bool,
+    /// Forever's rule that a cast that ends now lands before the rotation starts another.
+    pub(crate) due_cast_lands_before_look: bool,
     /// Forever's rule that a physical school damage roll lands on a whole number.
     pub(crate) physical_rolls_are_whole: bool,
     /// A healer sim's burst healing window under Forever's rules (see [`burst`]).
@@ -4644,6 +4646,7 @@ impl<A: Agent> Fight<A> {
             threat_follows_damage_bonus: player.threat_follows_damage_bonus,
             resist_waits_for_reaction: player.resist_waits_for_reaction,
             moved_swings_stay_due: player.moved_swings_stay_due,
+            due_cast_lands_before_look: player.due_cast_lands_before_look,
             physical_rolls_are_whole: player.physical_rolls_are_whole,
             burst: player.burst_window.map(burst::BurstWindow::new),
             aura_refresh: Vec::new(),

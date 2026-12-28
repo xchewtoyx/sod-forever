@@ -63,13 +63,21 @@ fn request(case: &Case, talents: &str, rotation: &[Value], iterations: u32) -> V
 /// The engine's own result for a request `forever-sim` accepts, which names what it leaves out:
 /// rage, tick sizes and the target's swings. `prepull` is what a request has no field for.
 fn fight(request: &Value, prepull: &[Value]) -> Value {
+    fight_as(request, |proto| {
+        if !prepull.is_empty() {
+            proto["raid"]["parties"][0]["players"][0]["rotation"]["prepullActions"] =
+                json!(prepull);
+        }
+    })
+}
+
+/// The same, with the engine's request changed first where a request has no field.
+fn fight_as(request: &Value, change: impl Fn(&mut Value)) -> Value {
     let request: translate::Request = serde_json::from_value(request.clone()).unwrap();
     let (mut request, auto_attack) = request
         .to_protojson()
         .unwrap_or_else(|error| panic!("{}", error.message));
-    if !prepull.is_empty() {
-        request["raid"]["parties"][0]["players"][0]["rotation"]["prepullActions"] = json!(prepull);
-    }
+    change(&mut request);
     let bytes = serde_json::to_vec(&request).unwrap();
     let prepared =
         forever_engine::levelling::prepare_request(&bytes, "forever-sim", auto_attack, false)
@@ -315,10 +323,9 @@ fn deep_wounds_bleeds_for_a_share_of_the_weapon() {
     }
 }
 
-/// All eight talents at full rank, 22 points, are a legal build from level 31. A talent the
-/// engine has but this list does not check yet is still refused by name.
+/// All eight talents at full rank, 22 points, are a legal build from level 31.
 #[test]
-fn accepts_the_early_arms_talents_and_refuses_the_next_by_name() {
+fn accepts_the_early_arms_talents() {
     for case in &CASES {
         let rotation = [
             cast(BATTLE),
@@ -335,10 +342,6 @@ fn accepts_the_early_arms_talents_and_refuses_the_next_by_name() {
                 .any(|cast| cast.spell_id == spell && cast.casts > 0));
         }
     }
-    let input = request(&CASES[1], "353232131", &[], 1).to_string();
-    let error = simulate(input.as_bytes()).err().unwrap();
-    assert_eq!(error.code, "unsupported_talents");
-    assert_eq!(error.message, "unsupported talents: Spearing Strike");
 }
 
 /// A pair of Main Gauches (1.6 speed), a plain dagger both levels can wield, for many swings in
@@ -695,4 +698,440 @@ fn accepts_the_early_fury_talents_and_refuses_the_next_by_name() {
         error.message,
         "unsupported talents: Dual Wield Specialization"
     );
+}
+
+/// A level the late Arms talents can be taken at, with the rank of each ability known there.
+/// The numbers are what Overpower and Mortal Strike add to the weapon.
+struct Late {
+    level: i64,
+    overpower: (u32, f64),
+    mortal_strike: (u32, f64),
+    rend: u32,
+    slam: u32,
+    hamstring: u32,
+}
+
+const LATE: [Late; 2] = [
+    Late {
+        level: 40,
+        overpower: (7887, 15.0),
+        mortal_strike: (12294, 85.0),
+        rend: 11572,
+        slam: 8820,
+        hamstring: 7372,
+    },
+    Late {
+        level: 60,
+        overpower: (11585, 35.0),
+        mortal_strike: (21553, 160.0),
+        rend: 11574,
+        slam: 11605,
+        hamstring: 7373,
+    },
+];
+
+const SPEARING_STRIKE: u32 = 1310222;
+const SWEEPING_STRIKES: u32 = 12723;
+/// Plain weapons, by the top end less the bottom end of their damage.
+const AXE: (u32, f64) = (1640, 139.0 - 92.0);
+const POLEARM: (u32, f64) = (1522, 95.0 - 63.0);
+const MACE: (u32, f64) = (1523, 107.0 - 71.0);
+const STAFF: (u32, f64) = (866, 90.0 - 60.0);
+const SWORD: (u32, f64) = (1625, 109.0 - 72.0);
+
+fn late(level: i64, weapon: u32, talents: &str, rotation: &[Value], iterations: u32) -> Value {
+    json!({
+        "class": "warrior", "level": level, "gear": [weapon], "fight_length": 60,
+        "talents_string": talents, "rotation": rotation, "iterations": iterations
+    })
+}
+
+fn rend_when_down(rend: u32) -> Value {
+    let bleeding = json!({"dotIsActive": {"spellId": {"spellId": rend}}});
+    cast_if(rend, json!({"not": {"val": bleeding}}))
+}
+
+/// The smallest and largest hit that was not a crit.
+fn hits(target: &Value) -> (f64, f64) {
+    let range = &target["hitRange"];
+    (number(&range["min"]), number(&range["max"]))
+}
+
+fn spread(target: &Value) -> f64 {
+    let (min, max) = hits(target);
+    max - min
+}
+
+/// "Generates 15 Rage and deals 75% weapon damage. Deals an additional 75% weapon damage against
+/// Giants, Dragonkin", and needs Battle Stance. Mounted targets and absorbs have no input at all.
+#[test]
+fn spearing_strike_hits_for_its_share_and_gives_rage() {
+    for case in &LATE {
+        let run = |talents: &str, stance: u32, creature: Option<&str>| {
+            let rotation = [cast(stance), cast(SPEARING_STRIKE), cast(case.overpower.0)];
+            let request = late(case.level, AXE.0, talents, &rotation, 2000);
+            fight_as(&request, |proto| {
+                if let Some(creature) = creature {
+                    proto["encounter"]["targets"][0]["mobType"] = json!(creature);
+                }
+            })
+        };
+        let casts = |result: &Value| number(&action(result, SPEARING_STRIKE)["casts"]);
+        assert_eq!(casts(&run("053202030", BATTLE, None)), 0.0);
+        assert_eq!(casts(&run("053202031", BERSERKER, None)), 0.0);
+        for (creature, share) in [
+            (None, 0.75),
+            (Some("MobTypeGiant"), 1.5),
+            (Some("MobTypeDragonkin"), 1.5),
+        ] {
+            let what = format!("L{} {creature:?}", case.level);
+            let result = run("053202031", BATTLE, creature);
+            let (gained, events) = rage(&result, SPEARING_STRIKE);
+            assert_eq!((gained, events), (15.0 * casts(&result), casts(&result)));
+            // Overpower is the whole weapon and its own number, after the same armor.
+            let overpower = action(&result, case.overpower.0);
+            let armor = spread(overpower) / AXE.1;
+            let weapon = hits(overpower).1 - case.overpower.1 * armor;
+            let strike = action(&result, SPEARING_STRIKE);
+            assert_near(spread(strike) / spread(overpower), share, 0.01, &what);
+            assert_near(hits(strike).1 / weapon, share, 0.01, &what);
+        }
+    }
+}
+
+/// "Increases the damage you deal with two-handed melee weapons by 2/4/6%."
+#[test]
+fn two_handed_weapon_specialization_raises_two_handed_damage_only() {
+    for case in &LATE {
+        for (weapon, bonus) in [(AXE.0, 0.02), (DAGGERS[0], 0.0)] {
+            let run = |rank: usize| {
+                let rotation = [cast(BATTLE), cast(case.overpower.0)];
+                let talents = format!("053202030{rank}");
+                fight(&late(case.level, weapon, &talents, &rotation, 200), &[])
+            };
+            let untalented = run(0);
+            for rank in 0..=3 {
+                let what = format!("L{} {weapon} rank {rank}", case.level);
+                let result = run(rank);
+                for (hit, base) in [
+                    (swings(&result, 1), swings(&untalented, 1)),
+                    (
+                        action(&result, case.overpower.0),
+                        action(&untalented, case.overpower.0),
+                    ),
+                ] {
+                    let expected = 1.0 + bonus * rank as f64;
+                    assert_near(hits(hit).1 / hits(base).1, expected, 1e-9, &what);
+                }
+            }
+        }
+    }
+}
+
+/// "Increases the critical strike damage bonus of your abilities by 10/20%", from a bonus of 100%.
+#[test]
+fn impale_raises_the_crit_bonus_of_abilities_only() {
+    for case in &LATE {
+        let run = |rank: usize| {
+            let rotation = [cast(BATTLE), cast(case.overpower.0)];
+            let talents = format!("0532020300{rank}");
+            fight(&late(case.level, AXE.0, &talents, &rotation, 1000), &[])
+        };
+        let largest = |target: &Value| number(&target["critRange"]["max"]);
+        let untalented = run(0);
+        let base = action(&untalented, case.overpower.0);
+        assert_near(largest(base) / hits(base).1, 2.0, 0.01, "rank 0");
+        for (rank, bonus) in [(0, 2.0), (1, 2.1), (2, 2.2)] {
+            let what = format!("L{} rank {rank}", case.level);
+            let result = run(rank);
+            let crit = largest(action(&result, case.overpower.0));
+            assert_near(crit / largest(base), bonus / 2.0, 1e-9, &what);
+            let swing = largest(swings(&result, 1));
+            assert_near(swing / largest(swings(&untalented, 1)), 1.0, 1e-9, &what);
+        }
+    }
+}
+
+/// "Grants your Main Hand melee attacks against enemies afflicted by your Rend a 10/20% chance to
+/// allow an activation of Overpower."
+#[test]
+fn bloodthrill_opens_overpower_on_a_bleeding_target() {
+    const WINDOW: u32 = 1282733;
+    const FIGHTS: u32 = 2000;
+    for case in &LATE {
+        let rend = rend_when_down(case.rend);
+        let run = |rank: usize, rotation: &[Value]| {
+            let talents = format!("35323203000{rank}");
+            let request = late(case.level, AXE.0, &talents, rotation, FIGHTS);
+            fight(&request, &[])
+        };
+        let windows = |result: &Value| procs(result, WINDOW, FIGHTS.into());
+        let bleeding = [cast(BATTLE), rend.clone()];
+        let plain = [cast(BATTLE)];
+        // A dodge opens the same window, so rank 0 is what the talent adds to.
+        let dodges = windows(&run(0, &bleeding));
+        assert_eq!(windows(&run(2, &plain)), windows(&run(0, &plain)));
+        let overpowers = |rank: usize| {
+            let rotation = [cast(BATTLE), rend.clone(), cast(case.overpower.0)];
+            number(&action(&run(rank, &rotation), case.overpower.0)["casts"])
+        };
+        let mut before = overpowers(0);
+        for (rank, chance) in [(1, 10.0), (2, 20.0)] {
+            let result = run(rank, &bleeding);
+            let up = &result["encounterMetrics"]["targets"][0]["auras"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|aura| aura["id"]["spellId"] == case.rend)
+                .unwrap()["uptimeSecondsAvg"];
+            let against_rend = landed(swings(&result, 1)) * number(up) / 60.0;
+            assert!(against_rend > 25_000.0);
+            // One percent is over four standard errors of 25,000 swings.
+            assert_near(
+                100.0 * (windows(&result) - dodges) / against_rend,
+                chance,
+                1.0,
+                &format!("L{} rank {rank}", case.level),
+            );
+            let casts = overpowers(rank);
+            assert!(casts > 1.2 * before, "{casts} {before}");
+            before = casts;
+        }
+    }
+}
+
+/// "Your next 5 melee attacks strike an additional nearby opponent."
+#[test]
+fn sweeping_strikes_copies_five_attacks_onto_a_second_target() {
+    for case in &LATE {
+        let run = |rank: usize, targets: u32, seed: u32| {
+            let rotation = [cast(BATTLE), cast(SWEEPING_STRIKES)];
+            let talents = format!("353232030000{rank}");
+            let mut request = late(case.level, DAGGERS[0], &talents, &rotation, 1);
+            request["targets"] = json!(targets);
+            request["seed"] = json!(seed);
+            // Long enough for one use and all five attacks, too short for a second.
+            request["fight_length"] = json!(30);
+            let result = fight(&request, &[]);
+            let copies: f64 = player(&result)["actions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|action| action["id"]["spellId"] == SWEEPING_STRIKES)
+                .flat_map(|action| &action["targets"].as_array().unwrap()[1..])
+                .map(landed)
+                .sum();
+            (rage(&result, SWEEPING_STRIKES), copies)
+        };
+        let mut most: f64 = 0.0;
+        for seed in 1..=20 {
+            assert_eq!(run(0, 2, seed), ((0.0, 0.0), 0.0));
+            assert_eq!(run(1, 1, seed), ((-30.0, 1.0), 0.0));
+            let (cost, copies) = run(1, 2, seed);
+            assert_eq!(cost, (-30.0, 1.0));
+            // Misses and dodges can leave a charge unspent when the buff runs out.
+            assert!((1.0..=5.0).contains(&copies), "{copies}");
+            most = most.max(copies);
+        }
+        assert_eq!(most, 5.0);
+    }
+}
+
+/// "Axe/Polearm: Increases your critical strike chance by 1% [a rank]. Mace/Staff: Your attacks
+/// ignore 3% of your target's armor. Sword: Your successful melee attacks have a 1% chance to
+/// trigger an extra attack on the target."
+#[test]
+fn weaponmaster_follows_the_weapon() {
+    const EXTRA: u32 = 1290261;
+    for case in &LATE {
+        let run = |weapon: u32, rank: usize| {
+            let talents = format!("3532320300000{rank}");
+            fight(
+                &late(case.level, weapon, &talents, &[cast(BATTLE)], 800),
+                &[],
+            )
+        };
+        for (weapon, crit, ignored, extra) in [
+            (AXE, 1.0, 0.0, 0.0),
+            (POLEARM, 1.0, 0.0, 0.0),
+            (MACE, 0.0, 0.03, 0.0),
+            (STAFF, 0.0, 0.03, 0.0),
+            (SWORD, 0.0, 0.0, 1.0),
+            ((DAGGERS[0], 0.0), 0.0, 0.0, 0.0),
+        ] {
+            let untalented = run(weapon.0, 0);
+            let base = swings(&untalented, 1);
+            let chance = |swing: &Value| 100.0 * number(&swing["crits"]) / number(&swing["casts"]);
+            for rank in 1..=5 {
+                let what = format!("L{} {} rank {rank}", case.level, weapon.0);
+                let points = rank as f64;
+                let result = run(weapon.0, rank);
+                let swing = swings(&result, 1);
+                assert_near(chance(swing) - chance(base), crit * points, 0.5, &what);
+                // Armor lets 1 / (1 + armor / constant) of a hit through.
+                let through = spread(base) / weapon.1;
+                let expected = if ignored > 0.0 {
+                    1.0 / (through + (1.0 - through) * (1.0 - ignored * points))
+                } else {
+                    1.0
+                };
+                assert_near(hits(swing).1 / hits(base).1, expected, 1e-3, &what);
+                let extras = player(&result)["actions"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|action| action["id"]["tag"] == EXTRA)
+                    .map_or(0.0, |action| number(&action["targets"][0]["casts"]));
+                assert_near(100.0 * extras / landed(swing), extra * points, 0.6, &what);
+            }
+        }
+    }
+}
+
+/// "Reduces the cooldown of your Slam ability by 2.5/5 sec, the cast time and global cooldown by
+/// 0.25/0.5 sec, and Slam no longer interrupts or delays your melee swing", from 15 and 1.5.
+#[test]
+fn improved_slam_is_faster_and_leaves_the_swing_alone() {
+    const FIGHTS: u32 = 100;
+    for case in &LATE {
+        // The staff swings every 2.4 seconds, so five swings later a swing falls due on the very
+        // instant a one second Slam ends. That Slam must still land.
+        for weapon in [AXE.0, STAFF.0] {
+            let run = |rank: usize, rotation: &[Value]| {
+                let talents = format!("35323203000005{rank}");
+                let mut request = late(case.level, weapon, &talents, rotation, FIGHTS);
+                request["fight_length"] = json!(600);
+                fight(&request, &[])
+            };
+            let autos = |result: &Value| number(&swings(result, 1)["casts"]);
+            let undisturbed = autos(&run(0, &[cast(BATTLE)]));
+            for (rank, seconds, cooldown) in [(0, 1.5, 15.0), (1, 1.25, 12.5), (2, 1.0, 10.0)] {
+                let what = format!("L{} {weapon} rank {rank}", case.level);
+                let result = run(rank, &[cast(BATTLE), cast(case.slam)]);
+                let slam = action(&result, case.slam);
+                let casts = number(&slam["casts"]);
+                // The longer of the cast and the global cooldown, with room for a last cast the
+                // end of the fight cuts off.
+                let busy = number(&slam["castTimeMs"]) / casts / 1000.0;
+                assert_near(busy, seconds, 0.03, &what);
+                // The cooldown starts as the cast ends, and rage is short only at the start.
+                let expected = 600.0 / (cooldown + seconds);
+                assert_near(casts / f64::from(FIGHTS), expected, 1.5, &what);
+                if rank == 0 {
+                    assert!(autos(&result) < 0.95 * undisturbed, "{what}");
+                } else {
+                    assert_eq!(autos(&result), undisturbed, "{what}");
+                }
+            }
+        }
+    }
+}
+
+/// "Gives your Hamstring ability a 5/10/15% chance to immobilize the target for 5 sec." Nothing
+/// in a request makes a held target take more or less damage, so the talent moves no number.
+#[test]
+fn improved_hamstring_holds_the_target_and_adds_no_damage() {
+    const ROOT: u32 = 23694;
+    const FIGHTS: u32 = 1000;
+    for case in &LATE {
+        let run = |rank: usize| {
+            let rotation = [cast(BATTLE), cast(case.hamstring)];
+            let talents = format!("353232030000050{rank}");
+            fight(&late(case.level, AXE.0, &talents, &rotation, FIGHTS), &[])
+        };
+        let damage = |result: &Value| number(&result["raidMetrics"]["dps"]["avg"]);
+        let first = damage(&run(1));
+        for rank in 0..=3 {
+            let what = format!("L{} rank {rank}", case.level);
+            let result = run(rank);
+            let root = result["encounterMetrics"]["targets"][0]["auras"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|aura| aura["id"]["spellId"] == ROOT)
+                .cloned()
+                .unwrap_or_default();
+            let landed = landed(action(&result, case.hamstring));
+            assert!(landed > 20_000.0);
+            let held = number(&root["procsAvg"]) * f64::from(FIGHTS);
+            assert_near(100.0 * held / landed, 5.0 * rank as f64, 1.0, &what);
+            if rank == 0 {
+                // Its rolls move every later one, so the same fights differ by chance.
+                assert_near(damage(&result) / first, 1.0, 0.01, &what);
+            } else {
+                assert_eq!(damage(&result), first, "{what}");
+            }
+        }
+    }
+}
+
+/// "150% weapon damage plus 85", 110, 135 or 160 by rank. The percent raises the added number too,
+/// as the client's row does (docs/mechanics.md).
+#[test]
+fn mortal_strike_hits_for_half_again_the_weapon() {
+    for (level, (spell, added), overpower) in [
+        (LATE[0].level, LATE[0].mortal_strike, LATE[0].overpower),
+        (48, (21551, 110.0), (11584, 25.0)),
+        (54, (21552, 135.0), (11584, 25.0)),
+        (LATE[1].level, LATE[1].mortal_strike, LATE[1].overpower),
+    ] {
+        let run = |rank: usize| {
+            let rotation = [cast(BATTLE), cast(overpower.0), cast(spell)];
+            let talents = format!("3532320310001520{rank}");
+            fight(&late(level, AXE.0, &talents, &rotation, 2000), &[])
+        };
+        assert!(action(&run(0), spell).is_null());
+        let result = run(1);
+        let strike = action(&result, spell);
+        let casts = number(&strike["casts"]);
+        assert_eq!(rage(&result, spell), (-30.0 * casts, casts));
+        let base = action(&result, overpower.0);
+        let armor = spread(base) / AXE.1;
+        let weapon = hits(base).1 - overpower.1 * armor;
+        let what = format!("L{level}");
+        assert_near(spread(strike) / spread(base), 1.5, 0.02, &what);
+        let expected = 1.5 * (weapon + added * armor);
+        assert_near(hits(strike).1 / expected, 1.0, 0.01, &what);
+    }
+}
+
+/// Arms builds that end at Mortal Strike, as `forever-sim` runs them.
+#[test]
+fn accepts_arms_builds_down_to_mortal_strike() {
+    for (case, talents) in LATE
+        .iter()
+        .zip(["35323213132011001", "35323213132215221-55"])
+    {
+        let rotation = [
+            cast(BATTLE),
+            rend_when_down(case.rend),
+            cast(SWEEPING_STRIKES),
+            cast(case.overpower.0),
+            cast(case.mortal_strike.0),
+            cast(SPEARING_STRIKE),
+        ];
+        let mut input = late(case.level, AXE.0, talents, &rotation, 20);
+        input["targets"] = json!(2);
+        let result = simulate(input.to_string().as_bytes()).unwrap();
+        for entry in &rotation[1..] {
+            let spell = &entry["action"]["castSpell"]["spellId"]["spellId"];
+            let mut casts = result.casts.iter().filter(|cast| cast.casts > 0);
+            assert!(casts.any(|cast| cast.spell_id == *spell), "{spell}");
+        }
+    }
+}
+
+/// Extra talent points reach a talent up to five levels before the level its spell is listed at.
+#[test]
+fn a_talents_own_spell_casts_as_soon_as_it_is_bought() {
+    for (level, talents, spell) in [
+        (20, "053202031", SPEARING_STRIKE),
+        (25, "3532320200001", SWEEPING_STRIKES),
+        (35, "35323213132011001", LATE[0].mortal_strike.0),
+    ] {
+        let mut request = late(level, AXE.0, talents, &[cast(BATTLE), cast(spell)], 20);
+        request["talent_head_start"] = json!(5);
+        request["targets"] = json!(2);
+        assert!(rage(&fight(&request, &[]), spell).1 > 0.0, "L{level}");
+    }
 }

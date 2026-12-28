@@ -14,6 +14,15 @@ const SUPPORTED: &[u32] = &[
     105952, // Improved Overpower
     105951, // Anger Management
     105950, // Deep Wounds
+    105949, // Spearing Strike
+    105948, // Two-Handed Weapon Specialization
+    105947, // Impale
+    110524, // Bloodthrill
+    105945, // Sweeping Strikes
+    105944, // Weaponmaster
+    110858, // Improved Slam
+    105942, // Improved Hamstring
+    105941, // Mortal Strike
     105938, // Booming Voice
     105939, // Cruelty
     110857, // Lingering Rage
