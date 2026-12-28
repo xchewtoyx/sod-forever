@@ -52,6 +52,11 @@ struct Response {
     dps: Option<f64>,
     error: Option<Error>,
     casts: Vec<Cast>,
+    /// Threat and damage taken a second, for a request that sets up its targets.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    tps: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    dtps: Option<f64>,
 }
 
 impl From<Error> for Response {
@@ -60,6 +65,8 @@ impl From<Error> for Response {
             dps: None,
             error: Some(error),
             casts: Vec::new(),
+            tps: None,
+            dtps: None,
         }
     }
 }
@@ -107,6 +114,7 @@ fn simulate(input: &[u8]) -> Result<Response, Error> {
     let request: translate::Request =
         serde_json::from_slice(input).map_err(|error| Error::new("request", error.to_string()))?;
     let explicit_spellbook = request.known_spells.is_some();
+    let describes_targets = request.describes_targets();
     let (request, auto_attack) = request.to_protojson()?;
     let bytes =
         serde_json::to_vec(&request).map_err(|error| Error::new("request", error.to_string()))?;
@@ -119,7 +127,15 @@ fn simulate(input: &[u8]) -> Result<Response, Error> {
     match simulate_prepared_gated(&prepared)
         .map_err(|error| Error::new("simulation", error.to_string()))?
     {
-        Gated::Simulated(report) => Ok(response(&report.result)),
+        Gated::Simulated(report) => {
+            let mut output = response(&report.result);
+            if describes_targets {
+                let player = &report.result["raidMetrics"]["parties"][0]["players"][0];
+                output.tps = Some(player["threat"]["avg"].as_f64().unwrap_or(0.0));
+                output.dtps = Some(player["dtps"]["avg"].as_f64().unwrap_or(0.0));
+            }
+            Ok(output)
+        }
         Gated::Refused(refusals) => {
             let code = refusals
                 .first()
@@ -190,6 +206,8 @@ fn response(result: &Value) -> Response {
         dps: Some(result["raidMetrics"]["dps"]["avg"].as_f64().unwrap_or(0.0)),
         error: None,
         casts: casts.into_values().collect(),
+        tps: None,
+        dtps: None,
     }
 }
 
@@ -384,5 +402,163 @@ mod tests {
             assert!((damage - 2.0 * tick).abs() < 0.01, "{damage} damage");
             assert!(corruption.casts <= 2, "{} casts", corruption.casts);
         }
+    }
+
+    /// A Warrior request, with a one-hand weapon and shield at 60, casting `spells` in order.
+    fn warrior(level: u32, spells: &[u32], extra: Value) -> Value {
+        let mut request = json!({
+            "class": "warrior", "spec": "protection", "level": level,
+            "iterations": 200, "fight_length": 60,
+            "rotation": spells.iter().map(|id| {
+                json!({"action": {"castSpell": {"spellId": {"spellId": id}}}})
+            }).collect::<Vec<_>>()
+        });
+        if level == 60 {
+            request["gear"] = json!([18832, 17106]);
+        }
+        for (field, value) in extra.as_object().unwrap() {
+            request[field] = value.clone();
+        }
+        request
+    }
+
+    fn run(request: &Value) -> Response {
+        simulate(request.to_string().as_bytes()).unwrap()
+    }
+
+    fn casts(response: &Response, spell: u32) -> u64 {
+        response
+            .casts
+            .iter()
+            .filter(|cast| cast.spell_id == spell)
+            .map(|cast| cast.casts)
+            .sum()
+    }
+
+    /// Revenge (6572 at 20, 11601 at 60) answers a block, dodge or parry, so it needs the swing.
+    #[test]
+    fn a_swinging_target_deals_damage_and_opens_revenge() {
+        for (level, revenge, low, high) in [(20, 6572, 20, 30), (60, 11601, 300, 400)] {
+            let swing = |min: u32, max: u32| json!({"target_swing": {"min_damage": min, "max_damage": max, "speed": 2.0}});
+            let still = run(&warrior(level, &[71, revenge], json!({"targets": 1})));
+            let hit = run(&warrior(level, &[71, revenge], swing(low, high)));
+            let harder = run(&warrior(level, &[71, revenge], swing(low * 2, high * 2)));
+            assert_eq!(still.dtps, Some(0.0), "L{level}");
+            assert_eq!(casts(&still, revenge), 0, "L{level}");
+            assert!(casts(&hit, revenge) > 0, "L{level}");
+            assert!(hit.dtps > Some(0.0), "L{level}");
+            assert!(harder.dtps > hit.dtps, "L{level}");
+        }
+    }
+
+    #[test]
+    fn a_swing_is_translated_to_the_engines_minimum_and_spread() {
+        let request: translate::Request = serde_json::from_value(json!({
+            "class": "warrior", "level": 20, "targets": 2,
+            "target_swing": {"min_damage": 20, "max_damage": 30, "speed": 1.5}
+        }))
+        .unwrap();
+        let (data, _) = request.to_protojson().unwrap();
+        let targets = data["encounter"]["targets"].as_array().unwrap();
+        assert_eq!(targets.len(), 2);
+        for target in targets {
+            assert_eq!(target["minBaseDamage"], 20.0);
+            assert_eq!(target["damageSpread"], 0.5);
+            assert_eq!(target["swingSpeed"], 1.5);
+            assert_eq!(target["tankIndex"], 0);
+        }
+        assert_eq!(
+            data["raid"]["tanks"],
+            json!([{"type": "Player", "index": 0}])
+        );
+    }
+
+    #[test]
+    fn defensive_stance_makes_more_threat_than_battle_stance() {
+        for level in [20, 60] {
+            let threat = |stance| run(&warrior(level, &[stance], json!({"targets": 1}))).tps;
+            assert!(threat(71) > threat(2457), "L{level}");
+        }
+    }
+
+    /// `forever-sim` still refuses the talent, so the probe adds it to the translated request.
+    /// The engine names the cast by its strike, 12723.
+    #[test]
+    fn sweeping_strikes_needs_the_second_target() {
+        let layout = forever_engine::levelling::talent_layout("ClassWarrior").unwrap();
+        let arms: String = layout[0]
+            .iter()
+            .map(|slot| {
+                if slot.name == "Sweeping Strikes" {
+                    '1'
+                } else {
+                    '0'
+                }
+            })
+            .collect();
+        assert!(arms.contains('1'));
+        let sweeping = |targets: u32, talents: &str| {
+            let request = warrior(60, &[2457, 12723], json!({"targets": targets}));
+            let request: translate::Request = serde_json::from_value(request).unwrap();
+            let (mut request, auto_attack) = request.to_protojson().unwrap();
+            request["raid"]["parties"][0]["players"][0]["talentsString"] = json!(talents);
+            let bytes = serde_json::to_vec(&request).unwrap();
+            let prepared = forever_engine::levelling::prepare_request(
+                &bytes,
+                "forever-sim",
+                auto_attack,
+                false,
+            )
+            .unwrap();
+            let Gated::Simulated(report) = simulate_prepared_gated(&prepared).unwrap() else {
+                panic!("the probe was refused");
+            };
+            response(&report.result)
+        };
+        let dps = |targets| (sweeping(targets, "").dps, sweeping(targets, &arms).dps);
+        let (one, two) = (dps(1), dps(2));
+        println!("without and with the talent: one target {one:?}, two targets {two:?}");
+        assert!(casts(&sweeping(2, &arms), 12723) > 0);
+        assert_eq!(one.0, one.1);
+        assert!(two.1 > two.0);
+    }
+
+    #[test]
+    fn refuses_impossible_targets_by_name() {
+        let swing = |min: f64, max: f64, speed: f64| json!({"target_swing": {"min_damage": min, "max_damage": max, "speed": speed}});
+        for (extra, code, reason) in [
+            (json!({"targets": 0}), "targets", "targets must be 1..=5"),
+            (json!({"targets": 6}), "targets", "targets must be 1..=5"),
+            (json!({"targets": -1}), "request", "invalid value"),
+            (swing(0.0, 5.0, 2.0), "target_swing", "min_damage"),
+            (swing(-1.0, 5.0, 2.0), "target_swing", "min_damage"),
+            (swing(9.0, 5.0, 2.0), "target_swing", "max_damage"),
+            (swing(1.0, 5.0, 0.0), "target_swing", "speed"),
+            (swing(1.0, 5.0, -2.0), "target_swing", "speed"),
+            (swing(1.0, 5.0, 61.0), "target_swing", "speed"),
+            (
+                json!({"target_swing": {"min_damage": 1, "max_damage": 5}}),
+                "request",
+                "missing field `speed`",
+            ),
+            (
+                json!({"target_swing": {"min_damage": 1, "max_damage": 5, "speed": 2, "miss": 1}}),
+                "request",
+                "unknown field `miss`",
+            ),
+        ] {
+            let error = simulate(warrior(20, &[], extra.clone()).to_string().as_bytes())
+                .err()
+                .unwrap();
+            assert_eq!(error.code, code, "{extra}");
+            assert!(error.message.contains(reason), "{extra}: {}", error.message);
+        }
+    }
+
+    #[test]
+    fn a_request_that_does_not_describe_its_targets_reads_as_before() {
+        let output = serde_json::to_value(run(&warrior(20, &[], json!({})))).unwrap();
+        let fields: Vec<_> = output.as_object().unwrap().keys().collect();
+        assert_eq!(fields, ["casts", "dps", "error"]);
     }
 }

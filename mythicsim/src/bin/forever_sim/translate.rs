@@ -95,6 +95,21 @@ pub(super) fn key(value: &str) -> String {
         .collect()
 }
 
+/// Each target's melee swing at the player. The caller supplies every number: nothing here knows
+/// what a mob hits for.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct TargetSwing {
+    /// Damage before the player's armor, avoidance and block.
+    min_damage: f64,
+    max_damage: f64,
+    /// Seconds between swings.
+    speed: f64,
+}
+
+/// The most targets the engine fights at once (`core::fight::MAX_TARGETS`).
+const MAX_TARGETS: u32 = 5;
+
 #[derive(Deserialize)]
 pub(super) struct Request {
     class: String,
@@ -112,9 +127,16 @@ pub(super) struct Request {
     iterations: Option<u32>,
     seed: Option<u64>,
     rotation: Option<Vec<Value>>,
+    targets: Option<u32>,
+    target_swing: Option<TargetSwing>,
 }
 
 impl Request {
+    /// Whether the request sets up its targets, and so reads threat and damage taken back.
+    pub(super) fn describes_targets(&self) -> bool {
+        self.targets.is_some() || self.target_swing.is_some()
+    }
+
     pub(super) fn to_protojson(&self) -> Result<(Value, bool), Error> {
         let class_key = key(&self.class);
         let class = CLASSES
@@ -222,10 +244,39 @@ impl Request {
         }
         let mut stats = [0.0; 31];
         stats[30] = armor;
+        let mut raid = json!({"parties": [{"players": [player]}]});
+        let mut target = json!({"level": target_level, "stats": stats});
+        if let Some(swing) = &self.target_swing {
+            if swing.min_damage <= 0.0 || swing.max_damage < swing.min_damage {
+                return Err(Error::new(
+                    "target_swing",
+                    "target_swing min_damage must be positive and max_damage no less than it",
+                ));
+            }
+            if !(0.1..=60.0).contains(&swing.speed) {
+                return Err(Error::new(
+                    "target_swing",
+                    "target_swing speed must be 0.1..=60 seconds",
+                ));
+            }
+            raid["tanks"] = json!([{"type": "Player", "index": 0}]);
+            target["tankIndex"] = json!(0);
+            target["minBaseDamage"] = json!(swing.min_damage);
+            // The engine rolls from the minimum to this share above it.
+            target["damageSpread"] = json!(swing.max_damage / swing.min_damage - 1.0);
+            target["swingSpeed"] = json!(swing.speed);
+        }
+        let targets = self.targets.unwrap_or(1);
+        if !(1..=MAX_TARGETS).contains(&targets) {
+            return Err(Error::new(
+                "targets",
+                format!("targets must be 1..={MAX_TARGETS}"),
+            ));
+        }
         Ok((
             json!({
-                "raid": {"parties": [{"players": [player]}]},
-                "encounter": {"duration": fight_length, "targets": [{"level": target_level, "stats": stats}]},
+                "raid": raid,
+                "encounter": {"duration": fight_length, "targets": vec![target; targets as usize]},
             "simOptions": {"iterations": iterations, "randomSeed": self.seed.unwrap_or(42) as i64}
             }),
             auto_attack,

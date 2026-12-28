@@ -216,6 +216,26 @@ def corruption_refresh(sim):
             "The Power Infusion half is a forever-sim unit test: requests carry no raid buffs.")
 
 
+def swinging_target(sim):
+    samples = []
+    for level, revenge, low, high in [(20, 6572, 20, 30), (60, 11601, 300, 400)]:
+        swing = {"min_damage": low, "max_damage": high, "speed": 2}
+        rotation = [cast(71)["rotation"][0], cast(revenge)["rotation"][0]]
+        gear = [18832, 17106] if level == 60 else []
+        still, swung = (
+            sim(level, "warrior", spec="protection", gear=gear, rotation=rotation, fight_length=60, **target)
+            for target in ({"targets": 1}, {"target_swing": swing})
+        )
+        positive(still, 0)
+        positive(swung, revenge)
+        require(still["dtps"] == 0 and count(still, revenge) == 0, "a still target was fought as a swinging one")
+        require(0 < swung["dtps"] < (low + high) / 2 / 2, f"L{level}: {swung['dtps']} damage taken a second")
+        samples.append(f"L{level}: {swung['dtps']:.2f} DTPS / {swung['tps']:.2f} TPS / {count(swung, revenge)} Revenge")
+    plain = sim(20, "warrior")
+    require(set(plain) == {"dps", "error", "casts"}, f"a request without targets gained fields: {sorted(plain)}")
+    return "; ".join(samples), "PASS", "The caller supplies the swing; without it Revenge never casts."
+
+
 FIXTURES = [
     ("1. Rank gating", "837 / 1100, 7322 / 1100, 8406 / 0, 3140 / 800, 6222 / 100", rank_gating),
     ("2. Level scaling", "29.584 → 29.653 DPS; trainer 149.182", level_scaling),
@@ -226,6 +246,7 @@ FIXTURES = [
     ("7. Levelling target", "L20 target, 852 armor, 30s, trained Frostbolt book", levelling_target),
     ("8. Illegal builds", "Budget, tier, prerequisite, rank and Priest Discipline gate enforced", illegal_builds),
     ("9. Corruption refresh (6222)", "28.6 damage by 8s / 1 cast", corruption_refresh),
+    ("10. Swinging target", "No fork oracle: the fork's levelling request has no enemy swing", swinging_target),
 ]
 
 SMOKE = [
