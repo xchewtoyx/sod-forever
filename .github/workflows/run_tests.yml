@@ -1,4 +1,4 @@
-name: Headless Go simulator
+name: Headless simulators
 on:
   pull_request:
     branches: [master]
@@ -34,16 +34,39 @@ jobs:
           path: wowsimcli-amd64-linux
           if-no-files-found: error
 
+  mythicsim:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Test forever-sim
+        run: cargo +1.100.1 test --locked --manifest-path mythicsim/Cargo.toml --bin forever-sim
+      - name: Build Linux forever-sim
+        run: cargo +1.100.1 build --locked --release --manifest-path mythicsim/Cargo.toml --bin forever-sim
+      - name: Replay levelling fixtures
+        run: python3 fixtures/run.py --bin mythicsim/target/release/forever-sim
+      - name: Smoke test all classes
+        run: python3 fixtures/run.py --bin mythicsim/target/release/forever-sim --smoke-classes
+
   release:
-    needs: test
+    needs: [test, mythicsim]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust
+        run: rustup toolchain install 1.100.1 --profile minimal
+      - name: Build and checksum Linux forever-sim
+        run: |
+          cargo +1.100.1 build --locked --release --manifest-path mythicsim/Cargo.toml --bin forever-sim
+          cp mythicsim/target/release/forever-sim forever-sim-amd64-linux
+          sha256sum forever-sim-amd64-linux > forever-sim-amd64-linux.sha256
       - uses: actions/download-artifact@v4
         with:
           name: wowsimcli-amd64-linux
-      - run: gh release create "$GITHUB_REF_NAME" wowsimcli-amd64-linux --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
+      - run: gh release create "$GITHUB_REF_NAME" wowsimcli-amd64-linux forever-sim-amd64-linux forever-sim-amd64-linux.sha256 --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,0 +1,389 @@
+use super::{talents, Error};
+use forever_engine::contracts::request::enum_name;
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+const LEVEL_STATS: &str = include_str!("../../../../sim/core/level_stats.go");
+const LEVELLING: &str = include_str!("../../../../cmd/wowsimcli/cmd/levelling.go");
+
+type Spec = (&'static str, &'static [&'static str]);
+
+struct Class {
+    name: &'static str,
+    default_race: &'static str,
+    specs: &'static [Spec],
+}
+
+const CLASSES: &[Class] = &[
+    Class {
+        name: "ClassWarrior",
+        default_race: "RaceHuman",
+        specs: &[
+            ("dpsWarrior", &["dps", "arms", "fury"]),
+            ("protectionWarrior", &["protection", "tank"]),
+        ],
+    },
+    Class {
+        name: "ClassPaladin",
+        default_race: "RaceHuman",
+        specs: &[
+            ("retributionPaladin", &["retribution", "ret", "dps"]),
+            ("protectionPaladin", &["protection", "tank"]),
+            ("holyPaladin", &["holy", "healer"]),
+        ],
+    },
+    Class {
+        name: "ClassHunter",
+        default_race: "RaceHuman",
+        specs: &[(
+            "hunter",
+            &["dps", "beast mastery", "marksmanship", "survival"],
+        )],
+    },
+    Class {
+        name: "ClassRogue",
+        default_race: "RaceHuman",
+        specs: &[("rogue", &["dps", "assassination", "combat", "subtlety"])],
+    },
+    Class {
+        name: "ClassPriest",
+        default_race: "RaceHuman",
+        specs: &[
+            ("dpsPriest", &["dps", "shadow"]),
+            ("healerPriest", &["healer", "discipline", "holy"]),
+        ],
+    },
+    Class {
+        name: "ClassShaman",
+        default_race: "RaceOrc",
+        specs: &[
+            ("elementalShaman", &["elemental"]),
+            ("enhancementShaman", &["enhancement"]),
+            ("restorationShaman", &["restoration", "healer"]),
+        ],
+    },
+    Class {
+        name: "ClassMage",
+        default_race: "RaceHuman",
+        specs: &[("mage", &["dps", "arcane", "fire", "frost"])],
+    },
+    Class {
+        name: "ClassWarlock",
+        default_race: "RaceHuman",
+        specs: &[(
+            "warlock",
+            &["dps", "affliction", "demonology", "destruction"],
+        )],
+    },
+    Class {
+        name: "ClassDruid",
+        default_race: "RaceNightElf",
+        specs: &[
+            ("balanceDruid", &["balance"]),
+            ("feralCatDruid", &["feral", "cat", "feral cat"]),
+            ("feralBearDruid", &["bear", "tank", "feral bear"]),
+            ("restorationDruid", &["restoration", "healer"]),
+        ],
+    },
+];
+
+pub(super) fn key(value: &str) -> String {
+    value
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .map(|c| c.to_ascii_lowercase())
+        .collect()
+}
+
+#[derive(Deserialize)]
+pub(super) struct Request {
+    class: String,
+    race: Option<String>,
+    level: u32,
+    spec: Option<String>,
+    talents: Option<Vec<talents::Row>>,
+    talents_string: Option<String>,
+    pub(super) known_spells: Option<Vec<u32>>,
+    gear: Option<Vec<u32>>,
+    target_level: Option<u32>,
+    fight_length: Option<u32>,
+    iterations: Option<u32>,
+    seed: Option<u64>,
+    rotation: Option<Vec<Value>>,
+}
+
+impl Request {
+    pub(super) fn to_protojson(&self) -> Result<(Value, bool), Error> {
+        let class_key = key(&self.class);
+        let class = CLASSES
+            .iter()
+            .find(|class| key(class.name) == class_key || key(&class.name[5..]) == class_key)
+            .ok_or_else(|| Error::new("class", format!("unknown class {:?}", self.class)))?;
+        let race = match &self.race {
+            Some(race) => {
+                let race_key = key(race);
+                (1..)
+                    .map_while(|number| enum_name("proto.Race", number))
+                    .find(|name| key(name) == race_key || key(&name[4..]) == race_key)
+                    .ok_or_else(|| Error::new("race", format!("unknown race {race:?}")))?
+            }
+            None => class.default_race,
+        };
+        let spec = match &self.spec {
+            Some(spec) => {
+                let spec_key = key(spec);
+                class
+                    .specs
+                    .iter()
+                    .find(|(field, aliases)| {
+                        key(field) == spec_key || aliases.iter().any(|alias| key(alias) == spec_key)
+                    })
+                    .ok_or_else(|| {
+                        Error::new("spec", format!("unknown {} spec {spec:?}", class.name))
+                    })?
+                    .0
+            }
+            None => class.specs[0].0,
+        };
+        if !(10..=60).contains(&self.level) {
+            return Err(Error::new("level", "level must be 10..=60"));
+        }
+        let target_level = self.target_level.unwrap_or(self.level);
+        let armor = target_level
+            .checked_sub(10)
+            .and_then(|index| number_at(LEVELLING, "var mobArmor = [...]float64{", index as usize))
+            .ok_or_else(|| Error::new("target_level", "target level must be 10..=62"))?;
+        let fight_length = self.fight_length.unwrap_or(30);
+        if fight_length == 0 {
+            return Err(Error::new("fight_length", "fight length must be positive"));
+        }
+        let iterations = self.iterations.unwrap_or(100);
+        if iterations == 0 || iterations > i32::MAX as u32 {
+            return Err(Error::new(
+                "iterations",
+                "iterations must fit in a positive int32",
+            ));
+        }
+        let talents = match (&self.talents, &self.talents_string) {
+            (Some(_), Some(_)) => {
+                return Err(Error::new(
+                    "talents",
+                    "provide talents or talents_string, not both",
+                ))
+            }
+            (_, Some(raw)) => raw.clone(),
+            (Some(rows), None) => talents::encode(class.name, rows)?,
+            (None, None) => String::new(),
+        };
+        let spells = self.known_spells.as_deref().unwrap_or_default();
+        if spells.iter().any(|&id| id == 0 || id > i32::MAX as u32) {
+            return Err(Error::new(
+                "known_spells",
+                "spell IDs must fit in a positive int32",
+            ));
+        }
+        let rotation = self.rotation.clone().unwrap_or_else(|| {
+            spells
+                .iter()
+                .map(|&spell| {
+                    json!({
+                        "action": {"castSpell": {"spellId": {"spellId": spell}}}
+                    })
+                })
+                .collect()
+        });
+        let auto_attack = rotation.is_empty();
+        let equipment: Vec<_> = self
+            .gear
+            .as_deref()
+            .unwrap_or_default()
+            .iter()
+            .map(|id| json!({"id": id}))
+            .collect();
+        let mut player = json!({
+            "name": "Levelling",
+            "class": class.name, "race": race, "level": self.level,
+            "talentsString": talents, "inFrontOfTarget": true,
+            "equipment": {"items": equipment},
+            "rotation": {"type": "TypeAPL", "priorityList": rotation}
+        });
+        player[spec] = json!({"options": {"classOptions": {}}});
+        if let Some(spells) = &self.known_spells {
+            player["knownSpells"] = json!(spells);
+        }
+        if self.level < 60 {
+            player["characterSheet"] = sheet(class.name, self.level)?;
+        }
+        let mut stats = [0.0; 31];
+        stats[30] = armor;
+        Ok((
+            json!({
+                "raid": {"parties": [{"players": [player]}]},
+                "encounter": {"duration": fight_length, "targets": [{"level": target_level, "stats": stats}]},
+            "simOptions": {"iterations": iterations, "randomSeed": self.seed.unwrap_or(42) as i64}
+            }),
+            auto_attack,
+        ))
+    }
+}
+
+fn number_at(source: &str, start: &str, index: usize) -> Option<f64> {
+    let (_, numbers) = source.split_once(start)?;
+    let (numbers, _) = numbers.split_once('}')?;
+    numbers.split(',').nth(index)?.trim().parse().ok()
+}
+
+fn sheet(class: &str, level: u32) -> Result<Value, Error> {
+    let error = || {
+        Error::new(
+            "character_sheet",
+            format!("missing level stats for {class} at {level}"),
+        )
+    };
+    let (_, table) = LEVEL_STATS
+        .split_once(&format!("proto.Class_{class}: {{"))
+        .ok_or_else(error)?;
+    let (table, _) = table.split_once("\n\t},").ok_or_else(error)?;
+    let stat = |name: &str| {
+        let (_, values) = table.split_once(&format!("{name}:"))?;
+        number_at(values, "[51]float64{", (level - 10) as usize)
+    };
+    let mut attributes = [0.0; 5];
+    for (attribute, name) in
+        attributes
+            .iter_mut()
+            .zip(["strength", "agility", "stamina", "intellect", "spirit"])
+    {
+        *attribute = stat(name).ok_or_else(error)?;
+    }
+    let contribution =
+        |attribute: f64, per_point| attribute.min(20.0) + per_point * (attribute - 20.0).max(0.0);
+    let health = stat("health").ok_or_else(error)? + contribution(attributes[2], 10.0);
+    let mana = stat("mana").map_or(0.0, |mana| mana + contribution(attributes[3], 15.0));
+    let melee_crit = stat("meleeCrit").unwrap_or_default() * attributes[1];
+    let spell_crit = stat("spellCrit").unwrap_or_default() * attributes[3];
+    let spell_crits = [spell_crit; 6];
+    Ok(json!({
+        "level": level, "base": attributes, "attributes": attributes,
+        "health": health, "mana": mana, "meleeCrit": melee_crit, "spellCrit": spell_crits,
+        "equipment": {"items": []}
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn translate(value: Value) -> (Value, Value, bool) {
+        let request: Request = serde_json::from_value(value).unwrap();
+        let (data, auto_attack) = request.to_protojson().unwrap();
+        let player = data.pointer("/raid/parties/0/players/0").unwrap().clone();
+        (data, player, auto_attack)
+    }
+
+    #[test]
+    fn translates_all_classes_and_specs() {
+        for (class, spec, field) in [
+            ("warrior", "fury", "dpsWarrior"),
+            ("ClassWarrior", "protection", "protectionWarrior"),
+            ("paladin", "ret", "retributionPaladin"),
+            ("paladin", "protection", "protectionPaladin"),
+            ("paladin", "holy", "holyPaladin"),
+            ("hunter", "Beast Mastery", "hunter"),
+            ("rogue", "combat", "rogue"),
+            ("priest", "shadow", "dpsPriest"),
+            ("priest", "holy", "healerPriest"),
+            ("shaman", "elemental", "elementalShaman"),
+            ("shaman", "enhancement", "enhancementShaman"),
+            ("shaman", "restoration", "restorationShaman"),
+            ("mage", "frost", "mage"),
+            ("warlock", "affliction", "warlock"),
+            ("druid", "balance", "balanceDruid"),
+            ("druid", "feral-cat", "feralCatDruid"),
+            ("druid", "feral-bear", "feralBearDruid"),
+            ("druid", "restoration", "restorationDruid"),
+        ] {
+            let (data, player, _) = translate(json!({"class": class, "spec": spec, "level": 20}));
+            assert_eq!(
+                player[field]["options"]["classOptions"],
+                json!({}),
+                "{class}/{spec}"
+            );
+            assert_eq!(player["characterSheet"]["level"], 20);
+            forever_engine::contracts::request::Request::from_json(data.to_string().as_bytes())
+                .unwrap();
+        }
+    }
+
+    #[test]
+    fn translates_defaults_and_explicit_spells() {
+        let (data, player, auto) = translate(json!({
+            "class": "mage", "race": "RaceHuman", "level": 20, "known_spells": [7322, 837], "gear": [25]
+        }));
+        assert!(!auto);
+        assert_eq!(player["knownSpells"], json!([7322, 837]));
+        assert_eq!(player["equipment"]["items"], json!([{"id": 25}]));
+        assert_eq!(player["characterSheet"]["equipment"]["items"], json!([]));
+        assert_eq!(
+            player.pointer("/rotation/priorityList/0/action/castSpell/spellId/spellId"),
+            Some(&json!(7322))
+        );
+        assert_eq!(
+            player.pointer("/rotation/priorityList/1/action/castSpell/spellId/spellId"),
+            Some(&json!(837))
+        );
+        assert_eq!(
+            data.pointer("/encounter/targets/0/stats/30"),
+            Some(&json!(852.0))
+        );
+        assert_eq!(data["encounter"]["duration"], 30);
+        assert_eq!(data["simOptions"]["iterations"], 100);
+        assert_eq!(data["simOptions"]["randomSeed"], 42);
+        assert_eq!(
+            player["characterSheet"]["base"],
+            player["characterSheet"]["attributes"]
+        );
+    }
+
+    #[test]
+    fn explicit_empty_book_does_not_become_implicit() {
+        let (_, explicit, auto) =
+            translate(json!({"class": "mage", "level": 20, "known_spells": []}));
+        assert!(auto);
+        assert_eq!(explicit["knownSpells"], json!([]));
+        assert_eq!(explicit["rotation"]["priorityList"], json!([]));
+        let (_, implicit, auto) = translate(json!({"class": "mage", "level": 60}));
+        assert!(auto);
+        assert!(implicit.get("knownSpells").is_none());
+        assert!(implicit.get("characterSheet").is_none());
+        let result =
+            super::super::simulate(br#"{"class":"mage","level":20,"known_spells":[]}"#).unwrap();
+        assert!(result.casts.iter().all(|cast| cast.spell_id == 0));
+        assert!(!result.casts.is_empty());
+        for level in [20, 60] {
+            let request = json!({
+                "class": "mage", "level": level, "iterations": 1,
+                "rotation": [{"action": {"castSpell": {"spellId": {"spellId": 7322}}}}]
+            });
+            let implicit = super::super::simulate(request.to_string().as_bytes()).unwrap();
+            assert!(implicit.casts.iter().any(|cast| cast.spell_id != 0));
+            let mut explicit = request;
+            explicit["known_spells"] = json!([]);
+            let result = super::super::simulate(explicit.to_string().as_bytes());
+            if let Ok(result) = result {
+                assert!(result.casts.iter().all(|cast| cast.spell_id == 0));
+            }
+        }
+    }
+
+    #[test]
+    fn uses_raw_apl_and_raw_talents_unchanged() {
+        let apl = json!([{"action": {"castSpell": {"spellId": {"spellId": 205}}}}]);
+        let (_, player, auto) = translate(json!({
+            "class": "mage", "level": 12, "talents_string": "--004", "rotation": apl
+        }));
+        assert!(!auto);
+        assert_eq!(player["rotation"]["priorityList"], apl);
+        assert_eq!(player["talentsString"], "--004");
+    }
+}

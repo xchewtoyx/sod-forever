@@ -1,0 +1,259 @@
+//! The client rows the Shaman builds from: Go `sim/shaman/spell_data_auto_gen.go`, the ladders
+//! the Shaman code reads.
+//!
+//! Generated with an effect held at its base points, the talent tree stating no rank value for it:
+//! Earthbound (effect 0 of 1222988), Improved Ghost Wolf (effects 1 and 2 of 16262), Improved
+//! Stormstrike (effect 2 of 1223031), Maelstrom Weapon (effects 1 and 2 of 408498), Mental
+//! Dexterity (effect 1 of 415140) and Shamanistic Focus (effect 0 of 1223030).
+
+use std::sync::OnceLock;
+
+use crate::prepare::spelldata::{Ladder, Spell};
+
+/// Go `generatedSpellData`, for the ladders `sim/shaman` uses.
+pub(crate) struct SpellData {
+    pub ancestral_knowledge: Ladder,
+    pub anticipation: Ladder,
+    pub call_of_flame: Ladder,
+    pub chain_lightning: Ladder,
+    pub concussion: Ladder,
+    pub convection: Ladder,
+    pub earth_shock: Ladder,
+    pub elemental_alacrity: Ladder,
+    pub elemental_reach: Ladder,
+    pub elemental_devastation: Ladder,
+    pub elemental_focus: Ladder,
+    pub elemental_focus_triggered: Ladder,
+    pub elemental_fury: Ladder,
+    pub elemental_warding: Ladder,
+    pub elemental_weapons: Ladder,
+    pub fire_nova: Ladder,
+    pub fire_nova_triggered: Ladder,
+    pub flame_shock: Ladder,
+    pub flametongue_totem: Ladder,
+    /// Flametongue Weapon's ranks, the imbue a spellbook lists; each rank's hit is the proc row
+    /// [`flametongue_weapon_proc`] pairs with it.
+    pub flametongue_weapon: Ladder,
+    pub flametongue_weapon_triggered: Ladder,
+    pub flurry: Ladder,
+    pub flurry_triggered: Ladder,
+    pub frost_shock: Ladder,
+    pub frostbrand_weapon_triggered: Ladder,
+    pub grace_of_air_totem: Ladder,
+    pub grace_of_air_totem_triggered: Ladder,
+    pub trial_by_fire: Ladder,
+    pub elemental_mastery: Ladder,
+    pub improved_lightning_shield: Ladder,
+    pub improved_reincarnation: Ladder,
+    pub improved_stormstrike: Ladder,
+    pub improved_stormstrike_triggered: Ladder,
+    pub lava_burst: Ladder,
+    pub lightning_bolt: Ladder,
+    pub lightning_shield: Ladder,
+    pub lightning_shield_triggered: Ladder,
+    pub maelstrom_weapon_triggered: Ladder,
+    pub magma_totem: Ladder,
+    pub magma_totem_triggered: Ladder,
+    pub mana_spring_totem: Ladder,
+    pub mana_spring_totem_triggered: Ladder,
+    pub mana_tide_totem: Ladder,
+    pub mental_quickness: Ladder,
+    pub mindfulness: Ladder,
+    pub natural_grace: Ladder,
+    pub rage_of_the_farseer: Ladder,
+    pub restorative_totems: Ladder,
+    pub reverberation: Ladder,
+    pub rockbiter_weapon_triggered: Ladder,
+    pub searing_totem: Ladder,
+    pub searing_totem_triggered: Ladder,
+    pub spirit_weapons: Ladder,
+    pub stormstrike: Ladder,
+    pub strength_of_earth_totem: Ladder,
+    pub strength_of_earth_totem_triggered: Ladder,
+    pub thundering_strikes: Ladder,
+    pub tidal_focus: Ladder,
+    pub tidal_mastery: Ladder,
+    pub totemic_focus: Ladder,
+    pub toughness: Ladder,
+    pub windfury_totem: Ladder,
+    pub windfury_totem_triggered: Ladder,
+    pub windfury_weapon_triggered: Ladder,
+}
+
+/// The row `triggered` holds, in rank order, for the rank of `ladder` the character knows: a
+/// rank's hit or pulse is its own row. At level 60 the top rank's. Read off the top rank at
+/// every level, a level 22 shaman who has trained Flametongue Weapon rank 1 (8024) hit with rank
+/// 6's 2498 (16344), a spell level 56 row (MythicSim Quick Sims, 9 November 2026).
+fn paired_rank(ladder: &Ladder, triggered: &[i32]) -> i32 {
+    let known = ladder.highest().id;
+    let mut paired = triggered[triggered.len() - 1];
+    ladder.each(|rank, spell| {
+        if spell.id == known {
+            paired = triggered[(rank - 1) as usize];
+        }
+    });
+    paired
+}
+
+/// Each Flametongue Weapon rank's hit, "Flametongue Weapon Proc" ranks 1 to 6.
+const FLAMETONGUE_WEAPON_PROCS: [i32; 6] = [8026, 8028, 8029, 10445, 16343, 16344];
+/// Each Magma Totem rank's pulse (Magma Totem 8187 and on, 20 to 73 a pulse).
+const MAGMA_TOTEM_PULSES: [i32; 4] = [8187, 10579, 10580, 10581];
+/// Each Lightning Shield rank's orb (13 to 178 a discharge).
+const LIGHTNING_SHIELD_ORBS: [i32; 7] = [26364, 26365, 26366, 26367, 26369, 26370, 26363];
+
+/// The hit of the Flametongue Weapon rank the character knows: rank 6's (16344) at level 60.
+pub(crate) fn flametongue_weapon_proc() -> &'static Spell {
+    let data = spell_data();
+    data.flametongue_weapon_triggered.by_id(paired_rank(
+        &data.flametongue_weapon,
+        &FLAMETONGUE_WEAPON_PROCS,
+    ))
+}
+
+/// The pulse of the Magma Totem rank the character knows: rank 4's (10581) at level 60.
+pub(crate) fn magma_totem_pulse() -> &'static Spell {
+    let data = spell_data();
+    data.magma_totem_triggered
+        .by_id(paired_rank(&data.magma_totem, &MAGMA_TOTEM_PULSES))
+}
+
+/// The orb of the Lightning Shield rank the character knows: rank 7's (26363) at level 60.
+pub(crate) fn lightning_shield_orb() -> &'static Spell {
+    let data = spell_data();
+    data.lightning_shield_triggered
+        .by_id(paired_rank(&data.lightning_shield, &LIGHTNING_SHIELD_ORBS))
+}
+
+/// Each Windfury Totem rank's attack power buff: 95, 179 and 246 on the extra attack (client
+/// 1.60.1.71309 rows 8516, 10608 and 10610; the totems' Wowhead Forever tooltips say the same).
+const WINDFURY_TOTEM_BUFFS: [i32; 3] = [8516, 10608, 10610];
+
+/// The attack power buff of the Windfury Totem rank the character knows: rank 3's (10610) from
+/// level 52. Read off rank 3 at every level, a level 32 shaman's own rank 1 totem (8512) gave its
+/// extra attack 246 attack power where the row gives 95, as the party's totem already did.
+pub(crate) fn windfury_totem_buff() -> &'static Spell {
+    let data = spell_data();
+    data.windfury_totem_triggered
+        .by_id(paired_rank(&data.windfury_totem, &WINDFURY_TOTEM_BUFFS))
+}
+
+/// Go `spellData`.
+pub(crate) fn spell_data() -> &'static SpellData {
+    static DATA: OnceLock<SpellData> = OnceLock::new();
+    DATA.get_or_init(|| SpellData {
+        ancestral_knowledge: Ladder::talent(17485, 5),
+        anticipation: Ladder::talent(16254, 3),
+        call_of_flame: Ladder::talent(16038, 3),
+        chain_lightning: Ladder::ranked(&[421, 930, 2860, 10605]),
+        concussion: Ladder::talent(16035, 5),
+        convection: Ladder::talent(16039, 5),
+        earth_shock: Ladder::ranked(&[8042, 8044, 8045, 8046, 10412, 10413, 10414]),
+        elemental_alacrity: Ladder::talent(16578, 3),
+        elemental_reach: Ladder::talent(28999, 2),
+        elemental_devastation: Ladder::talent(30160, 3),
+        elemental_focus: Ladder::ranked(&[16164]),
+        elemental_focus_triggered: Ladder::ranked(&[16246]),
+        elemental_fury: Ladder::talent(16089, 5),
+        elemental_warding: Ladder::talent(28996, 3),
+        elemental_weapons: Ladder::talent(16266, 3),
+        fire_nova: Ladder::ranked(&[408341, 408342, 408343, 408344, 408345]),
+        fire_nova_triggered: Ladder::ranked(&[408423, 408424, 408426, 408427, 408428]),
+        flame_shock: Ladder::ranked(&[8050, 8052, 8053, 10447, 10448, 29228]),
+        flametongue_totem: Ladder::ranked(&[8227, 8249, 10526, 16387]),
+        flametongue_weapon: Ladder::ranked(&[8024, 8027, 8030, 16339, 16341, 16342]),
+        flametongue_weapon_triggered: Ladder::ranked(&[
+            8026, 8028, 8029, 10444, 10445, 16343, 16344, 29469, 29470,
+        ]),
+        flurry: Ladder::talent(16256, 5),
+        flurry_triggered: Ladder::ranked(&[16257]),
+        frost_shock: Ladder::ranked(&[8056, 8058, 10472, 10473]),
+        frostbrand_weapon_triggered: Ladder::ranked(&[8034, 8037, 10458, 16352, 16353]),
+        grace_of_air_totem: Ladder::ranked(&[8835, 10627, 25359]),
+        grace_of_air_totem_triggered: Ladder::ranked(&[8836, 10626, 25360]),
+        trial_by_fire: Ladder::talent(16086, 2),
+        elemental_mastery: Ladder::ranked(&[16166]),
+        improved_lightning_shield: Ladder::talent(16261, 3),
+        improved_reincarnation: Ladder::talent(16184, 2),
+        improved_stormstrike: Ladder::talent(1223031, 2),
+        improved_stormstrike_triggered: Ladder::ranked(&[1238931]),
+        lava_burst: Ladder::ranked(&[408490, 1238299, 1238300, 1326047]),
+        lightning_bolt: Ladder::ranked(&[
+            403, 529, 548, 915, 943, 6041, 10391, 10392, 15207, 15208,
+        ]),
+        lightning_shield: Ladder::ranked(&[324, 325, 905, 945, 8134, 10431, 10432]),
+        lightning_shield_triggered: Ladder::ranked(&[
+            26363, 26364, 26365, 26366, 26367, 26369, 26370, 26545,
+        ]),
+        maelstrom_weapon_triggered: Ladder::ranked(&[408505]),
+        magma_totem: Ladder::ranked(&[8190, 10585, 10586, 10587]),
+        magma_totem_triggered: Ladder::ranked(&[
+            8187, 8188, 10579, 10580, 10581, 10582, 10583, 10584,
+        ]),
+        mana_spring_totem: Ladder::ranked(&[5675, 10495, 10496, 10497]),
+        mana_spring_totem_triggered: Ladder::ranked(&[5677, 10491, 10493, 10494]),
+        mana_tide_totem: Ladder::ranked(&[16190, 17354, 17359, 1325256]),
+        mental_quickness: Ladder::talent(30812, 2),
+        mindfulness: Ladder::talent(1223033, 3),
+        natural_grace: Ladder::talent(29187, 3),
+        rage_of_the_farseer: Ladder::ranked(&[425336]),
+        restorative_totems: Ladder::talent(16187, 5),
+        reverberation: Ladder::talent(16040, 5),
+        rockbiter_weapon_triggered: Ladder::ranked(&[
+            10400, 15567, 15568, 15569, 16311, 16312, 16313,
+        ]),
+        searing_totem: Ladder::ranked(&[3599, 6363, 6364, 6365, 10437, 10438]),
+        searing_totem_triggered: Ladder::ranked(&[3606, 6350, 6351, 6352, 10435, 10436]),
+        spirit_weapons: Ladder::ranked(&[16268]),
+        stormstrike: Ladder::ranked(&[17364]),
+        strength_of_earth_totem: Ladder::ranked(&[8075, 8160, 8161, 10442, 25361]),
+        strength_of_earth_totem_triggered: Ladder::ranked(&[8076, 8162, 8163, 10441, 25362]),
+        thundering_strikes: Ladder::talent(16255, 5),
+        tidal_focus: Ladder::talent(16179, 5),
+        tidal_mastery: Ladder::talent(16194, 5),
+        totemic_focus: Ladder::talent(16173, 5),
+        toughness: Ladder::talent(16252, 5),
+        windfury_totem: Ladder::ranked(&[8512, 10613, 10614]),
+        windfury_totem_triggered: Ladder::ranked(&[8515, 8516, 10608, 10609, 10610, 10612]),
+        windfury_weapon_triggered: Ladder::ranked(&[8233, 8236, 10484, 16361]),
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::prepare::levels::{with_character, Character};
+
+    fn at<T>(level: i32, book: Option<&[i32]>, f: impl FnOnce() -> T) -> T {
+        let character = Character {
+            level,
+            known_spells: book.map(|book| book.iter().copied().collect()),
+            ..Character::default()
+        };
+        with_character(character, f)
+    }
+
+    /// Each rank's hit, pulse or orb is its own row: rank 6's Flametongue Weapon proc, rank 4's
+    /// Magma Totem pulse and rank 7's Lightning Shield orb at level 60, the known rank's below.
+    #[test]
+    fn a_hit_is_the_known_ranks_row() {
+        let ids = || {
+            (
+                flametongue_weapon_proc().id,
+                magma_totem_pulse().id,
+                lightning_shield_orb().id,
+            )
+        };
+        assert_eq!(ids(), (16344, 10581, 26363));
+        assert_eq!(at(30, None, ids), (8029, 8187, 26366));
+        assert_eq!(at(46, None, ids), (16343, 10580, 26369));
+        // A spellbook names the rank: a level 22 shaman who trained Flametongue Weapon rank 1.
+        assert_eq!(
+            at(22, Some(&[8024, 324]), || (
+                flametongue_weapon_proc().id,
+                lightning_shield_orb().id
+            )),
+            (8026, 26364)
+        );
+    }
+}
