@@ -1224,7 +1224,11 @@ the Go goldens and exporter uses. The departures:
   swings spend the charges. A rotation casts it by its id (`castSpell 1329555`), class spell
   `reckless_swings`. Spearing Strike deals 75% weapon damage and 150% against Giants and
   Dragonkin (rows; was 40% and 120%). Furious Precision is unchanged (4/7/10% off hand hit).
-  Not simulated: Lingering Rage (the Rage decay out of combat) and Gore Drinker (healing). Not
+  Not simulated: Lingering Rage (the Rage decay out of combat) and Gore Drinker. Gore Drinker's
+  healing is a missing mechanic, although `forever-sim` accepts the talent: three melee attacks
+  after Enrage, Berserker Rage, Bloodrage, Death Wish, Reckless Swings or Bloodthirst should each
+  restore 0.5/1% of maximum health. The client rows here (1323967) state the three attacks and the
+  share but not the buff that counts them or how long it lasts. Not
   taken: Booming Voice's new cut to Piercing Howl's cost (Piercing Howl has no class mask here and
   no rotation casts it), and Defensive Stance's 80% and Defiance's 20% threat, which stay the
   notes' values although the 4 November store and Wowhead's tooltips still state 30% and 15%

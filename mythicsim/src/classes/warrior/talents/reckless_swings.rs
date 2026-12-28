@@ -50,8 +50,12 @@ pub(crate) fn on_hit<A: Agent>(
     fight.schedule_delayed_proc(params.trigger, spell, *result);
 }
 
-/// The delayed handler: the Rage, and one charge.
+/// The delayed handler: the Rage, and one charge. Two attacks that land together on the last
+/// charge both get here, and only the first is one of the "next 4".
 pub(crate) fn grant<A: Agent>(fight: &mut Fight<A>, params: RecklessSwings) {
+    if !fight.aura(params.aura).active {
+        return;
+    }
     fight.add_rage(params.rage, params.metrics);
     fight.remove_stack(params.aura);
 }

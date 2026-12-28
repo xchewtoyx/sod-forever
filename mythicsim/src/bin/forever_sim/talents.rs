@@ -31,6 +31,13 @@ const SUPPORTED: &[u32] = &[
     105935, // Piercing Howl
     105934, // Blood Craze
     105931, // Enrage
+    105933, // Dual Wield Specialization
+    113636, // Reckless Swings
+    105932, // Improved Execute
+    105978, // Improved Berserker Rage
+    105927, // Death Wish
+    113569, // Gore Drinker, without its healing (docs/mechanics.md)
+    105926, // Improved Intercept
 ];
 
 #[derive(Deserialize)]
