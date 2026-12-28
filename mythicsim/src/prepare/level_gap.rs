@@ -30,6 +30,7 @@ use super::attack::AttackTable;
 use super::levels::character_level;
 use super::sim::UnitType;
 use super::weapon_skill;
+use crate::contracts::prepared_v2::REFERENCE_SPELL_MISS_FLOOR;
 
 /// How far above the character Forever's rules follow a target: public logs carry the glancing
 /// chance to 5 above (58% of 416 swings for the rule's 60%) and leave it at 6 (62% for 70%).
@@ -59,6 +60,17 @@ pub(crate) fn spell_miss(gap: i32) -> f64 {
         f64::from(gap).mul_add(0.01, 0.04).max(0.0)
     } else {
         f64::from(gap - 3).mul_add(0.11, 0.17).min(0.99)
+    }
+}
+
+/// The least chance a player's or its pet's spell has to miss an enemy this many levels above the
+/// character: Go's 1% up to 2 above and on every level below (CCP-1502), none from 3 above, where
+/// Forever's logs show 17% hit capping a level 63 boss (docs/mechanics.md).
+pub(crate) fn forever_spell_miss_floor(gap: i32) -> f64 {
+    if gap <= 2 {
+        REFERENCE_SPELL_MISS_FLOOR
+    } else {
+        0.0
     }
 }
 

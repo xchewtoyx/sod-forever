@@ -85,7 +85,6 @@ def level_scaling(sim):
 
 
 def precision(sim):
-    floor = []
     controls = []
     for spell, metric in [(5143, 7268), (2136, 2136), (205, 205)]:
         for gap, expected in [(0, [4, 2, 1, 1]), (3, [17, 15, 13, 11])]:
@@ -99,10 +98,7 @@ def precision(sim):
                 rolls = count(result, metric)
                 require(rolls >= 20_000, f"not enough {metric} rolls: {rolls}")
                 rate = 100 * count(result, metric, "misses") / rolls
-                if gap == 0 and rank >= 2 and rate == 0:
-                    floor.append(f"{metric}/rank {rank}")
-                else:
-                    require(abs(rate - want) < 0.6, f"{metric}/+{gap}/rank {rank}: {rate:.2f}% vs {want}%")
+                require(abs(rate - want) < 0.6, f"{metric}/+{gap}/rank {rank}: {rate:.2f}% vs {want}%")
                 rates.append(f"{rate:.2f}")
             controls.append(f"{metric} +{gap}: {'/'.join(rates)}%")
     physical = []
@@ -115,8 +111,7 @@ def precision(sim):
         physical.append(tuple(count(result, 0, metric) for metric in ("casts", "hits", "crits", "misses")))
     require(len(set(physical)) == 1, f"Precision changed physical rolls: {physical}")
     controls.append(f"physical unchanged ({physical[0][3]}/{physical[0][0]} misses)")
-    note = f"CCP-1502: 0% floor at {', '.join(floor)}" if floor else "The tracked floor gap no longer reproduces."
-    return "; ".join(controls), "KNOWN_FAILURE" if floor else "PASS", note
+    return "; ".join(controls), "PASS", "1% spell miss floor at the player's level."
 
 
 def improved_corruption(sim):

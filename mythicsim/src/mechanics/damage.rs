@@ -140,7 +140,8 @@ pub(crate) fn spell_piercing_tenths(average: f64, roll: f64) -> u32 {
 }
 
 /// Go `SpellChanceToMiss`, with the least chance to miss as the caster's table gives it: Go's
-/// 1%, or none for a player's spell under Forever's rules (`AttackTable::spell_miss_floor`).
+/// 1%, or none for a player's spell at a target 3 or more levels above it under Forever's rules
+/// (`AttackTable::spell_miss_floor`).
 pub(crate) fn spell_chance_to_miss(
     base_spell_miss_chance: f64,
     binary_hit_chance: Option<f64>,

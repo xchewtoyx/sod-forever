@@ -206,7 +206,33 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
     use serde_json::json;
+
+    /// 3/3 Precision covers the 4% base miss at the player's level and the 6% at 2 above, so
+    /// only the 1% floor is left.
+    #[test]
+    fn capped_spell_hit_still_misses_one_percent_against_levelling_targets() {
+        for level in [12, 20, 40, 60] {
+            for gap in [0, 2] {
+                let request = json!({
+                    "class": "mage", "level": level, "target_level": level + gap,
+                    "talents": [{"tree": "Frost", "talent": "Precision", "id": 105778, "ranks": 3}],
+                    "rotation": [{"action": {"castSpell": {"spellId": {"spellId": 205}}}}],
+                    "iterations": 5000, "fight_length": 4
+                });
+                let result = simulate(request.to_string().as_bytes()).unwrap();
+                let frostbolt = result.casts.iter().find(|c| c.spell_id == 205).unwrap();
+                let rate = frostbolt.misses as f64 / frostbolt.casts as f64;
+                assert!(
+                    (0.005..0.015).contains(&rate),
+                    "L{level} +{gap}: {} of {}",
+                    frostbolt.misses,
+                    frostbolt.casts
+                );
+            }
+        }
+    }
 
     #[test]
     fn aggregates_casts_in_spell_order_without_counting_passive_actions() {

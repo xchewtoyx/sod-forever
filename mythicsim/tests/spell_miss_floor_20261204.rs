@@ -1,4 +1,4 @@
-//! A spell has no least chance to miss under Forever's rules (4 December 2026). The reference
+//! A spell has no least chance to miss a boss under Forever's rules (4 December 2026). The reference
 //! keeps Go's 1% (`SpellChanceToMiss`), so 16% hit capped a level 63 boss where the game needs
 //! 17% (a Mage asked on Discord, Naschpitz). On 399 public dungeon reports
 //! (forever.warcraftlogs.com) level 60 casters' damage spells missed none of 7,360 casts on mobs
@@ -44,7 +44,7 @@ fn casts_and_misses(value: &Value) -> (f64, f64) {
 }
 
 #[test]
-fn forever_preparation_gives_the_player_no_spell_miss_floor() {
+fn forever_preparation_gives_the_player_no_spell_miss_floor_against_a_boss() {
     let value = prepared(Rules::Forever);
     assert_eq!(
         value["player"]["attack_table"]["spell_miss_floor"],
