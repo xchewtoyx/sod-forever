@@ -52,6 +52,8 @@ pub const SPEARING_STRIKE: i64 = 1 << 44;
 /// Reckless Swings, new in the notes of 2 November 2026 (Forever's rules only). Go's block ends
 /// at Spearing Strike, so the bit is the one Go's next entry would take.
 pub const RECKLESS_SWINGS: i64 = 1 << 45;
+/// Piercing Howl, which Go registers with no mask. Only Forever's rules give the spell this bit.
+pub const PIERCING_HOWL: i64 = 1 << 46;
 
 pub const DIRECT_DAMAGE_SPELLS: i64 = SWEEPING_STRIKES_HIT
     | SWEEPING_STRIKES_NORMALIZED_HIT

@@ -240,7 +240,19 @@ impl Request {
             player["knownSpells"] = json!(spells);
         }
         if self.level < 60 {
-            player["characterSheet"] = sheet(class.name, self.level)?;
+            let mut sheet = sheet(class.name, self.level)?;
+            // The engine takes the sheet's crit as the whole of it, talents included, and solves
+            // crit per agility from the rest. Without Cruelty here it would cancel Cruelty out.
+            if class.name == "ClassWarrior" {
+                let cruelty = talents
+                    .split('-')
+                    .nth(1)
+                    .and_then(|fury| fury.chars().nth(1)?.to_digit(10));
+                sheet["meleeCrit"] = json!(
+                    sheet["meleeCrit"].as_f64().unwrap_or(0.0) + f64::from(cruelty.unwrap_or(0))
+                );
+            }
+            player["characterSheet"] = sheet;
         }
         let mut stats = [0.0; 31];
         stats[30] = armor;

@@ -213,6 +213,10 @@ static CLASS_SPELLS: &[ClassSpellName] = &[
         mask: masks::RECKLESS_SWINGS,
         name: "reckless_swings",
     },
+    ClassSpellName {
+        mask: masks::PIERCING_HOWL,
+        name: "piercing_howl",
+    },
 ];
 
 /// Go `WarriorInputs`, from the spec's class options.
