@@ -273,6 +273,10 @@ fn main() -> ExitCode {
 }
 
 #[cfg(test)]
+#[path = "forever_sim/warrior_tests.rs"]
+mod warrior_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 

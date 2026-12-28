@@ -6,6 +6,14 @@ const SUPPORTED: &[u32] = &[
     105779, // Improved Frostbolt
     105778, // Precision
     105924, // Improved Corruption
+    105958, // Improved Heroic Strike
+    105957, // Deflection
+    105956, // Improved Rend
+    105955, // Improved Charge
+    105954, // Improved Tactical Mastery
+    105952, // Improved Overpower
+    105951, // Anger Management
+    105950, // Deep Wounds
 ];
 
 #[derive(Deserialize)]
