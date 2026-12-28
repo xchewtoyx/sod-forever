@@ -258,6 +258,7 @@ fn main() -> ExitCode {
 mod tests {
     use super::*;
 
+    use forever_engine::contracts::prepared_v2::MajorCooldown;
     use serde_json::json;
 
     /// 3/3 Precision covers the 4% base miss at the player's level and the 6% at 2 above, so
@@ -315,5 +316,73 @@ mod tests {
             serde_json::to_value(response(&json!({"raidMetrics": {"dps": {}}}))).unwrap(),
             json!({"dps": 0.0, "error": null, "casts": []})
         );
+    }
+
+    /// Runs the CLI request with a priest's Power Infusion at the first free GCD after 1 second.
+    /// The request format has no raid buffs, and preparing a levelling character marks the
+    /// priest's spell unlearned, so the probe adds the buff to the request and its cast to the
+    /// prepared character.
+    fn simulate_with_power_infusion(request: &Value) -> Response {
+        let request: translate::Request = serde_json::from_value(request.clone()).unwrap();
+        let (mut request, auto_attack) = request.to_protojson().unwrap();
+        request["raid"]["parties"][0]["players"][0]["buffs"] = json!({"powerInfusions": 1});
+        let bytes = serde_json::to_vec(&request).unwrap();
+        let mut prepared =
+            forever_engine::levelling::prepare_request(&bytes, "forever-sim", auto_attack, false)
+                .unwrap();
+        let spell = prepared
+            .player
+            .spells
+            .iter_mut()
+            .find(|spell| {
+                spell
+                    .action_id
+                    .as_ref()
+                    .is_some_and(|id| id.spell_id == 10060)
+            })
+            .unwrap();
+        spell.flags.retain(|flag| flag != "SpellFlagUnlearned");
+        prepared.player.major_cooldowns.push(MajorCooldown {
+            action_id: spell.action_id.clone().unwrap(),
+            priority: 0,
+            kind: vec!["dps".into()],
+            timings_ns: vec![1_000_000_000],
+            spell: None,
+        });
+        let Gated::Simulated(report) = simulate_prepared_gated(&prepared).unwrap() else {
+            panic!("the probe was refused");
+        };
+        response(&report.result)
+    }
+
+    /// CCP-1458: the fork's Corruption kept its old snapshot on a recast and restarted its tick
+    /// timer, so a rotation refreshing it for Power Infusion's 20% cast six times in 8 seconds
+    /// and never ticked. Two ticks of the fork's 14.3 land by 8 seconds, at 17.16 under the buff.
+    #[test]
+    fn corruption_refreshed_for_power_infusion_still_ticks() {
+        let request = json!({
+            "class": "warlock", "level": 14, "talents_string": "005", "seed": 42,
+            "iterations": 1, "fight_length": 8,
+            "rotation": [
+                {"action": {"autocastOtherCooldowns": {}}},
+                {"action": {
+                    "condition": {"cmp": {
+                        "op": "OpGt",
+                        "lhs": {"dotPercentIncrease": {"spellId": {"spellId": 6222}}},
+                        "rhs": {"const": {"val": "0.15"}}
+                    }},
+                    "castSpell": {"spellId": {"spellId": 6222}}
+                }}
+            ]
+        });
+        let plain = simulate(request.to_string().as_bytes()).unwrap();
+        let infused = simulate_with_power_infusion(&request);
+        for (result, tick) in [(plain, 14.3), (infused, 17.16)] {
+            let corruption = result.casts.iter().find(|c| c.spell_id == 6222).unwrap();
+            let damage = result.dps.unwrap() * 8.0;
+            println!("{damage:.3} damage by 8s in {} casts", corruption.casts);
+            assert!((damage - 2.0 * tick).abs() < 0.01, "{damage} damage");
+            assert!(corruption.casts <= 2, "{} casts", corruption.casts);
+        }
     }
 }
