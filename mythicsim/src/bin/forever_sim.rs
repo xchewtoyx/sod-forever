@@ -1,3 +1,5 @@
+#[path = "forever_sim/sheet.rs"]
+mod sheet;
 #[path = "forever_sim/talents.rs"]
 mod talents;
 #[path = "forever_sim/translate.rs"]
@@ -22,6 +24,16 @@ impl Error {
         Self {
             code: code.into(),
             message: message.into(),
+        }
+    }
+}
+
+impl From<PrepareError> for Error {
+    fn from(error: PrepareError) -> Self {
+        match error {
+            PrepareError::Refused(refusal) => Self::new(refusal.code, refusal.reason),
+            PrepareError::Invalid(message) => Self::new("request", message),
+            PrepareError::Fault(message) => Self::new("prepare_fault", message),
         }
     }
 }
@@ -103,12 +115,7 @@ fn simulate(input: &[u8]) -> Result<Response, Error> {
         "forever-sim",
         auto_attack,
         explicit_spellbook,
-    )
-    .map_err(|error| match error {
-        PrepareError::Refused(refusal) => Error::new(refusal.code, refusal.reason),
-        PrepareError::Invalid(message) => Error::new("request", message),
-        PrepareError::Fault(message) => Error::new("prepare_fault", message),
-    })?;
+    )?;
     match simulate_prepared_gated(&prepared)
         .map_err(|error| Error::new("simulation", error.to_string()))?
     {
@@ -125,6 +132,26 @@ fn simulate(input: &[u8]) -> Result<Response, Error> {
             Err(Error::new(code, message))
         }
     }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SheetResponse {
+    character_sheet: Option<Value>,
+    unknown_items: Vec<i64>,
+    error: Option<Error>,
+}
+
+fn sheet_response(input: &[u8]) -> Result<SheetResponse, Error> {
+    let request: translate::Request =
+        serde_json::from_slice(input).map_err(|error| Error::new("request", error.to_string()))?;
+    let (request, _) = request.to_protojson()?;
+    let (character_sheet, unknown_items) = sheet::build(request)?;
+    Ok(SheetResponse {
+        character_sheet: Some(character_sheet),
+        unknown_items,
+        error: None,
+    })
 }
 
 fn response(result: &Value) -> Response {
@@ -166,7 +193,7 @@ fn response(result: &Value) -> Response {
     }
 }
 
-fn write_response(response: &Response, outfile: Option<PathBuf>) -> io::Result<()> {
+fn write_response(response: &impl Serialize, outfile: Option<PathBuf>) -> io::Result<()> {
     let mut bytes = serde_json::to_vec(response)?;
     bytes.push(b'\n');
     match outfile {
@@ -175,31 +202,55 @@ fn write_response(response: &Response, outfile: Option<PathBuf>) -> io::Result<(
     }
 }
 
-fn main() -> ExitCode {
-    let mut args = Args::default();
+fn run<T: Serialize>(
+    args: &mut Args,
+    flags: impl Iterator<Item = std::ffi::OsString>,
+    handle: fn(&[u8]) -> Result<T, Error>,
+    failure: fn(Error) -> T,
+    failed: fn(&T) -> bool,
+) -> ExitCode {
     let outcome = args
-        .parse(std::env::args_os().skip(1))
+        .parse(flags)
         .and_then(|()| {
             args.read_request()
                 .map_err(|error| Error::new("input", error.to_string()))
         })
         .and_then(|input| {
-            std::panic::catch_unwind(|| simulate(&input))
+            std::panic::catch_unwind(|| handle(&input))
                 .unwrap_or_else(|_| Err(Error::new("simulation", "engine panicked")))
         })
-        .unwrap_or_else(Response::from);
-    let failed = outcome.error.is_some();
-    if let Err(error) = write_response(&outcome, args.outfile) {
-        let _ = write_response(
-            &Response::from(Error::new("output", error.to_string())),
-            None,
-        );
+        .unwrap_or_else(failure);
+    let failed = failed(&outcome);
+    if let Err(error) = write_response(&outcome, args.outfile.take()) {
+        let _ = write_response(&failure(Error::new("output", error.to_string())), None);
         return ExitCode::FAILURE;
     }
     if failed {
         ExitCode::FAILURE
     } else {
         ExitCode::SUCCESS
+    }
+}
+
+fn main() -> ExitCode {
+    let mut args = Args::default();
+    let mut flags = std::env::args_os().skip(1).peekable();
+    if flags.next_if(|flag| flag == "sheet").is_some() {
+        run(
+            &mut args,
+            flags,
+            sheet_response,
+            |error| SheetResponse {
+                character_sheet: None,
+                unknown_items: Vec::new(),
+                error: Some(error),
+            },
+            |response| response.error.is_some(),
+        )
+    } else {
+        run(&mut args, flags, simulate, Response::from, |response| {
+            response.error.is_some()
+        })
     }
 }
 

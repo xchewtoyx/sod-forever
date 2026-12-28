@@ -3,7 +3,7 @@ use forever_engine::contracts::request::enum_name;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-const LEVEL_STATS: &str = include_str!("../../../../sim/core/level_stats.go");
+pub(super) const LEVEL_STATS: &str = include_str!("../../../../sim/core/level_stats.go");
 const LEVELLING: &str = include_str!("../../../../cmd/wowsimcli/cmd/levelling.go");
 
 type Spec = (&'static str, &'static [&'static str]);
@@ -227,7 +227,7 @@ impl Request {
     }
 }
 
-fn number_at(source: &str, start: &str, index: usize) -> Option<f64> {
+pub(super) fn number_at(source: &str, start: &str, index: usize) -> Option<f64> {
     let (_, numbers) = source.split_once(start)?;
     let (numbers, _) = numbers.split_once('}')?;
     numbers.split(',').nth(index)?.trim().parse().ok()
