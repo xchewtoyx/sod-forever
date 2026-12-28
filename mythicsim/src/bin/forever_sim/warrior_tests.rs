@@ -1124,14 +1124,16 @@ fn accepts_arms_builds_down_to_mortal_strike() {
 /// Extra talent points reach a talent up to five levels before the level its spell is listed at.
 #[test]
 fn a_talents_own_spell_casts_as_soon_as_it_is_bought() {
-    for (level, talents, spell) in [
-        (20, "053202031", SPEARING_STRIKE),
-        (25, "3532320200001", SWEEPING_STRIKES),
-        (35, "35323213132011001", LATE[0].mortal_strike.0),
+    let (first, top) = (LATE[0].mortal_strike.0, LATE[1].mortal_strike.0);
+    for (level, talents, named, spell) in [
+        (20, "053202031", SPEARING_STRIKE, SPEARING_STRIKE),
+        (25, "3532320200001", SWEEPING_STRIKES, SWEEPING_STRIKES),
+        (35, "35323213132011001", first, first),
+        (35, "35323213132011001", top, first),
     ] {
-        let mut request = late(level, AXE.0, talents, &[cast(BATTLE), cast(spell)], 20);
+        let mut request = late(level, AXE.0, talents, &[cast(BATTLE), cast(named)], 20);
         request["talent_head_start"] = json!(5);
         request["targets"] = json!(2);
-        assert!(rage(&fight(&request, &[]), spell).1 > 0.0, "L{level}");
+        assert!(rage(&fight(&request, &[]), spell).1 > 0.0, "{named}");
     }
 }

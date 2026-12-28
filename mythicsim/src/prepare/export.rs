@@ -1277,8 +1277,7 @@ pub(crate) fn export_state(
         // An attack that moves in the list while the swing pass runs keeps its swing time
         // (docs/mechanics.md); the reference's pass skips it and forgets when it is due.
         prepared["player"]["moved_swings_stay_due"] = json!(true);
-        // A Warrior's cast that ends as a swing falls due lands before the rotation starts
-        // another (docs/mechanics.md); the reference's next cast replaces it and it is lost.
+        // A Warrior's cast that ends as a swing falls due is not lost (docs/mechanics.md).
         if prepared["player"]["class"] == "ClassWarrior" {
             prepared["player"]["due_cast_lands_before_look"] = json!(true);
         }

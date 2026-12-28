@@ -1055,9 +1055,8 @@ pub struct Player {
     /// which waits for its own swing, stops the run with "cannot wait negative time".
     #[serde(default, skip_serializing_if = "is_false")]
     pub moved_swings_stay_due: bool,
-    /// Forever's rule: a cast that ends at the instant a swing falls due lands before the
-    /// rotation, which runs under the swing, may start another. False is the Go reference,
-    /// whose next cast replaces the one that was ending, which is lost.
+    /// Forever's rule: a cast that ends as a swing falls due lands before the rotation starts
+    /// another. False is the Go reference, whose next cast replaces it, and it is lost.
     #[serde(default, skip_serializing_if = "is_false")]
     pub due_cast_lands_before_look: bool,
     /// Forever's rule: a physical hit that deals school damage rolls its client row's base
