@@ -1358,3 +1358,23 @@ fn accepts_fury_builds_down_to_death_wish() {
         }
     }
 }
+
+/// A Cleave that lands on two targets counts as two attacks, but the last charge pays only once.
+#[test]
+fn reckless_swings_never_pays_for_a_fifth_attack() {
+    for (case, cleave) in CASES.iter().zip([845, 20569]) {
+        let rotation = [cast(BATTLE), cast(RECKLESS_SWINGS), cast(cleave)];
+        let mut request = request(case, "-5550000001", &rotation, 1);
+        request["targets"] = json!(2);
+        request["fight_length"] = json!(12);
+        let paid = (1..=200).map(|seed| {
+            request["seed"] = json!(seed);
+            rage(
+                &fight(&swinging(request.clone(), 100.0, 2), &[]),
+                RECKLESS_SWINGS,
+            )
+            .1
+        });
+        assert_eq!(paid.fold(0.0, f64::max), 4.0, "L{}", case.level);
+    }
+}
