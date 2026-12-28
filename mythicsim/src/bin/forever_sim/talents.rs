@@ -51,6 +51,14 @@ const SUPPORTED: &[u32] = &[
     105971, // Master of Defense
     105967, // Improved Disarm, whose Disarm weakens nothing (docs/mechanics.md)
     110856, // Defiance
+    105968, // Improved Sunder Armor
+    105966, // Vanguard, for a Charge before the pull (docs/mechanics.md)
+    105963, // Improved Shield Bash, whose silence stops nothing (docs/mechanics.md)
+    105964, // Improved Shield Wall
+    105965, // Concussion Blow, whose stun stops nothing (docs/mechanics.md)
+    105961, // Focused Rage
+    105962, // Bastion
+    105959, // Shield Slam
 ];
 
 #[derive(Deserialize)]

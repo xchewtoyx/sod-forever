@@ -1237,11 +1237,15 @@ the Go goldens and exporter uses. The departures:
   December 2026, ForeverDB states 80% for Defensive Stance (<https://foreverdb.net/spell/71>) and
   20% for Defiance's last rank. The 30% still in ForeverDB's list of buffs and nerfs is the text
   of build 70707 on 31 October, from before the notes.
-  Two Protection talents that `forever-sim` accepts wait on missing mechanics. Iron Will shortens
+  Some Protection talents that `forever-sim` accepts wait on missing mechanics. Iron Will shortens
   stuns and fears on the player by 5/10/15%, and no target here casts either. Improved Disarm
   brings Disarm back 7/13/20 sec sooner, which is simulated, but Disarm takes no weapon from the
   target, so the target hits as hard with it as without. Last Stand lends its health, but
   `forever-sim` reports no deaths or healing, so a request can not see it.
+  Concussion Blow lands for its Rage, but a stunned target swings on. Improved Shield Bash adds a
+  silence, and no target casts a spell for it to stop. Vanguard allows Charge in Defensive Stance,
+  but Charge only works before the pull and a request has no actions there, so in `forever-sim`
+  the three change no damage taken and Vanguard changes nothing at all.
 - The launch client's Shaman Enhancement tree, Holy Shield's fourth rank, the Orc racial Command
   and the Mage's Clearcasting (the notes of 2 November 2026 and the live data of 4 November,
   Forever preparation; the reference keeps its own order and rows). The Shaman reads talent

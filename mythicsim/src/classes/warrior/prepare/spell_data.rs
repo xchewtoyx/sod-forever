@@ -168,7 +168,11 @@ pub(super) fn spell_data() -> &'static SpellData {
         charge_triggered: Ladder::ranked(&[7922]),
         charge_rage_bonus_effect: Ladder::ranked(&[12695, 12696]),
         cleave: Ladder::ranked(&[845, 7369, 11608, 11609, 20569]),
-        concussion_blow: Ladder::ranked(&[12809]),
+        concussion_blow: {
+            // As for Mortal Strike: marks it as known at any level.
+            Ladder::talent(12809, 1);
+            Ladder::ranked(&[12809])
+        },
         cruelty: Ladder::talent(12320, 5),
         death_wish: Ladder::ranked(&[12328]),
         deep_wounds: Ladder::talent(12834, 3),
@@ -254,7 +258,11 @@ pub(super) fn spell_data() -> &'static SpellData {
         revenge: Ladder::ranked(&[6572, 6574, 7379, 11600, 11601, 25288]),
         shield_bash: Ladder::ranked(&[72, 1671, 1672]),
         shield_block: Ladder::ranked(&[2565]),
-        shield_slam: Ladder::ranked(&[23922, 23923, 23924, 23925]),
+        shield_slam: {
+            // As for Mortal Strike: marks the first rank as known at any level.
+            Ladder::talent(23922, 1);
+            Ladder::ranked(&[23922, 23923, 23924, 23925])
+        },
         shield_specialization: Ladder::talent(12298, 5),
         shield_specialization_triggered: Ladder::ranked(&[1310318]),
         shield_wall: Ladder::ranked(&[871]),
