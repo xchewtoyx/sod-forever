@@ -171,8 +171,8 @@ impl Request {
                     "provide talents or talents_string, not both",
                 ))
             }
-            (_, Some(raw)) => raw.clone(),
-            (Some(rows), None) => talents::encode(class.name, rows)?,
+            (None, Some(raw)) => talents::decode(class.name, self.level, raw)?,
+            (Some(rows), None) => talents::encode(class.name, self.level, rows)?,
             (None, None) => String::new(),
         };
         let spells = self.known_spells.as_deref().unwrap_or_default();
@@ -380,10 +380,44 @@ mod tests {
     fn uses_raw_apl_and_raw_talents_unchanged() {
         let apl = json!([{"action": {"castSpell": {"spellId": {"spellId": 205}}}}]);
         let (_, player, auto) = translate(json!({
-            "class": "mage", "level": 12, "talents_string": "--004", "rotation": apl
+            "class": "mage", "level": 12, "talents_string": "--003", "rotation": apl
         }));
         assert!(!auto);
         assert_eq!(player["rotation"]["priorityList"], apl);
-        assert_eq!(player["talentsString"], "--004");
+        assert_eq!(player["talentsString"], "--003");
+    }
+
+    #[test]
+    fn refuses_all_unsupported_talents_by_name_in_either_input() {
+        for request in [
+            json!({"class": "mage", "level": 12, "talents_string": "--102"}),
+            json!({"class": "mage", "level": 12, "talents": [
+                {"tree": "Frost", "talent": "Frost Warding", "id": 0, "ranks": 1},
+                {"tree": "Frost", "talent": "Precision", "id": 105778, "ranks": 2}
+            ]}),
+        ] {
+            let request: Request = serde_json::from_value(request).unwrap();
+            let error = request.to_protojson().unwrap_err();
+            assert_eq!(error.code, "unsupported_talents");
+            assert!(error.message.contains("Frost Warding"));
+            assert!(!error.message.contains("Precision"));
+        }
+        let request: Request = serde_json::from_value(json!({
+            "class": "warlock", "level": 14, "talents_string": "113-1"
+        }))
+        .unwrap();
+        let error = request.to_protojson().unwrap_err();
+        assert_eq!(error.code, "talents");
+        assert!(error.message.contains("budget"));
+        assert!(error.message.contains("Improved Health Funnel"));
+        let request: Request = serde_json::from_value(json!({
+            "class": "warlock", "level": 15, "talents_string": "113-1"
+        }))
+        .unwrap();
+        let error = request.to_protojson().unwrap_err();
+        assert_eq!(error.code, "unsupported_talents");
+        for talent in ["Improved Life Tap", "Suppression", "Improved Health Funnel"] {
+            assert!(error.message.contains(talent), "{}", error.message);
+        }
     }
 }
