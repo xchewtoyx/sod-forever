@@ -41,6 +41,16 @@ const SUPPORTED: &[u32] = &[
     105977, // Improved Whirlwind
     105928, // Flurry
     105930, // Bloodthirst, without its movement speed (docs/mechanics.md)
+    105974, // Improved Bloodrage
+    105976, // Shield Specialization
+    113570, // Iron Will, which no encounter tests (docs/mechanics.md)
+    105975, // Anticipation
+    105969, // Improved Revenge
+    105972, // Improved Thunder Clap
+    105970, // Last Stand
+    105971, // Master of Defense
+    105967, // Improved Disarm, whose Disarm weakens nothing (docs/mechanics.md)
+    110856, // Defiance
 ];
 
 #[derive(Deserialize)]

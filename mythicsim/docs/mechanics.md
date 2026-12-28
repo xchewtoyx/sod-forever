@@ -1233,7 +1233,15 @@ the Go goldens and exporter uses. The departures:
   taken: Booming Voice's new cut to Piercing Howl's cost (Piercing Howl has no class mask here and
   no rotation casts it), and Defensive Stance's 80% and Defiance's 20% threat, which stay the
   notes' values although the 4 November store and Wowhead's tooltips still state 30% and 15%
-  (`tools/dev_notes_check.py`).
+  (`tools/dev_notes_check.py`). The live client has since caught up: on build 71619, read on 28
+  December 2026, ForeverDB states 80% for Defensive Stance (<https://foreverdb.net/spell/71>) and
+  20% for Defiance's last rank. The 30% still in ForeverDB's list of buffs and nerfs is the text
+  of build 70707 on 31 October, from before the notes.
+  Two Protection talents that `forever-sim` accepts wait on missing mechanics. Iron Will shortens
+  stuns and fears on the player by 5/10/15%, and no target here casts either. Improved Disarm
+  brings Disarm back 7/13/20 sec sooner, which is simulated, but Disarm takes no weapon from the
+  target, so the target hits as hard with it as without. Last Stand lends its health, but
+  `forever-sim` reports no deaths or healing, so a request can not see it.
 - The launch client's Shaman Enhancement tree, Holy Shield's fourth rank, the Orc racial Command
   and the Mage's Clearcasting (the notes of 2 November 2026 and the live data of 4 November,
   Forever preparation; the reference keeps its own order and rows). The Shaman reads talent
