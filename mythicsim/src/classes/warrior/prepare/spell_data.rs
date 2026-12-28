@@ -236,7 +236,7 @@ pub(super) fn spell_data() -> &'static SpellData {
         offensive_state: Ladder::ranked(&[1282735]),
         offensive_state_triggered: Ladder::ranked(&[1282733]),
         overpower: Ladder::ranked(&[7384, 7887, 11584, 11585]),
-        piercing_howl: Ladder::ranked(&[12323]),
+        piercing_howl: Ladder::talent(12323, 1),
         pummel: Ladder::ranked(&[6552, 6554]),
         raging_blows: Ladder::talent(1310315, 1),
         recklessness: Ladder::ranked(&[1719]),

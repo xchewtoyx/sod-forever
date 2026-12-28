@@ -14,6 +14,14 @@ const SUPPORTED: &[u32] = &[
     105952, // Improved Overpower
     105951, // Anger Management
     105950, // Deep Wounds
+    105938, // Booming Voice
+    105939, // Cruelty
+    110857, // Lingering Rage
+    105937, // Unbridled Wrath
+    105953, // Furious Precision
+    105935, // Piercing Howl
+    105934, // Blood Craze
+    105931, // Enrage
 ];
 
 #[derive(Deserialize)]

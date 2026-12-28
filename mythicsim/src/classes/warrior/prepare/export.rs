@@ -608,6 +608,19 @@ impl Warrior {
                 effects.push(json!({"kind": "challenging_shout", "spell": position}));
             }
         }
+        // Piercing Howl: Go casts it with no effect at all, so only Forever's rules describe it.
+        if sim.rules == Rules::Forever {
+            if let Some(howl) = Self::spell_of(sim, unit, data.piercing_howl.highest()) {
+                if let Some(position) = sim
+                    .unit(unit)
+                    .spellbook
+                    .iter()
+                    .position(|candidate| *candidate == howl)
+                {
+                    effects.push(json!({"kind": "piercing_howl", "spell": position}));
+                }
+            }
+        }
         // taunt.go and intimidating_shout.go: an always hit outcome with no damage on the
         // target, with the rage, global cooldown and cooldown the shared cast applies (Taunt
         // needs Defensive Stance). The fork has no taunt and no fear, so neither changes a

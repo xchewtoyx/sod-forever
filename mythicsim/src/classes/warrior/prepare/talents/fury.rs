@@ -270,7 +270,11 @@ impl Warrior {
                 spell_school: school::PHYSICAL,
                 proc_mask: ProcMask::EMPTY,
                 flags: F::APL,
-                class_spell_mask: 0,
+                class_spell_mask: if sim.rules == Rules::Forever {
+                    masks::PIERCING_HOWL
+                } else {
+                    0
+                },
                 cost: rage_cost(rank),
                 cast: cast_config(rank.gcd(), true, Default::default()),
                 ..SpellConfig::default()
@@ -330,7 +334,8 @@ impl Warrior {
         // of Bloodthirst casts") and the client 70374 tooltip dropped it (community #797).
     }
 
-    /// Booming Voice also takes 5% a point off the Rage cost of the shouts.
+    /// Booming Voice also takes 5% a point off the Rage cost of the shouts and, since client
+    /// 1.60.1.70790 ("of your Shouts and Howls"), of Piercing Howl.
     fn register_booming_voice(&self, sim: &mut Sim, unit: UnitId) {
         let rank = self.talent("booming_voice");
         if rank == 0 {
@@ -339,7 +344,7 @@ impl Warrior {
         sim.add_static_mod(
             unit,
             SpellModConfig {
-                class_mask: masks::SHOUTS,
+                class_mask: masks::SHOUTS | masks::PIERCING_HOWL,
                 kind: SpellModType::PowerCostPctAdd,
                 float_value: spell_data().booming_voice.effect_at(2).fraction_at(rank),
                 ..SpellModConfig::default()

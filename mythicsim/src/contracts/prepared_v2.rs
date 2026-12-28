@@ -5064,6 +5064,11 @@ pub enum Effect {
     ChallengingShout {
         spell: usize,
     },
+    /// Piercing Howl: an always hit outcome with no damage on every active target. Its slow has no
+    /// effect in scope.
+    PiercingHowl {
+        spell: usize,
+    },
     /// Taunt: an always hit outcome with no damage on the target, in Defensive Stance. The fork's
     /// taunt changes no target's aim, swing or threat.
     Taunt {
@@ -6258,6 +6263,7 @@ impl Effect {
             Effect::DemoralizingShout { .. } => "demoralizing_shout",
             Effect::ChallengingShout { .. } => "challenging_shout",
             Effect::Taunt { .. } => "taunt",
+            Effect::PiercingHowl { .. } => "piercing_howl",
             Effect::IntimidatingShout { .. } => "intimidating_shout",
             Effect::ConcussionBlow { .. } => "concussion_blow",
             Effect::Pummel { .. } => "pummel",

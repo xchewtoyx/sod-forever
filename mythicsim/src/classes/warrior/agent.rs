@@ -346,6 +346,8 @@ impl WarriorAgent {
                 Some(WarriorSpell::DemoralizingShout)
             }
             "challenging_shout" if has("challenging_shout") => Some(WarriorSpell::ChallengingShout),
+            // Its slow changes nothing in scope, so like that shout it only lands on every target.
+            "piercing_howl" if has("piercing_howl") => Some(WarriorSpell::ChallengingShout),
             "taunt" if has("taunt") => Some(WarriorSpell::Taunt),
             "intimidating_shout" if has("intimidating_shout") => {
                 Some(WarriorSpell::IntimidatingShout)
