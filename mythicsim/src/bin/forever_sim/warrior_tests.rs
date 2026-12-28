@@ -670,7 +670,7 @@ fn fight_ticks(result: &Value, bleed: u32) -> [Option<f64>; 2] {
     ["min", "max"].map(|end| range[end].as_f64())
 }
 
-/// These talents and the early Arms ones make legal builds at level 31 and 60. The last Fury
+/// These talents and the early Arms ones make legal builds at level 31 and 60. Protection's
 /// talents, which this list does not check yet, are still refused by name.
 #[test]
 fn accepts_the_early_fury_talents_and_refuses_the_next_by_name() {
@@ -691,13 +691,10 @@ fn accepts_the_early_fury_talents_and_refuses_the_next_by_name() {
                 .any(|cast| cast.spell_id == spell && cast.casts > 0));
         }
     }
-    let input = request(&CASES[1], "-55553135000000011", &[], 1).to_string();
+    let input = request(&CASES[1], "--1", &[], 1).to_string();
     let error = simulate(input.as_bytes()).err().unwrap();
     assert_eq!(error.code, "unsupported_talents");
-    assert_eq!(
-        error.message,
-        "unsupported talents: Improved Whirlwind, Flurry"
-    );
+    assert_eq!(error.message, "unsupported talents: Improved Bloodrage");
 }
 
 /// A level the late Arms talents can be taken at, with the rank of each ability known there.
@@ -1130,6 +1127,18 @@ fn a_talents_own_spell_casts_as_soon_as_it_is_bought() {
         (25, "3532320200001", SWEEPING_STRIKES, SWEEPING_STRIKES),
         (35, "35323213132011001", first, first),
         (35, "35323213132011001", top, first),
+        (
+            35,
+            "-555500005002102001",
+            BLOODTHIRST[0].1,
+            BLOODTHIRST[0].1,
+        ),
+        (
+            35,
+            "-555500005002102001",
+            BLOODTHIRST[3].1,
+            BLOODTHIRST[0].1,
+        ),
     ] {
         let mut request = late(level, AXE.0, talents, &[cast(BATTLE), cast(named)], 20);
         request["talent_head_start"] = json!(5);
@@ -1376,5 +1385,147 @@ fn reckless_swings_never_pays_for_a_fifth_attack() {
             .1
         });
         assert_eq!(paid.fold(0.0, f64::max), 4.0, "L{}", case.level);
+    }
+}
+
+/// Each rank of Bloodthirst: the level it is trained at, its spell and its flat damage.
+const BLOODTHIRST: [(i64, u32, f64); 4] = [
+    (40, 23881, 30.0),
+    (48, 23892, 37.0),
+    (54, 23893, 43.0),
+    (60, 23894, 48.0),
+];
+
+/// Whirlwind's main hand strike, which is the one a rotation can name.
+fn whirlwind() -> Value {
+    let mut entry = cast(1680);
+    entry["action"]["castSpell"]["spellId"]["tag"] = json!(1);
+    entry
+}
+
+/// What Whirlwind's strike with one hand did to each target.
+fn whirled(result: &Value, hand: u32) -> &Vec<Value> {
+    let actions = player(result)["actions"].as_array().unwrap();
+    let strike = actions
+        .iter()
+        .find(|action| action["id"]["spellId"] == 1680 && action["id"]["tag"] == hand);
+    strike.unwrap()["targets"].as_array().unwrap()
+}
+
+/// "Reduces the cooldown of your Whirlwind ability by 1/2 sec", from 10, "and increases the damage
+/// it deals to the closest enemy by 15/30%". The closest enemy is the first target.
+#[test]
+fn improved_whirlwind_comes_back_sooner_and_hits_the_closest_harder() {
+    for level in [40, 60] {
+        let run = |rank: usize, targets: u32| {
+            let rotation = [cast(BERSERKER), whirlwind()];
+            let talents = format!("-555500005000000{rank}");
+            let mut request = late(level, DAGGERS[0], &talents, &rotation, 100);
+            request["gear"] = json!(DAGGERS);
+            request["fight_length"] = json!(600);
+            request["targets"] = json!(targets);
+            fight(&swinging(request, 100.0, 2), &[])
+        };
+        let untalented = run(0, 2);
+        for (rank, (cooldown, more)) in [(10.0, 1.0), (9.0, 1.15), (8.0, 1.3)]
+            .into_iter()
+            .enumerate()
+        {
+            let what = format!("L{level} rank {rank}");
+            let (one, two) = (run(rank, 1), run(rank, 2));
+            for result in [&one, &two] {
+                assert_near(rage(result, 1680).1 / 100.0, 600.0 / cooldown, 1.0, &what);
+            }
+            for hand in [1, 2] {
+                let base = hits(&whirled(&untalented, hand)[1]).1;
+                assert_near(hits(&whirled(&one, hand)[0]).1 / base, more, 0.005, &what);
+                assert_near(hits(&whirled(&two, hand)[0]).1 / base, more, 0.005, &what);
+                assert_near(hits(&whirled(&two, hand)[1]).1 / base, 1.0, 0.005, &what);
+            }
+        }
+    }
+}
+
+/// "Increases your attack speed by 10/20/30% for your next 3 swings after dealing a melee critical
+/// strike". A swing is quicker when any of the three before it was a crit, so the share of crits
+/// gives the average time between swings.
+#[test]
+fn flurry_quickens_the_three_swings_after_a_crit() {
+    for level in [40, 60] {
+        for (rank, faster) in [0.0, 0.1, 0.2, 0.3].into_iter().enumerate() {
+            let talents = format!("-5555000050000000{rank}");
+            let mut request = late(level, AXE.0, &talents, &[cast(BATTLE)], 200);
+            request["fight_length"] = json!(600);
+            let result = fight(&request, &[]);
+            let swings = swings(&result, 1);
+            let casts = number(&swings["casts"]);
+            let quick = 1.0 - (1.0 - number(&swings["crits"]) / casts).powi(3);
+            let expected = 3.7 * (1.0 - quick + quick / (1.0 + faster));
+            // Each fight starts with a swing and ends, on average, halfway to the next one.
+            let between = 600.0 / (casts / 200.0 - 0.5);
+            assert_near(
+                between / expected,
+                1.0,
+                0.003,
+                &format!("L{level} rank {rank}"),
+            );
+        }
+    }
+}
+
+/// "Damage equal to 45% of your Attack Power plus 30", 37, 43 or 48 by rank, for 30 Rage every
+/// 6 sec. The attack power is read from the swings, on a target without armor. The movement speed
+/// it gives is not in the engine (docs/mechanics.md).
+#[test]
+fn bloodthirst_hits_for_a_share_of_attack_power() {
+    for (level, spell, added) in BLOODTHIRST {
+        let run = |rank: usize| {
+            let rotation = [cast(BATTLE), cast(spell)];
+            let talents = format!("-55550000500210200{rank}");
+            let request = late(level, AXE.0, &talents, &rotation, 1000);
+            fight_as(&swinging(request, 100.0, 2), |proto| {
+                proto["encounter"]["targets"][0]["stats"][30] = json!(0);
+            })
+        };
+        assert!(action(&run(0), spell).is_null());
+        let result = run(1);
+        let casts = rage(&result, spell);
+        assert_eq!(casts.0, -30.0 * casts.1);
+        // The axe does up to 139, and 14 attack power add 1 damage a second to its 3.7 seconds.
+        let power = (hits(swings(&result, 1)).1 - 139.0) * 14.0 / 3.7;
+        let expected = 0.45 * power + added;
+        assert_near(
+            hits(action(&result, spell)).1,
+            expected,
+            0.5,
+            &format!("L{level}"),
+        );
+    }
+}
+
+/// Fury builds that end at Bloodthirst, as `forever-sim` runs them.
+#[test]
+fn accepts_fury_builds_down_to_bloodthirst() {
+    for (level, talents, bloodthirst) in [
+        (40, "-555500005000100131", BLOODTHIRST[0].1),
+        (60, "35223-555500005110102231", BLOODTHIRST[3].1),
+    ] {
+        let rotation = [
+            cast(BERSERKER),
+            cast(DEATH_WISH),
+            whirlwind(),
+            cast(bloodthirst),
+        ];
+        for targets in [1, 2] {
+            let mut input = late(level, DAGGERS[0], talents, &rotation, 20);
+            input["gear"] = json!(DAGGERS);
+            input["targets"] = json!(targets);
+            let result = simulate(input.to_string().as_bytes()).unwrap();
+            for entry in &rotation {
+                let spell = &entry["action"]["castSpell"]["spellId"]["spellId"];
+                let mut casts = result.casts.iter().filter(|cast| cast.casts > 0);
+                assert!(casts.any(|cast| cast.spell_id == *spell), "{spell}");
+            }
+        }
     }
 }

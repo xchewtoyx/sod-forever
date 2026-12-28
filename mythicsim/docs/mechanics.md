@@ -1228,7 +1228,8 @@ the Go goldens and exporter uses. The departures:
   healing is a missing mechanic, although `forever-sim` accepts the talent: three melee attacks
   after Enrage, Berserker Rage, Bloodrage, Death Wish, Reckless Swings or Bloodthirst should each
   restore 0.5/1% of maximum health. The client rows here (1323967) state the three attacks and the
-  share but not the buff that counts them or how long it lasts. Not
+  share but not the buff that counts them or how long it lasts. Bloodthirst's 10% movement speed
+  for 10 seconds is not simulated either. Not
   taken: Booming Voice's new cut to Piercing Howl's cost (Piercing Howl has no class mask here and
   no rotation casts it), and Defensive Stance's 80% and Defiance's 20% threat, which stay the
   notes' values although the 4 November store and Wowhead's tooltips still state 30% and 15%
