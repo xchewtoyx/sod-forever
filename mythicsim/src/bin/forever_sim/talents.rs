@@ -38,6 +38,9 @@ const SUPPORTED: &[u32] = &[
     105927, // Death Wish
     113569, // Gore Drinker, without its healing (docs/mechanics.md)
     105926, // Improved Intercept
+    105977, // Improved Whirlwind
+    105928, // Flurry
+    105930, // Bloodthirst, without its movement speed (docs/mechanics.md)
 ];
 
 #[derive(Deserialize)]

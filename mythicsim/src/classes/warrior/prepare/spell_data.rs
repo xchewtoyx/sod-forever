@@ -155,7 +155,11 @@ pub(super) fn spell_data() -> &'static SpellData {
         blood_craze_triggered: Ladder::ranked(&[16488]),
         bloodrage: Ladder::ranked(&[2687]),
         bloodrage_triggered: Ladder::ranked(&[29131]),
-        bloodthirst: Ladder::ranked(&[23881, 23892, 23893, 23894]),
+        bloodthirst: {
+            // As for Mortal Strike: marks the first rank as known at any level.
+            Ladder::talent(23881, 1);
+            Ladder::ranked(&[23881, 23892, 23893, 23894])
+        },
         bloodthrill: Ladder::talent(1289682, 5),
         bloodthrill_triggered: Ladder::ranked(&[1282733]),
         booming_voice: Ladder::talent(12321, 5),
