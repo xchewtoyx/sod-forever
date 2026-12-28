@@ -1277,6 +1277,10 @@ pub(crate) fn export_state(
         // An attack that moves in the list while the swing pass runs keeps its swing time
         // (docs/mechanics.md); the reference's pass skips it and forgets when it is due.
         prepared["player"]["moved_swings_stay_due"] = json!(true);
+        // A Warrior's cast that ends as a swing falls due is not lost (docs/mechanics.md).
+        if prepared["player"]["class"] == "ClassWarrior" {
+            prepared["player"]["due_cast_lands_before_look"] = json!(true);
+        }
         // A physical hit's roll lands on a whole number (docs/mechanics.md); the
         // reference rolls the span without rounding.
         prepared["player"]["physical_rolls_are_whole"] = json!(true);

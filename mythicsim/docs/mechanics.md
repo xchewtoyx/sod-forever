@@ -1270,6 +1270,10 @@ the Go goldens and exporter uses. The departures:
   Searing Pain spammer keeps casting). The lock is the spell's, not the target's, and ticks and
   pets' casts never set it. The reference recasts the instant the result lands, so a missed
   Immolate began again with no gap.
+- A cast that ends at the instant a swing falls due lands (`due_cast_lands_before_look`, Forever
+  preparation), found 28 December 2026 with a Warrior's Improved Slam. The rotation looks under
+  the swing, and the reference starts the next cast over the one that was ending: a 2.4 speed
+  staff lost every second Slam. Only a Warrior has the rule: other classes are not checked.
 - An auto attack keeps its swing time when the list of attacks is reordered under the pass
   that swings them (`moved_swings_stay_due`, Forever preparation), from a production Best Gear
   run that stopped with "cannot wait negative time" (27 November 2026, a Subtlety Rogue with
