@@ -77,7 +77,12 @@ fn empty_build(data: &[Tree]) -> Vec<Vec<Option<u32>>> {
         .collect()
 }
 
-pub(super) fn encode(class: &str, level: u32, rows: &[Row]) -> Result<String, Error> {
+pub(super) fn encode(
+    class: &str,
+    level: u32,
+    head_start: u32,
+    rows: &[Row],
+) -> Result<String, Error> {
     if rows.is_empty() {
         return Ok(String::new());
     }
@@ -116,10 +121,10 @@ pub(super) fn encode(class: &str, level: u32, rows: &[Row]) -> Result<String, Er
             ));
         }
     }
-    validate(class, level, &data, &build)
+    validate(class, level, head_start, &data, &build)
 }
 
-pub(super) fn decode(class: &str, level: u32, raw: &str) -> Result<String, Error> {
+pub(super) fn decode(class: &str, level: u32, head_start: u32, raw: &str) -> Result<String, Error> {
     if raw.is_empty() {
         return Ok(String::new());
     }
@@ -142,7 +147,7 @@ pub(super) fn decode(class: &str, level: u32, raw: &str) -> Result<String, Error
             build[index][slot] = Some(rank);
         }
     }
-    validate(class, level, &data, &build)
+    validate(class, level, head_start, &data, &build)
 }
 
 fn check_rank(talent: &Talent, rank: u32) -> Result<(), Error> {
@@ -217,6 +222,7 @@ fn check_prerequisites(tree: &Tree, ranks: &[Option<u32>], talent: &Talent) -> R
 fn validate(
     class: &str,
     level: u32,
+    head_start: u32,
     data: &[Tree],
     build: &[Vec<Option<u32>>],
 ) -> Result<String, Error> {
@@ -229,7 +235,7 @@ fn validate(
         .collect::<Vec<_>>();
     let refusal = (!unsupported.is_empty())
         .then(|| format!("unsupported talents: {}", unsupported.join(", ")));
-    let spent = match check_legal(class, level, data, build) {
+    let spent = match check_legal(class, level, head_start, data, build) {
         Ok(spent) => spent,
         Err(mut error) => {
             if let Some(refusal) = refusal {
@@ -251,6 +257,7 @@ fn validate(
 fn check_legal(
     class: &str,
     level: u32,
+    head_start: u32,
     data: &[Tree],
     build: &[Vec<Option<u32>>],
 ) -> Result<u32, Error> {
@@ -260,7 +267,7 @@ fn check_legal(
         }
     }
     let spent: u32 = build.iter().flatten().flatten().sum();
-    let budget = level - 9;
+    let budget = (level - 9 + head_start).min(51);
     if spent > budget {
         return Err(Error::new(
             "talents",
@@ -344,12 +351,12 @@ mod tests {
             {"tree": "Frost", "talent": "Precision", "id": 0, "ranks": 3}
         ]))
         .unwrap();
-        assert_eq!(encode("ClassMage", 12, &rows).unwrap(), "--003");
+        assert_eq!(encode("ClassMage", 12, 0, &rows).unwrap(), "--003");
         let rows: Vec<Row> = serde_json::from_value(json!([
             {"tree": "", "talent": "", "id": 105924, "ranks": 5}
         ]))
         .unwrap();
-        assert_eq!(encode("ClassWarlock", 14, &rows).unwrap(), "005--");
+        assert_eq!(encode("ClassWarlock", 14, 0, &rows).unwrap(), "005--");
     }
 
     #[test]
@@ -359,9 +366,12 @@ mod tests {
                 {"tree": "Frost", "talent": talent, "id": 0, "ranks": ranks}
             ]))
             .unwrap();
-            assert_eq!(encode("ClassMage", 12, &rows).unwrap_err().code, "talents");
+            assert_eq!(
+                encode("ClassMage", 12, 0, &rows).unwrap_err().code,
+                "talents"
+            );
         }
-        assert_eq!(encode("ClassMage", 12, &[]).unwrap(), "");
+        assert_eq!(encode("ClassMage", 12, 0, &[]).unwrap(), "");
     }
 
     #[test]
@@ -375,7 +385,7 @@ mod tests {
 
     #[test]
     fn prevents_bestial_wrath_from_unlocking_its_own_prerequisite() {
-        let error = decode("ClassHunter", 43, "5523200505001041").unwrap_err();
+        let error = decode("ClassHunter", 43, 0, "5523200505001041").unwrap_err();
         assert_eq!(error.code, "talents");
         assert!(
             error
@@ -384,18 +394,18 @@ mod tests {
             "{}",
             error.message
         );
-        let error = decode("ClassHunter", 43, "5523201505001041").unwrap_err();
+        let error = decode("ClassHunter", 43, 0, "5523201505001041").unwrap_err();
         assert_eq!(error.code, "unsupported_talents");
     }
 
     #[test]
     fn enforces_same_tier_prerequisites() {
-        let error = decode("ClassPriest", 21, "--550000001").unwrap_err();
+        let error = decode("ClassPriest", 21, 0, "--550000001").unwrap_err();
         assert_eq!(error.code, "talents");
         assert!(error
             .message
             .contains("Improved Mind Flay requires Mind Flay at rank 1"));
-        let error = decode("ClassPriest", 21, "--550000011").unwrap_err();
+        let error = decode("ClassPriest", 21, 0, "--550000011").unwrap_err();
         assert_eq!(error.code, "unsupported_talents");
     }
 
@@ -445,6 +455,65 @@ mod tests {
             json!({"class": "Mage", "level": 10, "talents_string": ""}),
         ] {
             assert!(super::super::simulate(input.to_string().as_bytes()).is_ok());
+        }
+    }
+
+    #[test]
+    fn head_start_adds_to_the_talent_budget() {
+        let mut request = json!({"class": "mage", "level": 14, "talents_string": "--051"});
+        for head_start in [None, Some(0), Some(1), Some(5)] {
+            if let Some(head_start) = head_start {
+                request["talent_head_start"] = json!(head_start);
+            }
+            let result = super::super::simulate(request.to_string().as_bytes());
+            if head_start.unwrap_or(0) == 0 {
+                assert_eq!(
+                    result.err().unwrap().message,
+                    "level 14 talent budget is 5 points, build spends 6"
+                );
+            } else {
+                assert!(result.is_ok(), "{head_start:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn rejects_a_head_start_outside_zero_to_five_by_name() {
+        for head_start in [-1, 6, i64::MAX] {
+            let input = json!({"class": "mage", "level": 14, "talent_head_start": head_start});
+            let error = super::super::simulate(input.to_string().as_bytes())
+                .err()
+                .unwrap();
+            assert_eq!(error.code, "talent_head_start");
+            assert_eq!(error.message, "talent_head_start must be 0..=5");
+        }
+    }
+
+    #[test]
+    fn head_start_never_takes_the_budget_past_51() {
+        let data = trees("ClassMage").unwrap();
+        for points in [51, 52] {
+            let mut left = points;
+            let raw = data
+                .iter()
+                .map(|tree| {
+                    tree.talents
+                        .iter()
+                        .map(|talent| {
+                            let rank = talent.max_points.min(left);
+                            left -= rank;
+                            rank.to_string()
+                        })
+                        .collect::<String>()
+                })
+                .collect::<Vec<_>>()
+                .join("-");
+            assert_eq!(left, 0);
+            let error = decode("ClassMage", 58, 5, &raw).unwrap_err();
+            let over = error
+                .message
+                .contains("talent budget is 51 points, build spends 52");
+            assert_eq!(over, points == 52, "{}", error.message);
         }
     }
 

@@ -103,6 +103,8 @@ pub(super) struct Request {
     spec: Option<String>,
     talents: Option<Vec<talents::Row>>,
     talents_string: Option<String>,
+    #[serde(default)]
+    talent_head_start: i64,
     pub(super) known_spells: Option<Vec<u32>>,
     gear: Option<Vec<u32>>,
     target_level: Option<u32>,
@@ -164,6 +166,10 @@ impl Request {
                 "iterations must fit in a positive int32",
             ));
         }
+        let head_start = u32::try_from(self.talent_head_start)
+            .ok()
+            .filter(|levels| *levels <= 5)
+            .ok_or_else(|| Error::new("talent_head_start", "talent_head_start must be 0..=5"))?;
         let talents = match (&self.talents, &self.talents_string) {
             (Some(_), Some(_)) => {
                 return Err(Error::new(
@@ -171,8 +177,8 @@ impl Request {
                     "provide talents or talents_string, not both",
                 ))
             }
-            (None, Some(raw)) => talents::decode(class.name, self.level, raw)?,
-            (Some(rows), None) => talents::encode(class.name, self.level, rows)?,
+            (None, Some(raw)) => talents::decode(class.name, self.level, head_start, raw)?,
+            (Some(rows), None) => talents::encode(class.name, self.level, head_start, rows)?,
             (None, None) => String::new(),
         };
         let spells = self.known_spells.as_deref().unwrap_or_default();
