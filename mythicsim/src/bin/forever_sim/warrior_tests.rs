@@ -546,6 +546,12 @@ fn piercing_howl_lands_on_every_target_for_its_rage() {
             }
         }
     }
+    // Extra talent points reach the talent before the level the spell is listed at.
+    let early = json!({
+        "class": "warrior", "level": 15, "talent_head_start": 5, "talents_string": "-550001",
+        "rotation": [cast(BATTLE), cast(HOWL)], "iterations": 20
+    });
+    assert!(rage(&fight(&early, &[]), HOWL).1 > 0.0);
 }
 
 /// "Regenerates 1/2/3% of your total Health over 6 sec after being the victim of a critical
