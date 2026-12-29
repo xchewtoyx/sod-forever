@@ -1,10 +1,10 @@
 //! Go sim/warrior's shouts: battle_shout.go, demoralizing_shout.go, challenging_shout.go and
 //! intimidating_shout.go.
 
-use crate::prepare::buffs::generated;
+use crate::prepare::buffs::{generated, Meta};
 use crate::prepare::dbcenums;
 use crate::prepare::levels::character_level;
-use crate::prepare::sim::{AuraId, BuildPhase, Cooldown, Sim, UnitId};
+use crate::prepare::sim::{AuraId, BuildPhase, Cooldown, Rules, Sim, UnitId};
 use crate::prepare::spell::{school, DefenseType, ProcMask, SpellConfig, SpellFlag};
 use crate::prepare::stats::Stat;
 
@@ -60,6 +60,14 @@ fn add_generated_flat_bonus(sim: &mut Sim, aura: AuraId, stat: Stat, base: f64, 
 }
 
 impl Warrior {
+    /// The warrior's own Battle Shout at the rank its cast has.
+    pub(super) fn battle_shout_meta(rules: Rules) -> Meta {
+        Meta {
+            spell: spell_data().battle_shout.highest_for(rules).id,
+            ..generated::BATTLE_SHOUT
+        }
+    }
+
     /// Go `registerBattleShout`.
     pub(super) fn register_battle_shout(&self, sim: &mut Sim, unit: UnitId) {
         let rank = spell_data().battle_shout.highest_for(sim.rules);
@@ -67,7 +75,8 @@ impl Warrior {
         // isPlayer=false constructor, whose aura is the party's external copy.
         let casts_own_shout = self.inputs.use_battle_shout;
         // Three pieces of Battlegear of Wrath add a flat 30 to the shout this warrior makes.
-        let battle_shout_base = generated::BATTLE_SHOUT.value(0);
+        let shout = Self::battle_shout_meta(sim.rules);
+        let battle_shout_base = shout.value(0);
         let shouts_with_the_set = casts_own_shout && self.inputs.has_bs_t2;
         let external_shout = crate::contracts::prepared_v2::ActionId {
             spell_id: rank.id,
@@ -84,7 +93,7 @@ impl Warrior {
                     .auras
                     .iter()
                     .any(|aura| sim.aura(*aura).action_id.as_ref() == Some(&external_shout));
-            let aura = generated::BATTLE_SHOUT.aura(sim, ally, casts_own_shout, 0, 0.0);
+            let aura = shout.aura(sim, ally, casts_own_shout, 0, 0.0);
             if shouts_with_the_set {
                 add_generated_flat_bonus(
                     sim,

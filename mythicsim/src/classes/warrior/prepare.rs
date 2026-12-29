@@ -23,7 +23,7 @@ use crate::prepare::attack::{AutoAttackOptions, Weapon};
 use crate::prepare::character::constants::DODGE_RATING_PER_DODGE_PERCENT;
 use crate::prepare::env::Environment;
 use crate::prepare::rage::RageBarOptions;
-use crate::prepare::sim::{Sim, StateSlot, UnitId};
+use crate::prepare::sim::{Rules, Sim, StateSlot, UnitId};
 use crate::prepare::spell::ProcMask;
 use crate::prepare::stats::Stat;
 use crate::prepare::talent_layout;
@@ -314,7 +314,9 @@ pub(crate) fn new_warrior(
             )
         })?;
     let inputs = Inputs {
-        use_battle_shout: class_options.bool("use_battle_shout"),
+        // Under Forever's rules the rotation alone decides. The reference gives a warrior without
+        // the option the party's copy instead, which was then up all fight with nobody casting it.
+        use_battle_shout: sim.rules == Rules::Forever || class_options.bool("use_battle_shout"),
         default_stance: class_options.enum_name("default_stance"),
         starting_rage: class_options.f64("starting_rage"),
         queue_delay: class_options.i32("queue_delay"),
@@ -468,7 +470,7 @@ impl PrepAgent for Warrior {
     /// Shield Slam adds the warrior's block value. Under Forever's rules a warrior off the
     /// target's threat still has the strike, so its effect states the value.
     fn block_value_effect(&self, sim: &Sim, _unit: UnitId) -> Option<&'static str> {
-        (sim.rules == crate::prepare::sim::Rules::Forever).then_some("shield_slam")
+        (sim.rules == Rules::Forever).then_some("shield_slam")
     }
 
     /// The Warrior auras whose gain and expiry change stats through `AddStatsDynamic`, and

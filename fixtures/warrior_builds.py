@@ -54,10 +54,12 @@ EXECUTE_PHASE = {"isExecutePhase": {"threshold": "E20"}}
 LAST_FIFTH = compare("OpLe", {"remainingTimePercent": {}}, "20%")
 
 # ForeverDB's priority list for each spec, in the one stance that holds most of it. Battle Stance
-# is 2457, Defensive 71 and Berserker 2458.
+# is 2457, Defensive 71 and Berserker 2458. ForeverDB keeps Battle Shout (11551) up from the pull at
+# no cost; here the Warrior casts it, and again as it runs out.
 ROTATIONS = {
     "Arms": [
         cast(2457),
+        cast(11551),
         cast(2687, rage("OpLt", 80)),
         cast(1329555),
         cast(20662, EXECUTE_PHASE),
@@ -69,6 +71,7 @@ ROTATIONS = {
     ],
     "Fury": [
         cast(2458),
+        cast(11551),
         cast(2687, rage("OpLt", 80)),
         cast(1329555),
         cast(12328),
@@ -80,6 +83,7 @@ ROTATIONS = {
     ],
     "Protection": [
         cast(71),
+        cast(11551),
         cast(2687),
         cast(2565),
         cast(23925),
@@ -141,6 +145,7 @@ LEVELLING = {
         + [19515, 275044, 286646, 1982, 287070],
         "rotation": [
             cast(2457),
+            cast(11549),
             cast(2687),
             cast(11554, no(debuff(11554))),
             cast(11572, no(bleeding(11572))),
@@ -157,6 +162,7 @@ LEVELLING = {
         + [19515, 275044, 286646, 8708, 2164, 287070],
         "rotation": [
             cast(2458),
+            cast(11549),
             cast(2687),
             cast(12328),
             cast(1680, tag=1),
@@ -173,6 +179,7 @@ LEVELLING = {
         + [275000, 275045, 21565, 21118, 274995, 7726, 13137],
         "rotation": [
             cast(71),
+            cast(11549),
             cast(2565),
             cast(2687),
             cast(7379),

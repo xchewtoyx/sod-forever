@@ -63,11 +63,12 @@ pub(crate) fn drive_battle_shout(
     let aura = BATTLE_SHOUT.aura(&mut env.sim, unit, false, 0, 0.0);
     // TristateEffectImproved.
     if party.enum_number("battle_shout") == 2 {
+        let base = BATTLE_SHOUT.value_for(env.sim.rules, 0);
         add_generated_flat_bonus(
             &mut env.sim,
             aura,
             Stat::AttackPower,
-            BATTLE_SHOUT.value(0),
+            base,
             BATTLE_SHOUT_T2_BONUS,
         );
     }

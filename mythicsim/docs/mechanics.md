@@ -1442,6 +1442,11 @@ the Go goldens and exporter uses. The departures:
   use them. The reference takes half the judgement row's share, and 1.2 times that on a two-hander:
   10% and 12% from rank 4, and less at ranks 1 to 3 (2.9%, 6.25% and 9.25% with a one-hander). No
   combat log has been checked for either.
+- A Warrior has Battle Shout only when the party supplies it or the rotation casts it. The reference
+  takes a Warrior without `useBattleShout` to have another Warrior's shout up all fight, free. Under
+  Forever's rules the rotation alone decides, whatever that option says. A cast costs its 10 Rage,
+  and both the plain and the improved buff are at the highest rank the character knows
+  (`battle_shout_is_only_there_when_asked_for_or_cast` in `forever_sim/warrior_tests.rs`).
 - A multidot of a Warlock's bane leaves the Warlock's other bane alone
   (`multidot_keeps_other_bane`, Forever preparation). A target carries one bane of each Warlock,
   so casting Bane of Agony where the Warlock's Bane of Doom sits fades the Doom (`takeBaneSlot`),
