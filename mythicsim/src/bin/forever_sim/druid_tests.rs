@@ -375,11 +375,15 @@ fn accepts_the_early_balance_talents() {
             assert!(casts.any(|cast| cast.spell_id == spell), "{spell}");
         }
     }
-    // A Feral talent, by name.
-    let error = simulate(casting(60, "-5", 9912, 1).to_string().as_bytes());
+    // A later Feral talent, by name.
+    let error = simulate(casting(60, "-55002300003", 9912, 1).to_string().as_bytes());
     let error = error.err().unwrap();
     assert_eq!(error.code, "unsupported_talents");
-    assert!(error.message.contains("Ferocity"), "{}", error.message);
+    assert!(
+        error.message.contains("Predatory Strikes"),
+        "{}",
+        error.message
+    );
 }
 
 /// The later talents' two levels: Moonkin Form needs 40.
@@ -1314,6 +1318,316 @@ fn whole_restoration_builds_run() {
         ] {
             let mut casts = result.casts.iter().filter(|cast| cast.casts > 0);
             assert!(casts.any(|cast| cast.spell_id == spell), "L{level} {spell}");
+        }
+    }
+}
+
+/// The ranks of the cat's and the bear's abilities trained at a level.
+struct Beast {
+    level: u32,
+    claw: u32,
+    rake: u32,
+    shred: u32,
+    maul: u32,
+    swipe: u32,
+    bear_form: u32,
+}
+
+const BEASTS: [Beast; 2] = [
+    Beast {
+        level: 30,
+        claw: 3029,
+        rake: 1822,
+        shred: 6800,
+        maul: 6809,
+        swipe: 780,
+        bear_form: 5487,
+    },
+    Beast {
+        level: 60,
+        claw: 9850,
+        rake: 9904,
+        shred: SHRED,
+        maul: 9881,
+        swipe: 9908,
+        bear_form: 9634,
+    },
+];
+
+/// A cat behind the target, or a bear in front of three.
+fn beast(level: u32, talents: &str, rotation: &[Value], bear: bool, iterations: u32) -> Value {
+    let spec = if bear { "feral-bear" } else { "feral-cat" };
+    let mut request = talented(level, spec, talents, rotation, iterations);
+    request["behind_target"] = json!(!bear);
+    request["targets"] = json!(if bear { 3 } else { 1 });
+    request
+}
+
+/// The type of resource a spell spent, and how much a time.
+fn cost(result: &Value, spell: u32) -> f64 {
+    let resources = player(result)["resources"].as_array().unwrap();
+    let spent = resources.iter().find(|resource| {
+        resource["id"]["spellId"] == spell && resource["type"] != "ResourceTypeComboPoints"
+    });
+    let spent = spent.unwrap();
+    -number(&spent["gain"]) / number(&spent["events"])
+}
+
+/// "Reduces the cost of your Maul, Primal Bite, Swipe, Claw, and Rake abilities by 1/2/3/4/5 Rage
+/// or Energy", and Shredding Attacks "the Energy cost of your Shred ability by 6/12/18". Primal
+/// Bite and Lacerate are later talents.
+#[test]
+fn ferocity_and_shredding_attacks_cheapen_their_abilities() {
+    for b in &BEASTS {
+        for (spell, bear, full, ferocity) in [
+            // Poised takes 10 off the 45, 40 and 60 Energy of the first cast.
+            (b.claw, false, 35.0, 1.0),
+            (b.rake, false, 30.0, 1.0),
+            (b.shred, false, 50.0, 0.0),
+            (b.maul, true, 15.0, 1.0),
+            (b.swipe, true, 20.0, 1.0),
+        ] {
+            let what = format!("L{} {spell}", b.level);
+            // One cast a fight from the cat's full Energy, so the same casts miss at every rank
+            // and give the same share of their Energy back. A bear has to wait for its Rage.
+            let cost = |talents: &str| {
+                let rotation = [if bear { cast(spell) } else { once(spell) }];
+                let request = beast(b.level, talents, &rotation, bear, 100);
+                cost(&fight(&request, &[]), spell)
+            };
+            let untalented = cost("");
+            if bear {
+                assert_near(untalented, full, 1e-6, &what);
+            }
+            for rank in 1..=5 {
+                let less = 1.0 - ferocity * f64::from(rank) / full;
+                let what = format!("{what} Ferocity {rank}");
+                assert_near(cost(&format!("-{rank}")) / untalented, less, 1e-6, &what);
+            }
+            for rank in 1..=3 {
+                let shred = if spell == b.shred { 6.0 } else { 0.0 };
+                let less = 1.0 - shred * f64::from(rank) / full;
+                let what = format!("{what} Shredding Attacks {rank}");
+                // Beside Furor and Feral Swiftness, Feral Instinct and Thick Hide.
+                let talents = format!("-052303{rank}");
+                assert_near(cost(&talents) / untalented, less, 1e-6, &what);
+            }
+        }
+    }
+}
+
+/// What a spell's hits did on average, to every target.
+fn hit(result: &Value, spell: u32) -> f64 {
+    let actions = player(result)["actions"].as_array().unwrap();
+    let hits: Vec<_> = actions
+        .iter()
+        .filter(|action| action["id"]["spellId"] == spell)
+        .flat_map(|action| action["targets"].as_array().unwrap())
+        .map(|target| &target["hitRange"])
+        .filter(|range| range.is_object())
+        .collect();
+    let sum = |field: &str| hits.iter().map(|range| number(&range[field])).sum::<f64>();
+    sum("total") / sum("count")
+}
+
+/// "Increases the damage caused by your Claw, Rake, Shred, Maul, and Swipe abilities by 5/10%",
+/// Rake's ticks too, and Feral Instinct "damage done by your Swipe ability by 10/20/30%".
+#[test]
+fn savage_fury_and_feral_instinct_raise_their_abilities() {
+    for b in &BEASTS {
+        for (spell, bear) in [
+            (b.claw, false),
+            (b.rake, false),
+            (b.shred, false),
+            (b.maul, true),
+            (b.swipe, true),
+        ] {
+            let run = |talents: &str| {
+                let result = fight(&beast(b.level, talents, &[cast(spell)], bear, 100), &[]);
+                let tick = (spell == b.rake)
+                    .then(|| average(&ticking(&result, spell)["tickRange"]))
+                    .unwrap_or(1.0);
+                (hit(&result, spell), tick)
+            };
+            let (hit, tick) = run("");
+            for rank in 1..=2 {
+                let what = format!("L{} {spell} Savage Fury {rank}", b.level);
+                let more = 1.0 + 0.05 * f64::from(rank);
+                let raised = run(&format!("-0523000{rank}"));
+                let instinct = if spell == b.swipe { 1.3 } else { 1.0 };
+                // Percentages on the same hit add up.
+                let expected = if spell == b.swipe { more + 0.3 } else { more };
+                assert_near(raised.0 / hit, expected.max(instinct), 1e-3, &what);
+                if spell == b.rake {
+                    assert_near(raised.1 / tick, more, 1e-3, &what);
+                }
+            }
+            for rank in 1..=3 {
+                let what = format!("L{} {spell} Feral Instinct {rank}", b.level);
+                let more = if spell == b.swipe { 0.1 } else { 0.0 };
+                let raised = run(&format!("-050{rank}")).0 / hit;
+                assert_near(raised, 1.0 + more * f64::from(rank), 1e-3, &what);
+            }
+        }
+        // Swipe reaches all three targets.
+        let result = fight(&beast(b.level, "", &[cast(b.swipe)], true, 100), &[]);
+        let actions = player(&result)["actions"].as_array().unwrap();
+        let swipe = actions
+            .iter()
+            .find(|action| action["id"]["spellId"] == b.swipe);
+        let targets = swipe.unwrap()["targets"].as_array().unwrap();
+        let swiped = targets
+            .iter()
+            .filter(|target| number(&target["hits"]) > 0.0);
+        assert_eq!(swiped.count(), 3, "L{}", b.level);
+    }
+}
+
+/// "Increases your critical strike chance while in Bear Form, Dire Bear Form, or Cat Form by 3/6%."
+#[test]
+fn sharpened_claws_adds_crit_in_forms_only() {
+    for (b, case) in BEASTS.iter().zip(&CASES) {
+        for (spec, spell, more) in [
+            ("feral-cat", b.claw, 3.0),
+            ("feral-bear", b.maul, 3.0),
+            ("balance", case.wrath, 0.0),
+        ] {
+            let crit = |rank: u32| {
+                let talents = format!("-550000000{rank}");
+                let request = talented(b.level, spec, &talents, &[cast(spell)], 4000);
+                crits(action(&fight(&request, &[]), spell))
+            };
+            for rank in 1..=2 {
+                let what = format!("L{} {spec} rank {rank}", b.level);
+                assert_near(crit(rank) - crit(0), more * f64::from(rank), 0.8, &what);
+            }
+        }
+    }
+}
+
+/// "While in Bear Form, Cat Form, Dire Bear Form, or Moonkin Form, you gain 1/2/3 additional base
+/// Armor per level [...] This amount can be further increased by multipliers from those forms", and
+/// Feral Swiftness "increases your chance to Dodge by 2/4%", in any form or none.
+#[test]
+fn thick_hide_and_feral_swiftness_answer_a_swinging_target() {
+    const MOONKIN: &str = "5532223110001051";
+    for (level, spec, balance, armor) in [
+        (30, "feral-cat", "", 1.0),
+        (30, "feral-bear", "", 2.8),
+        (30, "balance", "", 0.0),
+        (30, "restoration", "", 0.0),
+        (60, "feral-cat", "", 1.0),
+        (60, "feral-bear", "", 4.6),
+        (60, "balance", "", 0.0),
+        (60, "balance", MOONKIN, 4.6),
+        (60, "restoration", "", 0.0),
+    ] {
+        let request = |talents: &str, iterations: u32| {
+            let talents = format!("{balance}{talents}");
+            let request = talented(level, spec, &talents, &[], iterations);
+            swinging(request, 100.0, 1)
+        };
+        let what = format!("L{level} {spec} {balance}");
+        let (before, untalented) = (
+            stats(&request("-5", 1))("Armor"),
+            fight(&request("-5", 1000), &[]),
+        );
+        let share = |result: &Value, outcome: &str| {
+            let swings = taken(result);
+            number(&swings[outcome]) / number(&swings["casts"])
+        };
+        for rank in 1..=3 {
+            let more = stats(&request(&format!("-50000{rank}"), 1))("Armor") - before;
+            let expected = armor * f64::from(rank * level);
+            assert_near(more, expected, 1.0, &format!("{what} Thick Hide {rank}"));
+        }
+        if armor > 0.0 {
+            let hits = |result: &Value| average(&taken(result)["hitRange"]);
+            let thick = fight(&request("-500003", 1000), &[]);
+            assert!(hits(&thick) < hits(&untalented), "{what} {}", hits(&thick));
+        }
+        for rank in 1..=2 {
+            let quick = fight(&request(&format!("-50{rank}"), 1000), &[]);
+            let more = share(&quick, "dodges") - share(&untalented, "dodges");
+            let what = format!("{what} Feral Swiftness {rank}");
+            assert_near(more, 0.02 * f64::from(rank), 0.012, &what);
+        }
+    }
+}
+
+/// "Gives you a 20/40/60/80/100% chance to gain 10 Rage when shapeshifting into Bear Form [...]
+/// Shapeshifting into Cat Form restores 20/40/60/80/100% of the Energy you had when last in Cat
+/// Form", and none without it. Each Druid here shifts back into the form it is in.
+#[test]
+fn furor_keeps_energy_and_gives_rage_on_a_shift() {
+    for b in &BEASTS {
+        let shift = |form: u32, bear: bool, rank: u32| {
+            // Once, a second into the fight, so with the cat's Energy full.
+            let second = json!({"and": {"vals": [
+                {"not": {"val": before(1)}}, before(2)
+            ]}});
+            let rotation = [cast_if(form, second)];
+            let request = beast(b.level, &format!("-0{rank}"), &rotation, bear, 1000);
+            let result = fight(&request, &[]);
+            let resources = player(&result)["resources"].as_array().unwrap();
+            let kind = ["ResourceTypeEnergy", "ResourceTypeRage"][usize::from(bear)];
+            let of_form =
+                |resource: &&Value| resource["id"]["spellId"] == form && resource["type"] == kind;
+            let changed = resources.iter().find(of_form);
+            changed.map_or(0.0, |resource| number(&resource["gain"]) / 1000.0)
+        };
+        // The bear also drops the Rage its first swings gave it.
+        let dropped = shift(b.bear_form, true, 0);
+        for rank in 0..=5 {
+            let what = format!("L{} Furor {rank}", b.level);
+            let kept = 100.0 + shift(CAT_FORM, false, rank);
+            assert_near(kept, 20.0 * f64::from(rank), 1e-6, &what);
+            let rage = shift(b.bear_form, true, rank) - dropped;
+            assert_near(rage, 2.0 * f64::from(rank), 0.5, &what);
+        }
+    }
+}
+
+/// Brutal Impact and Feral Charge wait on stuns, Bash, Pounce and movement (`docs/mechanics.md`).
+#[test]
+fn brutal_impact_and_feral_charge_change_nothing() {
+    for b in &BEASTS {
+        for (spell, bear) in [(b.claw, false), (b.maul, true)] {
+            let run = |talents: &str| {
+                let request = beast(b.level, talents, &[cast(spell)], bear, 100);
+                fight(&request, &[])["raidMetrics"]["dps"]["avg"].clone()
+            };
+            // Beside talents that don't touch these: Furor, and Feral Instinct's Swipe.
+            assert_eq!(run("-0523200010"), run("-05230"), "L{} {spell}", b.level);
+        }
+    }
+}
+
+/// Whole legal builds of these talents, alone and with Restoration's, as a cat and as a bear.
+#[test]
+fn whole_early_feral_builds_run() {
+    for (b, talents) in BEASTS.iter().zip(["-5502003212", "-5523233212-555303"]) {
+        for (spells, bear) in [
+            ([b.rake, b.shred, b.claw], false),
+            ([b.maul, b.swipe, b.maul], true),
+        ] {
+            let mut rotation = vec![cast_if(spells[0], before(5)), cast(spells[1])];
+            if !bear {
+                rotation[1] = cast_if(spells[1], before(12));
+                rotation.push(cast(spells[2]));
+            }
+            let mut request = beast(b.level, talents, &rotation, bear, 50);
+            request["fight_length"] = json!(30);
+            let result = simulate(request.to_string().as_bytes()).unwrap();
+            assert!(result.dps > Some(0.0));
+            for spell in spells {
+                let mut casts = result.casts.iter().filter(|cast| cast.casts > 0);
+                assert!(
+                    casts.any(|cast| cast.spell_id == spell),
+                    "L{} {spell}",
+                    b.level
+                );
+            }
         }
     }
 }

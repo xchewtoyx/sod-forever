@@ -1280,6 +1280,16 @@ the Go goldens and exporter uses. The departures:
   heal and that player's health doesn't matter: the five heals of Wild Growth and of Tranquility
   are all counted on that one, and an instant heal from Nature's Swiftness is worth only the cast
   time it saves.
+- The first Feral talents that `forever-sim` accepts, from ForeverDB's per-rank data. Feral
+  Swiftness (17002) gives its 2/4% dodge in any form or none, because its text ties only the movement
+  speed to Cat Form; the reference gives the dodge in Cat and Bear Form. Thick Hide (16929) gives its
+  armor "while in Bear Form, Cat Form, Dire Bear Form, or Moonkin Form", so a Druid outside them has
+  none, and Moonkin Form multiplies it by 4.6 as Dire Bear Form does; the reference gives it to every
+  Druid and only a bear multiplies it.
+  These wait on a missing mechanic: Brutal Impact (stuns, Bash and Pounce), Feral Charge (movement),
+  Feral Swiftness's movement speed and Feral Instinct's stealth. Furor (17056) works when a cat or a
+  bear shifts back into its own form. No Druid here can shift into another form, so its 2 to 10
+  Energy for each second outside Cat Form is never seen.
 - The launch client's Shaman Enhancement tree, Holy Shield's fourth rank, the Orc racial Command
   and the Mage's Clearcasting (the notes of 2 November 2026 and the live data of 4 November,
   Forever preparation; the reference keeps its own order and rows). The Shaman reads talent

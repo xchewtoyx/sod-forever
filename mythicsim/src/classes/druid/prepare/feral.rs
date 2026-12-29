@@ -438,6 +438,13 @@ impl Druid {
             per_defense.mul_add(defense_skill, per_level * f64::from(character_level()));
         if self.st.starting_form & BEAR != 0 {
             armor *= super::forms::known_bear_form().armor_multiplier;
+        } else if sim.rules == Rules::Forever && self.st.starting_form & CAT == 0 {
+            // The text gives it to a Druid in a form, and Moonkin Form's multiplier raises it.
+            // The reference gives it to every Druid.
+            if !self.tal.moonkin_form {
+                return;
+            }
+            armor *= super::forms::MOONKIN_FORM_ARMOR_MULTIPLIER;
         }
         sim.add_stat(unit, Stat::Armor, armor);
     }
@@ -486,6 +493,11 @@ impl Druid {
                 * Ladder::talent(17002, 2)
                     .effect(A_MOD_DODGE_PERCENT, 0)
                     .value_at(self.tal.feral_swiftness);
+        // Only the movement speed names Cat Form. The reference gives the dodge in forms alone.
+        if sim.rules == Rules::Forever {
+            sim.add_stats(self.unit, &bonus);
+            return;
+        }
         if let Some(aura) = self.cat_form_aura {
             sim.attach_stats_buff(aura, bonus);
         }
