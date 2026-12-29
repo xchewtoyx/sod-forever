@@ -2,6 +2,7 @@
 //! against ForeverDB's per-rank text (<https://foreverdb.net/data/classes.json>, read
 //! 28 December 2026).
 
+use super::druid_tests::stats;
 use super::warrior_tests::{
     action, assert_near, cast, cast_if, fight, fight_as, landed, number, player, rage, swinging,
     swings, taken,
@@ -10,6 +11,8 @@ use super::*;
 use serde_json::json;
 
 const JUDGEMENT: u32 = 20271;
+/// Flurry Axe.
+const ONE_HANDER: u32 = 871;
 
 /// A level, a two-hander for it, and the ranks known there.
 struct Case {
@@ -22,6 +25,8 @@ struct Case {
     consecration: u32,
     /// Judgement of Righteousness.
     judged: u32,
+    /// Seal of Righteousness' own hit.
+    sealed: u32,
 }
 
 const CASES: [Case; 2] = [
@@ -34,6 +39,7 @@ const CASES: [Case; 2] = [
         strike: 680,
         consecration: 20116,
         judged: 20282,
+        sealed: 25738,
     },
     Case {
         level: 60,
@@ -44,6 +50,7 @@ const CASES: [Case; 2] = [
         strike: 10333,
         consecration: 20924,
         judged: 20286,
+        sealed: 25713,
     },
 ];
 
@@ -301,8 +308,8 @@ fn talents_without_their_mechanic_change_nothing() {
     }
 }
 
-/// All nine talents at full rank, 26 points, are a legal build from level 35, and a talent of the
-/// next tier is still refused by name.
+/// All nine talents of the first three tiers at full rank, 26 points, are a legal build from level
+/// 35.
 #[test]
 fn whole_early_retribution_builds_run() {
     for (level, case) in [(35, &CASES[0]), (60, &CASES[1])] {
@@ -325,10 +332,6 @@ fn whole_early_retribution_builds_run() {
                 "L{level} {spell}"
             );
         }
-        let error = run("5523330011").err().unwrap();
-        assert_eq!(error.code, "unsupported_talents");
-        assert!(error.message.contains("Eye for an Eye"));
-        assert!(!error.message.contains("Vindication"));
     }
 }
 
@@ -370,5 +373,233 @@ fn seal_of_command_casts_as_soon_as_it_is_bought() {
         };
         assert!(casts("55000001"), "{named}");
         assert!(!casts("55000000"), "{named}");
+    }
+}
+
+/// The same case at the first level whose talent points reach the last tier.
+fn deep(case: &Case) -> u32 {
+    case.level.max(40)
+}
+
+/// "All critical strikes against you cause 5/10% of the damage taken to the attacker as well".
+#[test]
+fn eye_for_an_eye_returns_a_share_of_critical_strikes() {
+    for case in &CASES {
+        for rank in 0..=2 {
+            let rotation = [seal(case.righteousness)];
+            let request = request(case, &format!("552003000{rank}"), &rotation, 500);
+            let result = fight(&swinging(request, 100.0, 2), &[]);
+            let crits = number(&taken(&result)["critDamage"]);
+            assert!(crits > 0.0);
+            let returned = number(&action(&result, 9799)["damage"]);
+            // A crit that lands as the fight ends is not answered.
+            let what = format!("L{} rank {rank}", case.level);
+            assert_near(returned / crits, 0.05 * f64::from(rank), 0.001, &what);
+        }
+    }
+}
+
+/// "Increases the damage of your Holy Strike ability by 20% and causes it to refresh all Judgement
+/// effects on the target". Landed white swings refresh them too, which keeps a judgement up through
+/// the fight without the talent, so only the damage shows here.
+#[test]
+fn sacred_arbiter_strengthens_holy_strike() {
+    for case in &CASES {
+        let run = |rank: u32| {
+            let talents = format!("5520030000{rank}");
+            fight(&request(case, &talents, &[cast(case.strike)], 500), &[])
+        };
+        let (without, with) = (run(0), run(1));
+        for end in ["min", "max"] {
+            let hit = |result: &Value| number(&action(result, case.strike)["hitRange"][end]);
+            let what = format!("L{} {end}", case.level);
+            assert_near(hit(&with) / hit(&without), 1.2, 0.005, &what);
+        }
+    }
+}
+
+/// "Increases the Physical and Holy damage you deal by 2/4/6%, and reduces all threat you generate
+/// by 7/14/20% while a two-handed melee weapon is equipped".
+#[test]
+fn two_handed_specialization_needs_a_two_hander() {
+    for case in &CASES {
+        for (weapon, two_handed) in [(case.weapon, true), (ONE_HANDER, false)] {
+            let run = |rank: u32| {
+                let rotation = striking(case, case.righteousness);
+                let talents = format!("55200300000{rank}");
+                let mut request = request(case, &talents, &rotation, 200);
+                request["gear"] = json!([weapon]);
+                fight(&request, &[])
+            };
+            let per_damage = |result: &Value| {
+                number(&player(result)["threat"]["avg"]) / number(&player(result)["dps"]["avg"])
+            };
+            let untalented = run(0);
+            for (rank, less) in [(1, 0.07), (2, 0.14), (3, 0.2)] {
+                let result = run(rank);
+                let what = format!("L{} weapon {weapon} rank {rank}", case.level);
+                let more = if two_handed {
+                    0.02 * f64::from(rank)
+                } else {
+                    0.0
+                };
+                for (new, old) in [
+                    (swings(&result, 1), swings(&untalented, 1)),
+                    (
+                        action(&result, case.judged),
+                        action(&untalented, case.judged),
+                    ),
+                ] {
+                    let ratio = number(&new["hitRange"]["max"]) / number(&old["hitRange"]["max"]);
+                    assert_near(ratio, 1.0 + more, 0.002, &what);
+                }
+                let less = if two_handed { less } else { 0.0 };
+                let ratio = per_damage(&result) / per_damage(&untalented);
+                assert_near(ratio, 1.0 - less, 0.002, &what);
+            }
+        }
+    }
+}
+
+/// "Increases your Physical and Holy damage dealt by 1/2/3% for 30 sec after landing a
+/// non-periodic critical strike. Stacks up to 5 times".
+#[test]
+fn vengeance_stacks_five_times() {
+    for case in &CASES {
+        for rank in 0..=3 {
+            let mut request = request(
+                case,
+                &format!("55200321220000{rank}"),
+                &[seal(case.righteousness)],
+                300,
+            );
+            request["level"] = json!(deep(case));
+            request["fight_length"] = json!(300);
+            // The seal's own hits do not vary, so their range is the stacks alone.
+            let result = fight(&request, &[]);
+            let range = &action(&result, case.sealed)["hitRange"];
+            let most = number(&range["max"]) / number(&range["min"]);
+            let what = format!("L{} rank {rank}", deep(case));
+            assert_near(most, 1.0 + 0.05 * f64::from(rank), 1e-6, &what);
+        }
+    }
+}
+
+/// "Increases your spell damage by up to 12/24/36/48/60% of your Intellect, and reduces the cast
+/// time of your Hammer of Wrath by 0.2/0.4/0.6/0.8/1.0 sec", from 1. A `forever-sim` request has no
+/// execute phase, so the test adds it.
+#[test]
+fn champion_of_the_light_adds_spell_damage_and_hastens_hammer_of_wrath() {
+    for (case, level, hammer) in [(&CASES[0], 44, 24275), (&CASES[1], 60, 24239)] {
+        let request = |rank: u32| {
+            let talents = format!("552003212200210{rank}");
+            // The seal's global cooldown holds the first hammer for 1.5 seconds.
+            let rotation = [seal(case.righteousness), cast(hammer)];
+            let mut request = request(case, &talents, &rotation, 10);
+            request["level"] = json!(level);
+            request
+        };
+        // The hammers thrown by the end of a fight too short for a second.
+        let thrown = |rank: u32, seconds: f64| {
+            let result = fight_as(&request(rank), |proto| {
+                proto["encounter"]["duration"] = json!(1.5 + seconds);
+                proto["encounter"]["executeProportion90"] = json!(1);
+                proto["encounter"]["executeProportion20"] = json!(1);
+            });
+            rage(&result, hammer).1
+        };
+        let untalented = stats(&request(0))("SpellDamage");
+        for rank in 0..=5 {
+            let what = format!("L{level} rank {rank}");
+            let stats = stats(&request(rank));
+            let share = 0.12 * f64::from(rank);
+            let more = stats("SpellDamage") - untalented;
+            assert_near(more, share * stats("Intellect"), 1e-6, &what);
+            let cast_time = 1.0 - 0.2 * f64::from(rank);
+            assert_eq!(thrown(rank, cast_time + 0.05), 10.0, "{what}");
+            if rank < 5 {
+                assert_eq!(thrown(rank, cast_time - 0.05), 0.0, "{what}");
+            }
+        }
+    }
+}
+
+/// "Your melee attacks store a copy of your active Seal for 15 sec, stacking up to 3 times. Landing
+/// an attack with a different Seal consumes all stacks, giving the stored Seal its normal chance to
+/// activate once per stack". Seal of Righteousness always activates and is up for two swings or
+/// three here, so each of its hits comes twice.
+#[test]
+fn unsealed_wrath_replays_the_other_seal() {
+    let left = |seal: u32, seconds: &str| {
+        json!({"cmp": {
+            "op": "OpLt", "lhs": {"auraRemainingTime": {"auraId": {"spellId": seal}}},
+            "rhs": {"const": {"val": seconds}}
+        }})
+    };
+    let up = |seal: u32| json!({"auraIsActive": {"auraId": {"spellId": seal}}});
+    let all = |conditions: Value| json!({"and": {"vals": conditions}});
+    let down = |seal: u32| json!({"not": {"val": up(seal)}});
+    for case in &CASES {
+        let (first, second) = (case.command, case.righteousness);
+        let swapping = [
+            cast_if(first, all(json!([down(first), down(second)]))),
+            cast_if(second, all(json!([up(first), left(first, "18s")]))),
+            cast_if(first, all(json!([up(second), left(second, "22s")]))),
+        ];
+        let run = |rank: u32, rotation: &[Value]| {
+            let talents = format!("5520032122002105{rank}");
+            let mut request = request(case, &talents, rotation, 1000);
+            request["level"] = json!(deep(case));
+            // Long enough for the swing that spends the third round of stored seals.
+            request["fight_length"] = json!(70);
+            let result = fight(&request, &[]);
+            let hits = landed(action(&result, case.sealed));
+            (number(&player(&result)["dps"]["avg"]), hits)
+        };
+        let ((without, sealed), (with, replayed)) = (run(0, &swapping), run(1, &swapping));
+        let what = format!("L{}", deep(case));
+        assert!(with > without, "{what}");
+        assert_near(replayed / sealed, 2.0, 0.1, &what);
+        let one = [seal(first)];
+        assert_eq!(run(0, &one), run(1, &one), "{what} with one seal");
+    }
+}
+
+/// Turn Evil shortens Turn Undead, and Repentance is a spell that incapacitates a Humanoid until it
+/// is next hurt. The engine has neither spell, so their points change nothing.
+#[test]
+fn turn_evil_and_repentance_wait_for_their_spells() {
+    let case = &CASES[1];
+    let run = |talents: &str| {
+        let rotation = striking(case, case.righteousness);
+        let request = request(case, talents, &rotation, 100);
+        simulate(request.to_string().as_bytes()).unwrap().dps
+    };
+    for talents in ["552003212000200", "5520032120000100"] {
+        assert_eq!(run(talents), run("5520032120000"), "{talents}");
+    }
+}
+
+/// All seventeen talents at full rank at 60, 44 points, and with 31 points at 40, are legal builds,
+/// and a talent of another tree is still refused by name.
+#[test]
+fn whole_retribution_builds_run() {
+    for (case, talents) in CASES.iter().zip(["55231111111111321", "55233321221321351"]) {
+        let run = |talents: &str| {
+            let mut request = request(case, talents, &striking(case, case.command), 50);
+            request["level"] = json!(deep(case));
+            simulate(request.to_string().as_bytes())
+        };
+        let casts = run(talents).unwrap().casts;
+        for spell in [case.command, case.strike] {
+            assert!(casts.iter().any(|cast| cast.spell_id == spell), "{spell}");
+        }
+    }
+    for (talents, name) in [("5", "Spiritual Focus"), ("-05", "Redoubt")] {
+        let mut request = request(&CASES[1], "", &[seal(20293)], 1);
+        request["talents_string"] = json!(talents);
+        let error = simulate(request.to_string().as_bytes()).err().unwrap();
+        assert_eq!(error.code, "unsupported_talents");
+        assert!(error.message.contains(name), "{}", error.message);
     }
 }

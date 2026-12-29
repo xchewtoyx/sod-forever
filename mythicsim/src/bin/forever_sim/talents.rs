@@ -120,6 +120,14 @@ const SUPPORTED: &[u32] = &[
     105331, // Unyielding Faith, which no encounter tests (docs/mechanics.md)
     105696, // Seal of Command
     105699, // Pursuit of Justice, for a player who never moves (docs/mechanics.md)
+    105698, // Eye for an Eye
+    105700, // Sacred Arbiter
+    105697, // Two-Handed Weapon Specialization
+    113629, // Turn Evil, whose Turn Undead no Paladin casts (docs/mechanics.md)
+    105694, // Repentance, which no Paladin casts (docs/mechanics.md)
+    105693, // Vengeance
+    110882, // Champion of the Light
+    105692, // Unsealed Wrath
 ];
 
 #[derive(Deserialize)]

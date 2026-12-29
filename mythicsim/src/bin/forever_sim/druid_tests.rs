@@ -701,7 +701,7 @@ const HEALS: [(u32, u32, u32, u32, u32); 2] = [
 ];
 
 /// The player's stats as the fight starts.
-fn stats(request: &Value) -> impl Fn(&str) -> f64 {
+pub(super) fn stats(request: &Value) -> impl Fn(&str) -> f64 {
     let request: translate::Request = serde_json::from_value(request.clone()).unwrap();
     let (request, auto_attack) = request
         .to_protojson()
