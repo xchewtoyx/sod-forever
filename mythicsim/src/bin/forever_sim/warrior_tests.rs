@@ -1291,7 +1291,8 @@ fn reckless_swings_gives_rage_for_four_attacks_or_eight_seconds() {
 
 /// "Reduces the Rage cost of your Execute ability by 3/5", from 15. A landed Execute also spends
 /// the rest of the Rage, so the cost is read from fights whose every Execute missed or was
-/// avoided. A `forever-sim` request has no execute phase, so the test adds it.
+/// avoided. The whole fight is the execute phase here, more than a `forever-sim` request asks for,
+/// so the test sets it.
 #[test]
 fn improved_execute_costs_less_rage() {
     for (case, execute) in CASES.iter().zip([5308, 20662]) {
@@ -1314,6 +1315,43 @@ fn improved_execute_costs_less_rage() {
                 }
             }
             assert!(avoided > 0, "{what}");
+        }
+    }
+}
+
+/// A request that asks for an execute phase gets it in the last fifth of the fight: Execute is
+/// cast there and nowhere else, at every rank of Improved Execute.
+#[test]
+fn execute_is_cast_in_the_execute_phase_a_request_asks_for() {
+    for (case, execute) in CASES.iter().zip([5308, 20662]) {
+        let casts = |talents: &str, asks: Option<bool>, after: u32| {
+            let late = json!({"cmp": {
+                "op": "OpGe", "lhs": {"currentTime": {}},
+                "rhs": {"const": {"val": format!("{after}s")}}
+            }});
+            let early = json!({"not": {"val": late.clone()}});
+            let count = |when: Value| {
+                let rotation = [cast(BERSERKER), cast_if(execute, when)];
+                let mut request = paired(case, talents, &rotation, 100);
+                if let Some(asks) = asks {
+                    request["execute_phase"] = json!(asks);
+                }
+                number(&action(&fight(&request, &[]), execute)["casts"])
+            };
+            (count(early), count(late))
+        };
+        for rank in 0..=2 {
+            let talents = format!("-5550000000{rank}");
+            // The engine's target is at no health in the instant the fight ends, asked for or not.
+            assert_eq!(casts(&talents, None, 60).0, 0.0);
+            assert_eq!(casts(&talents, Some(false), 60).0, 0.0);
+            // The request fights for 60 seconds, so the last fifth starts at 48.
+            let (early, late) = casts(&talents, Some(true), 48);
+            assert!(
+                early == 0.0 && late >= 100.0,
+                "L{} {early} {late}",
+                case.level
+            );
         }
     }
 }

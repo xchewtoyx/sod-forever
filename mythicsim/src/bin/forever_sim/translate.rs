@@ -135,6 +135,10 @@ pub(super) struct Request {
     /// Whether the player stands behind the target, where it can't parry or block.
     #[serde(default)]
     behind_target: bool,
+    /// Whether the target's health falls evenly to nothing over the fight, so the last fifth is
+    /// Execute's. Without it the target stays at full health.
+    #[serde(default)]
+    execute_phase: bool,
 }
 
 impl Request {
@@ -314,10 +318,19 @@ impl Request {
                 format!("targets must be 1..={MAX_TARGETS}"),
             ));
         }
+        let mut encounter =
+            json!({"duration": fight_length, "targets": vec![target; targets as usize]});
+        if self.execute_phase {
+            // The share of the fight below each health the engine can ask about.
+            for percent in [20, 25, 35, 45, 90] {
+                encounter[format!("executeProportion{percent}")] =
+                    json!(f64::from(percent) / 100.0);
+            }
+        }
         Ok((
             json!({
                 "raid": raid,
-                "encounter": {"duration": fight_length, "targets": vec![target; targets as usize]},
+                "encounter": encounter,
             "simOptions": {"iterations": iterations, "randomSeed": self.seed.unwrap_or(42) as i64}
             }),
             auto_attack,
