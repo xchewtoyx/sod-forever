@@ -1299,6 +1299,12 @@ the Go goldens and exporter uses. The departures:
   Predatory Discipline (1328613) names no number for its excess Energy, so a bite deals what one
   without the talent does and keeps the Energy. Natural Reaction's and Blood Frenzy's Rage goes to
   a bear alone. Leader of the Pack also reaches the party, and a `forever-sim` Druid has none.
+- The lower ranks of the cat's bleeds and bite, which rose with the last ranks in the change of 4
+  November 2026 and still held the old rows: Rip ranks 1 to 5, Rake 1 to 3 and Ferocious Bite 22568,
+  22827 and 22828 (`CAT_LOWER_RANKS_LIVE`). Ferocious Bite's new rank 1 (1328618) is learned at level
+  24, so a cat of level 24 to 31 can bite. ForeverDB and wago.tools state the same numbers, and the
+  combat log below fits Rip rank 1's 4 plus 5.5 a combo point. [druid-builds.md](druid-builds.md)
+  holds whole Druid builds against ForeverDB.
 - The launch client's Shaman Enhancement tree, Holy Shield's fourth rank, the Orc racial Command
   and the Mage's Clearcasting (the notes of 2 November 2026 and the live data of 4 November,
   Forever preparation; the reference keeps its own order and rows). The Shaman reads talent

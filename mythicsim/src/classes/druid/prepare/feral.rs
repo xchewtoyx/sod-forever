@@ -116,6 +116,26 @@ pub(super) fn rend_and_tear_multiplier(rules: Rules, rank: i32) -> f64 {
     }
 }
 
+/// Ferocious Bite's ranks under Forever's rules: rank 1 (1328618), taught at 24, is below the
+/// frozen ladder, which starts at 32, and the store lacks it (`hotfix_113554`). A cat of level 24
+/// to 31 couldn't bite before. The rank taught at 60 stays out (`spelldata::book_ranks`).
+pub(super) fn bite_rank(rules: Rules) -> &'static Spell {
+    match rules {
+        Rules::Forever => {
+            let ranks = [
+                (1_328_618, 24),
+                (22568, 32),
+                (22827, 40),
+                (22828, 48),
+                (22829, 56),
+            ]
+            .map(|(id, level)| (hotfix_113554::row(rules, id), level));
+            crate::prepare::levels::known_rank_at(&ranks).unwrap_or(ranks[4].0)
+        }
+        Rules::GoReference => cat_rank(rules, &BITE_RANKS),
+    }
+}
+
 fn energy_cost(rank: &Spell) -> CostOptions {
     CostOptions {
         energy_cost: rank.cost() as i32,
@@ -237,7 +257,7 @@ impl Druid {
     }
 
     fn register_ferocious_bite_spell(&mut self, sim: &mut Sim) {
-        let rank = cat_rank(sim.rules, &BITE_RANKS);
+        let rank = bite_rank(sim.rules);
         let mut config = melee_special(rank, masks::FEROCIOUS_BITE, SpellFlag::NONE);
         config.damage_multiplier = 1.0;
         self.ferocious_bite = Some(self.register_spell(sim, CAT, config));
