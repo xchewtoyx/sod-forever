@@ -1322,6 +1322,13 @@ the Go goldens and exporter uses. The departures:
   (26022) adds 8/15% movement speed, and a `forever-sim` player stands beside the target from the
   start. Vindication lowers the target's attack power, so it is worth nothing against a
   `target_swing` that names none.
+- The last eight Retribution talents that `forever-sim` accepts, from ForeverDB's per-rank data.
+  Two wait on a missing mechanic, so their points change nothing: Turn Evil (1328370) makes Turn
+  Undead 0.5/1 seconds quicker with 5/10 seconds less cooldown, and Repentance (20066)
+  incapacitates a Humanoid until it is next hurt. The engine has neither spell, and neither deals
+  damage. Champion of the Light (1311084) takes 0.2 seconds a rank off Hammer of Wrath's cast of 1
+  second, which a `forever-sim` request can't show until it has an execute phase. Sacred Arbiter's
+  (1311087) refresh of judgements shows nothing while white swings land, as they refresh them too.
 - The lower ranks of the cat's bleeds and bite, which rose with the last ranks in the change of 4
   November 2026 and still held the old rows: Rip ranks 1 to 5, Rake 1 to 3 and Ferocious Bite 22568,
   22827 and 22828 (`CAT_LOWER_RANKS_LIVE`). Ferocious Bite's new rank 1 (1328618) is learned at level
