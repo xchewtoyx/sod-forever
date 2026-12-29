@@ -343,6 +343,21 @@ fn refuses_an_unknown_or_unlearned_choice_by_name() {
             "armor",
             "known_spells has no rank of \"Mage Armor\"",
         ),
+        // Summon Imp is known, Summon Felhunter is not.
+        (
+            "warlock",
+            60,
+            json!({"summon": "Felhunter", "known_spells": [688]}),
+            "summon",
+            "known_spells has no rank of \"Felhunter\"",
+        ),
+        (
+            "warlock",
+            60,
+            json!({"summon": "Imp", "pact_sacrifice": "Felhunter", "known_spells": [688]}),
+            "pact_sacrifice",
+            "known_spells has no rank of \"Felhunter\"",
+        ),
         (
             "warlock",
             60,

@@ -111,7 +111,7 @@ struct TargetSwing {
 }
 
 /// A Mage's or Warlock's choice: the names a request can use, the engine's, the level it is learned
-/// at and, for an armor, its ranks. The engine puts up no armor that `known_spells` leaves out.
+/// at and its ranks, one of which `known_spells` must list.
 /// Molten Armor, Fel Armor and the Felguard have engine names but do nothing, so they are not here.
 type Choice = (&'static [&'static str], &'static str, u32, &'static [u32]);
 
@@ -136,10 +136,10 @@ const WARLOCK_ARMORS: &[Choice] = &[(
     &[706, 1086, 11733, 11734, 11735],
 )];
 const DEMONS: &[Choice] = &[
-    (&["Imp"], "Imp", 1, &[]),
-    (&["Voidwalker"], "Voidwalker", 10, &[]),
-    (&["Succubus"], "Succubus", 20, &[]),
-    (&["Felhunter"], "Felhunter", 30, &[]),
+    (&["Imp"], "Imp", 1, &[688]),
+    (&["Voidwalker"], "Voidwalker", 10, &[697]),
+    (&["Succubus"], "Succubus", 20, &[712]),
+    (&["Felhunter"], "Felhunter", 30, &[691]),
 ];
 
 /// The most targets the engine fights at once (`core::fight::MAX_TARGETS`).
@@ -230,7 +230,7 @@ impl Request {
                 ));
             }
             if let Some(known) = &self.known_spells {
-                if !ranks.is_empty() && !ranks.iter().any(|rank| known.contains(rank)) {
+                if !ranks.iter().any(|rank| known.contains(rank)) {
                     return refuse(format!("known_spells has no rank of {value:?}"));
                 }
             }
