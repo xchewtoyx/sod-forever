@@ -282,11 +282,9 @@ pub(crate) fn known_rank<'a>(ranks: &[&'a Spell]) -> Option<&'a Spell> {
     if ranks.len() > 1 {
         CURRENT.with(|current| {
             let mut character = current.borrow_mut();
-            if character.level != MAX_LEVEL {
-                for rank in ranks {
-                    if rank.id != known.id {
-                        character.known_as.insert(rank.id, known.id);
-                    }
+            for rank in ranks {
+                if rank.id != known.id {
+                    character.known_as.insert(rank.id, known.id);
                 }
             }
         });
@@ -321,10 +319,10 @@ fn learned_at(character: &Character, rank: &Spell) -> i32 {
         .unwrap_or_else(|| i32::from(rank.spell_level))
 }
 
-/// A levelling character's rotations, naming the rank it knows wherever a rotation names
-/// another rank of the same spell: the presets name the top rank, which a level 30 character
-/// has not trained, in casts, aura and dot checks alike. Go's `RankAliases` does this only for
-/// the ranks a spell lists.
+/// The rotations of a levelling character, or of a level 60 one with a spellbook, naming the rank
+/// it knows wherever a rotation names another rank of the same spell: the presets name the top
+/// rank, which a level 30 character has not trained, in casts, aura and dot checks alike. Go's
+/// `RankAliases` does this only for the ranks a spell lists.
 ///
 /// `character` is the first preparation's: `known_as` maps the ranks of each ladder it resolved
 /// to the rank it knows. A class that registers every rank as its own spell (a Druid's Wrath)
@@ -333,6 +331,15 @@ fn learned_at(character: &Character, rank: &Spell) -> i32 {
 pub(crate) fn rewrite_rotations(request: &mut serde_json::Value, character: &Character) {
     use serde_json::Value;
     let known = |id: i32| -> Option<i32> {
+        // At 60 a rotation can name a lower rank on purpose, or the tick of a channel, so a spell
+        // that is there and known stays as it is named.
+        if character.level == MAX_LEVEL
+            && character.registered.contains_key(&id)
+            && !character.unlearned.contains(&id)
+            && !book_withholds(character, id)
+        {
+            return None;
+        }
         if let Some(known) = character.known_as.get(&id) {
             return Some(*known);
         }
@@ -758,7 +765,7 @@ pub(crate) fn is_unlearned_with_aliases(spell_id: i32, aliases: &[i32]) -> bool 
 pub(crate) fn note_known_as(from: i32, to: i32) {
     CURRENT.with(|current| {
         let mut character = current.borrow_mut();
-        if character.level != MAX_LEVEL && from != to {
+        if from != to {
             character.known_as.insert(from, to);
         }
     });

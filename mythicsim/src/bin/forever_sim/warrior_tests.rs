@@ -1440,6 +1440,40 @@ fn whirlwind_is_cast_when_it_is_named_without_a_tag() {
     }
 }
 
+/// At 60 with a spellbook, a rotation that names a rank the character has not learned casts the rank
+/// it has. The last two cases name the known rank from a lower one.
+#[test]
+fn level_60_casts_the_known_rank_whichever_rank_is_named() {
+    let bloodthirst = "-555500005002102001";
+    for (known, named, talents) in [
+        (11566, 11567, ""),
+        (11584, 11585, ""),
+        (BLOODTHIRST[2].1, BLOODTHIRST[3].1, bloodthirst),
+        (11567, 11566, ""),
+        (11585, 11584, ""),
+    ] {
+        let run = |spell: u32| {
+            let mut request = late(60, DAGGERS[0], talents, &[cast(BATTLE), cast(spell)], 20);
+            request["known_spells"] = json!([BATTLE, known]);
+            fight(&request, &[])
+        };
+        let right = run(known);
+        assert!(rage(&right, known).1 > 0.0, "{known}");
+        assert!(player(&run(named)) == player(&right), "{named} for {known}");
+    }
+}
+
+/// A named rank that the character knows and the engine can cast stays as named, even with a higher
+/// one in the spellbook: the engine has no castable Flame Shock 29228.
+#[test]
+fn level_60_keeps_a_named_rank_that_is_known() {
+    let request = json!({
+        "class": "shaman", "level": 60, "fight_length": 60, "iterations": 20,
+        "known_spells": [10448, 29228], "rotation": [cast(10448)]
+    });
+    assert!(rage(&fight(&request, &[]), 10448).1 > 0.0);
+}
+
 /// What Whirlwind's strike with one hand did to each target.
 fn whirled(result: &Value, hand: u32) -> &Vec<Value> {
     let actions = player(result)["actions"].as_array().unwrap();

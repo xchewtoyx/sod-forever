@@ -210,25 +210,34 @@ pub(crate) fn prepare_json_with_agent(
             reason,
         )));
     }
-    if character.level != levels::MAX_LEVEL {
-        if let Some(sheet) = character.sheet.clone() {
-            let (calibration, first) = calibrate_level(bytes, &character, &sheet, scenario, rules)?;
-            character.calibration = calibration;
-            // Every unlearned spell is known from the start of the real pass, so each export of
-            // a spell, the item swap's included, flags it alike.
-            character.unlearned = first.unlearned.clone();
-            // The rotation names the ranks the character knows before preparation registers
-            // its actions (levels::rewrite_rotations), as known_ranks does for book ranks.
-            let mut value: serde_json::Value = serde_json::from_slice(bytes)
-                .map_err(|err| PrepareError::Invalid(err.to_string()))?;
-            if rules == Rules::Forever {
-                spelldata::book_ranks::rewrite_request(&mut value);
-            }
-            levels::rewrite_rotations(&mut value, &first);
-            let bytes =
-                serde_json::to_vec(&value).map_err(|err| PrepareError::Fault(err.to_string()))?;
-            request = Request::from_json(&bytes).map_err(PrepareError::Invalid)?;
+    // The character as a first preparation left it, with the ranks it resolved.
+    let first = if character.level == levels::MAX_LEVEL {
+        match character.known_spells {
+            Some(_) => Some(first_pass(bytes, &character, scenario, rules)?.1),
+            None => None,
         }
+    } else if let Some(sheet) = character.sheet.clone() {
+        let (calibration, first) = calibrate_level(bytes, &character, &sheet, scenario, rules)?;
+        character.calibration = calibration;
+        // Every unlearned spell is known from the start of the real pass, so each export of
+        // a spell, the item swap's included, flags it alike.
+        character.unlearned = first.unlearned.clone();
+        Some(first)
+    } else {
+        None
+    };
+    if let Some(first) = first {
+        // The rotation names the ranks the character knows before preparation registers
+        // its actions (levels::rewrite_rotations), as known_ranks does for book ranks.
+        let mut value: serde_json::Value =
+            serde_json::from_slice(bytes).map_err(|err| PrepareError::Invalid(err.to_string()))?;
+        if rules == Rules::Forever {
+            spelldata::book_ranks::rewrite_request(&mut value);
+        }
+        levels::rewrite_rotations(&mut value, &first);
+        let bytes =
+            serde_json::to_vec(&value).map_err(|err| PrepareError::Fault(err.to_string()))?;
+        request = Request::from_json(&bytes).map_err(PrepareError::Invalid)?;
     }
     levels::with_character(character, || {
         let mut env = env::Environment::with_options(request.message(), factory, rules, raid_live)
@@ -262,24 +271,17 @@ pub(crate) fn player_stats(
     })
 }
 
-/// A levelling character's calibration ([`levels::calibrate`]): the request prepared once with
-/// no buffs or consumables, in the gear the sheet was read in, its player's stats read against
-/// the sheet.
-fn calibrate_level(
+/// The request prepared once for `character`: the document, the character as preparation left it
+/// (the ranks it resolved and the spells it registered) and its [`levels::Slopes`].
+fn first_pass(
     bytes: &[u8],
     character: &levels::Character,
-    sheet: &levels::Sheet,
     scenario: &str,
     rules: Rules,
-) -> Result<(levels::Calibration, levels::Character), PrepareError> {
-    let mut value: serde_json::Value =
-        serde_json::from_slice(bytes).map_err(|err| PrepareError::Invalid(err.to_string()))?;
-    without_buffs(&mut value);
-    in_sheet_gear(&mut value);
-    let bare = serde_json::to_vec(&value).map_err(|err| PrepareError::Fault(err.to_string()))?;
-    let mut request = Request::from_json(&bare).map_err(PrepareError::Invalid)?;
+) -> Result<(serde_json::Value, levels::Character, levels::Slopes), PrepareError> {
+    let mut request = Request::from_json(bytes).map_err(PrepareError::Invalid)?;
     if rules == Rules::Forever {
-        if let Some(known) = known_ranks(&bare)? {
+        if let Some(known) = known_ranks(bytes)? {
             request = known;
         }
     }
@@ -339,6 +341,26 @@ fn calibrate_level(
         })
         .filter_map(|spell| i32::try_from(spell["action_id"]["spell_id"].as_i64()?).ok())
         .collect();
+    Ok((prepared, first, slopes))
+}
+
+/// A levelling character's calibration ([`levels::calibrate`]): the request prepared once with
+/// no buffs or consumables, in the gear the sheet was read in, its player's stats read against
+/// the sheet.
+fn calibrate_level(
+    bytes: &[u8],
+    character: &levels::Character,
+    sheet: &levels::Sheet,
+    scenario: &str,
+    rules: Rules,
+) -> Result<(levels::Calibration, levels::Character), PrepareError> {
+    let mut value: serde_json::Value =
+        serde_json::from_slice(bytes).map_err(|err| PrepareError::Invalid(err.to_string()))?;
+    without_buffs(&mut value);
+    in_sheet_gear(&mut value);
+    let bare = serde_json::to_vec(&value).map_err(|err| PrepareError::Fault(err.to_string()))?;
+    let (prepared, first, slopes) = first_pass(&bare, character, scenario, rules)?;
+    let player = &prepared["player"];
     let stats_of = |value: &serde_json::Value| {
         let mut stats = stats::Stats::default();
         for stat in stats::Stat::ALL {
