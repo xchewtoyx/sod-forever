@@ -318,6 +318,7 @@ impl Paladin {
                 });
                 if share_follows_swap {
                     row["hit_coefficient"] = json!(super::seals::righteousness_hit_coefficient(
+                        sim.rules,
                         judge_rank.effect_n(2).coeff(),
                         two_hand(mh)
                     ));

@@ -397,7 +397,7 @@ fn righteousness_hits(log: &str) -> Vec<(f64, String)> {
 /// weapon in the hand: its speed, 0.85 or 1.2 for its hand, and its spell power share (client
 /// 70707's $<1h> or $<2h>). So once a Shockadin's Manual Crowd Pummeler opener swaps back to a
 /// one-hander, the seal hits as it does with the one-hander worn from the pull, not with the
-/// Pummeler's two-hand share (0.12 a point of spell power against 0.10).
+/// Pummeler's two-hand share (0.12 a point of spell power against 0.0765).
 #[test]
 fn seal_of_righteousness_hits_with_the_swapped_one_hander() {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -411,12 +411,10 @@ fn seal_of_righteousness_hits_with_the_swapped_one_hander() {
         .iter()
         .position(|effect| effect["kind"] == "seal_of_righteousness")
         .unwrap();
-    // Rank 8's judgement dummy carries 0.2 as a 32-bit float.
-    let dummy = f64::from(0.2f32);
     assert_eq!(effects[seal]["hand_multiplier"].as_f64(), Some(1.2));
     assert_eq!(
         effects[seal]["ranks"][7]["hit_coefficient"].as_f64(),
-        Some(dummy * 1.2 / 2.0)
+        Some(0.12)
     );
     let swapped: Vec<(String, f64)> = effects
         .iter()
@@ -434,7 +432,7 @@ fn seal_of_righteousness_hits_with_the_swapped_one_hander() {
     for change in [
         ("hand_multiplier", 0.85),
         ("swing_speed", 2.5),
-        ("ranks/7/hit_coefficient", dummy / 2.0),
+        ("ranks/7/hit_coefficient", 0.0765),
     ] {
         assert!(
             swapped.contains(&(change.0.to_string(), change.1)),

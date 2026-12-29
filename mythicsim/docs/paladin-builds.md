@@ -17,12 +17,12 @@ It uses `forever-engine sim`, because `forever-sim` refuses the builds' Holy and
 
 | Build | Talents | Here | ForeverDB | Difference | Rank here | Rank there | Why | Never cast |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ForeverDB | `0502521022--05233021201301351` | 691.7 ± 0.6 | 601.14 | +15.1% | 1 | 3 | Reverence pays for more swaps of seal. ForeverDB leaves Reverence out. |  |
-| Icy Veins, Wowhead | `050050002-503-05233011201301351` | 683.0 ± 0.5 | 604.98 | +12.9% | 2 | 1 |  |  |
-| Wowhead Retribution | `050050002-503-50233011201301351` | 669.8 ± 0.5 | 604.98 | +10.7% | 3 | 1 | No Benediction, so mana for fewer swaps of seal. ForeverDB leaves Benediction out. |  |
-| Icy Veins Shockadin | `05025210220101--0523301120130135` | 607.5 ± 0.5 | 545.3 | +11.4% | 4 | 4 |  | 20293 |
-| Wowhead Shockadin 1 | `05025210221021--0523320120130033` | 602.1 ± 0.5 | 540.7 | +11.4% | 5 | 5 |  | 20293 |
-| Wowhead Shockadin 2 | `50025010222101--5023310120130135` | 591.7 ± 0.5 | 530.8 | +11.5% | 6 | 6 |  | 20293 |
+| ForeverDB | `0502521022--05233021201301351` | 691.7 ± 0.6 | 601.14 | +15.1% | 1 | 3 | Windfury Totem and Judgement of the Crusader. Reverence pays for more swaps of seal. ForeverDB leaves Reverence out. |  |
+| Icy Veins, Wowhead | `050050002-503-05233011201301351` | 683.0 ± 0.5 | 604.98 | +12.9% | 2 | 1 | Windfury Totem and Judgement of the Crusader. |  |
+| Wowhead Retribution | `050050002-503-50233011201301351` | 669.8 ± 0.5 | 604.98 | +10.7% | 3 | 1 | Windfury Totem and Judgement of the Crusader. No Benediction, so mana for fewer swaps of seal. ForeverDB leaves Benediction out. |  |
+| Icy Veins Shockadin | `05025210220101--0523301120130135` | 607.5 ± 0.5 | 545.3 | +11.4% | 4 | 4 | Windfury Totem and Judgement of the Crusader. | 20293 |
+| Wowhead Shockadin 1 | `05025210221021--0523320120130033` | 602.1 ± 0.5 | 540.7 | +11.4% | 5 | 5 | Windfury Totem and Judgement of the Crusader. | 20293 |
+| Wowhead Shockadin 2 | `50025010222101--5023310120130135` | 591.7 ± 0.5 | 530.8 | +11.5% | 6 | 6 | Windfury Totem and Judgement of the Crusader. | 20293 |
 
 The setup is ForeverDB's: its gear, enchants, flask, elixirs, scrolls, food, sharpening stone, raid
 buffs and debuffs, 250 seconds, from behind, on a level 63 boss. The rotation is its priority list:
@@ -33,6 +33,11 @@ results are from its [comparison](https://foreverdb.net/data/builds-compared/pal
 the difference share a rank. "Never cast" means less than one cast in ten fights. The Shockadin
 builds never swap to Seal of Righteousness, 20293, because they don't reach Unsealed Wrath. Like
 ForeverDB's list, this one doesn't cast Holy Shock.
+
+"Why" names the main causes of the difference first, then what moves a build's rank. In every build
+Windfury Totem is worth 104 to 108 DPS here, against 44 of ForeverDB's for its own build, and
+Judgement of the Crusader 39 to 48, against nothing (2,000 fights, each taken away alone). The
+[next section](#why-the-results-are-higher-here) explains both.
 
 The three Shockadin builds rank as they do there, below the other three. The order of the first
 three differs for two reasons, both about mana. The rotation only swaps seals with mana for two more
@@ -74,16 +79,17 @@ as ForeverDB does, but doesn't judge it.
 
 ## The changed abilities
 
-These are the Paladin entries on ForeverDB's
-[list](https://foreverdb.net/data/buffs-nerfs.json) that touch Retribution damage, at the highest
-rank. `the_changed_abilities_do_what_foreverdb_lists` in `paladin_tests.rs` holds each number.
+These are the Paladin entries on ForeverDB's [list](https://foreverdb.net/data/buffs-nerfs.json)
+that touch Retribution damage, at the highest rank unless the row says otherwise.
+`the_changed_abilities_do_what_foreverdb_lists` in `paladin_tests.rs` holds each number.
 
 | Ability | ForeverDB | Here | Status |
 | --- | --- | --- | --- |
-| Seal of Righteousness 20293 | 12% of Holy spell power with a slow two-hander, 7.65% with a fast one-hander | 12% with a two-hander, 10% with a one-hander | Two-hander matches; one-hander is [CCP-1577](https://linear.app/chewcorp/issue/CCP-1577) |
+| Seal of Righteousness 20293 | 12% of Holy spell power with a slow two-hander, 7.65% with a fast one-hander | 12% with a two-hander, 7.65% with a one-hander, at any speed | Matches |
 | Judgement of Righteousness 20286 | 42.9% of spell power, was 50% | 42.9% | Matches |
 | Consecration 20924 | 96 over 8 seconds, and 216 more to the first four enemies | 12 a second to everyone and 27 more to the first four, with one, four and five targets | Matches |
 | Judgement of the Crusader 20303 | Holy damage taken up by "up to" 161 | 161 times each hit's share of spell power | Matches |
-| Retribution Aura 10301 | 20 a hit (rank 1 is 5, was 7) | 20 a hit | Matches |
+| Retribution Aura 10301 | 20 a hit (rank 1, 7294, is 5, was 7) | 20 a hit (rank 1 is 5) | Matches |
 
-The one-hander's share touches no build here, because Retribution uses a two-hander.
+The client sets Seal of Righteousness's share by the hand, not the speed, though ForeverDB's text
+runs from one to the other ([mechanics.md](mechanics.md)). No build here uses a one-hander.

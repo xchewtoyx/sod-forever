@@ -629,7 +629,8 @@ fn foreverdbs_retribution_builds_run() {
 }
 
 /// The Paladin abilities on ForeverDB's list of buffs and nerfs
-/// (<https://foreverdb.net/data/buffs-nerfs.json>), at the highest rank and with a two-hander.
+/// (<https://foreverdb.net/data/buffs-nerfs.json>), at the highest rank and with a two-hander, but for
+/// Seal of Righteousness on a one-hander and Retribution Aura's first rank.
 #[test]
 fn the_changed_abilities_do_what_foreverdb_lists() {
     let case = &CASES[1];
@@ -645,6 +646,17 @@ fn the_changed_abilities_do_what_foreverdb_lists() {
     let flask = run(&rotation, &|proto| {
         proto["raid"]["parties"][0]["players"][0]["consumables"] = json!({"flaskId": 13512});
     });
+    // With a one-hander the seal's share is 7.65%.
+    let one_handed = |change: &dyn Fn(&mut Value)| {
+        let mut request = request(case, "", &rotation, 100);
+        request["gear"] = json!([ONE_HANDER]);
+        least(&fight_as(&request, change), case.sealed)
+    };
+    let more = one_handed(&|proto| {
+        proto["raid"]["parties"][0]["players"][0]["consumables"] = json!({"flaskId": 13512});
+    }) - one_handed(&|_| {});
+    assert_near(more, 0.0765 * 150.0, 1e-6, "one-hander");
+
     // Judgement of the Crusader adds "up to" 161: the same share of it as of spell power.
     let start = json!({"cmp": {
         "op": "OpLt", "lhs": {"currentTime": {}}, "rhs": {"const": {"val": "1s"}}
@@ -682,9 +694,12 @@ fn the_changed_abilities_do_what_foreverdb_lists() {
         }
     }
 
-    // Retribution Aura answers each swing that lands with 20.
-    let aura = swinging(request(case, "", &[seal(10301)], 100), 50.0, 2);
-    assert_near(least(&fight(&aura, &[]), 10301), 20.0, 1e-9, "aura");
+    // Retribution Aura answers each swing that lands with 20 at the highest rank and 5 at the first.
+    for (rank, damage) in [(10301, 20.0), (7294, 5.0)] {
+        let mut aura = swinging(request(case, "", &[seal(rank)], 100), 50.0, 2);
+        aura["known_spells"] = json!([rank]);
+        assert_near(least(&fight(&aura, &[]), rank), damage, 1e-9, "aura");
+    }
 }
 
 /// `presets/paladin/retribution/levelling.apl.json` casts each spell from its level on, and nothing

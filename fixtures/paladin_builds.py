@@ -44,7 +44,10 @@ ROTATION = [
 GEAR = [250599, 18404, 273910, 272414, 252484, 12936, 271940, 20041, 22672, 273911]
 GEAR += [19325, 275981, 280065, 270275, 272840]
 
-# (build, talents, ForeverDB's DPS, its standard error, why the rank differs), from
+# The main causes of the difference, which `causes` measures.
+MAIN = "Windfury Totem and Judgement of the Crusader."
+
+# (build, talents, ForeverDB's DPS, its standard error, what moves its rank), from
 # foreverdb.net/data/builds-compared/paladin.json of 28 December 2026.
 BUILDS = [
     ("Icy Veins, Wowhead", "050050002-503-05233011201301351", 604.98, 0.278, ""),
@@ -142,7 +145,7 @@ def builds(engine, iterations):
     print("| --- " * 9 + "|")
     for name, talents, theirs, their_error, ours, error, unused, why in rows:
         print(f"| {name} | `{talents}` | {ours:.1f} ± {error:.1f} | {theirs} | {ours / theirs - 1:+.1%} "
-              f"| {place(ours, error, here)} | {place(theirs, their_error, there)} | {why} | {unused} |")
+              f"| {place(ours, error, here)} | {place(theirs, their_error, there)} | {f'{MAIN} {why}'.strip()} | {unused} |")
 
 
 def causes(engine, iterations):
