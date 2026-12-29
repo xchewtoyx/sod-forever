@@ -8,6 +8,7 @@
 
 use std::rc::Rc;
 
+use crate::classes::warrior::prepare::Warrior;
 use crate::contracts::prepared_v2::ActionId;
 use crate::contracts::request::Message;
 
@@ -60,10 +61,17 @@ pub(crate) fn drive_battle_shout(
     unit: UnitId,
     party: &Message,
 ) -> Result<(), Refusal> {
-    let aura = BATTLE_SHOUT.aura(&mut env.sim, unit, false, 0, 0.0);
+    // Under Forever's rules a Warrior's is at the rank the Warrior knows, at level 60 too.
+    let rules = env.sim.rules;
+    let shout = if rules == Rules::Forever && env.sim.character(unit).class == "ClassWarrior" {
+        Warrior::battle_shout_meta(rules)
+    } else {
+        BATTLE_SHOUT
+    };
+    let aura = shout.aura(&mut env.sim, unit, false, 0, 0.0);
     // TristateEffectImproved.
     if party.enum_number("battle_shout") == 2 {
-        let base = BATTLE_SHOUT.value_for(env.sim.rules, 0);
+        let base = shout.value_for(rules, 0);
         add_generated_flat_bonus(
             &mut env.sim,
             aura,
@@ -72,7 +80,7 @@ pub(crate) fn drive_battle_shout(
             BATTLE_SHOUT_T2_BONUS,
         );
     }
-    apply_fixed_shout_aura(&mut env.sim, unit, aura, BATTLE_SHOUT.category);
+    apply_fixed_shout_aura(&mut env.sim, unit, aura, shout.category);
     Ok(())
 }
 

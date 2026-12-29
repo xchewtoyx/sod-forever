@@ -444,6 +444,14 @@ fn battle_shout_is_only_there_when_asked_for_or_cast() {
         assert_near(uptime(&plain, EXTERNAL), 60.0, 1e-6, "the party's shout");
         let improved = run(&[cast(BATTLE)], Some("TristateEffectImproved"));
         assert!(dps(&improved) > dps(&plain) && dps(&plain) > dps(&none));
+        for party in [&plain, &improved] {
+            let auras = player(party)["auras"].as_array().unwrap();
+            let external = |aura: &&Value| aura["id"]["tag"] == EXTERNAL;
+            let up = |aura: &&Value| number(&aura["uptimeSecondsAvg"]) > 0.0;
+            let ids: Vec<_> = auras.iter().filter(external).filter(up).collect();
+            assert_eq!(ids.len(), 1);
+            assert_eq!(ids[0]["id"]["spellId"], shout, "the party's rank");
+        }
     }
 }
 

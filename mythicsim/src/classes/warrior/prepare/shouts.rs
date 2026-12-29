@@ -60,8 +60,11 @@ fn add_generated_flat_bonus(sim: &mut Sim, aura: AuraId, stat: Stat, base: f64, 
 }
 
 impl Warrior {
-    /// The warrior's own Battle Shout at the rank its cast has.
-    pub(super) fn battle_shout_meta(rules: Rules) -> Meta {
+    /// The warrior's own Battle Shout: under Forever's rules at the rank its cast has.
+    pub(crate) fn battle_shout_meta(rules: Rules) -> Meta {
+        if rules != Rules::Forever {
+            return generated::BATTLE_SHOUT;
+        }
         Meta {
             spell: spell_data().battle_shout.highest_for(rules).id,
             ..generated::BATTLE_SHOUT
