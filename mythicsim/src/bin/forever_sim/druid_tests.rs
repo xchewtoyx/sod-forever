@@ -1369,11 +1369,12 @@ fn cost(result: &Value, spell: u32) -> f64 {
 #[test]
 fn ferocity_and_shredding_attacks_cheapen_their_abilities() {
     for b in &BEASTS {
+        let poised = if b.level < 32 { 0.0 } else { 10.0 };
         for (spell, bear, full, ferocity) in [
-            // Poised takes 10 off the 45, 40 and 60 Energy of the first cast.
-            (b.claw, false, 35.0, 1.0),
-            (b.rake, false, 30.0, 1.0),
-            (b.shred, false, 50.0, 0.0),
+            // The first cast at 60 costs 10 less, from Poised.
+            (b.claw, false, 45.0 - poised, 1.0),
+            (b.rake, false, 40.0 - poised, 1.0),
+            (b.shred, false, 60.0 - poised, 0.0),
             (b.maul, true, 15.0, 1.0),
             (b.swipe, true, 20.0, 1.0),
         ] {
@@ -1403,6 +1404,21 @@ fn ferocity_and_shredding_attacks_cheapen_their_abilities() {
                 assert_near(cost(&talents) / untalented, less, 1e-6, &what);
             }
         }
+    }
+}
+
+/// A trainer teaches Poised at level 32: a cat's first Energy ability costs 10 less.
+#[test]
+fn poised_starts_at_level_32() {
+    let claw = BEASTS[0].claw;
+    for (level, discount) in [(30, 0.0), (31, 0.0), (32, 10.0), (33, 10.0)] {
+        // Ferocity's 5 Energy is a larger share of a cheaper Claw, whatever share of them miss.
+        let cost = |talents: &str| {
+            let request = beast(level, talents, &[once(claw)], false, 100);
+            cost(&fight(&request, &[]), claw)
+        };
+        let share = 1.0 - cost("-5") / cost("");
+        assert_near(share, 5.0 / (45.0 - discount), 1e-6, &format!("L{level}"));
     }
 }
 
