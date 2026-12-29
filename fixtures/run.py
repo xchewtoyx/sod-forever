@@ -189,7 +189,7 @@ def levelling_target(sim):
     require(count(lower_book, 7322) == 0, "explicit lower spellbook allowed Frostbolt 7322")
     # Unlike Frostbolt, the seeded physical attack is sensitive to target armor.
     armor_probe = positive(melee, 0)
-    require(math.isclose(armor_probe, 10.445766, abs_tol=0.001), f"L20 baseline armor control: {armor_probe:.6f} DPS")
+    require(math.isclose(armor_probe, 5.740922, abs_tol=0.001), f"L20 baseline armor control: {armor_probe:.6f} DPS")
     with Path(__file__).with_name("fixturesB.tsv").open(newline="") as reference:
         trial = next(row for row in csv.DictReader(reference, delimiter="\t") if row["case"] == "trained7322")
     require(math.isclose(default["dps"], float(trial["DPS"]), abs_tol=0.001), "trained Frostbolt differs from the recorded Rust trial")

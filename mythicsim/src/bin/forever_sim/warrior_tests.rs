@@ -398,9 +398,66 @@ pub(super) fn landed(target: &Value) -> f64 {
         .sum()
 }
 
+/// A warrior has Battle Shout only when the party supplies it, or when the rotation casts it and
+/// pays 10 Rage, at the rank the character knows. The party's improved shout (three pieces of
+/// Battlegear of Wrath) adds 30 attack power to that rank. A `forever-sim` request has no party,
+/// so the test adds it (CCP-1557).
+#[test]
+fn battle_shout_is_only_there_when_asked_for_or_cast() {
+    const EXTERNAL: i64 = -1;
+    let books = [(&CASES[0], None, 6192), (&CASES[1], None, 11551)];
+    let low_rank = (&CASES[1], Some([BATTLE, 11550]), 11550);
+    for (case, book, shout) in books.into_iter().chain([low_rank]) {
+        let run = |rotation: &[Value], party: Option<&str>| {
+            let mut request = request(case, "", rotation, 100);
+            if let Some(book) = book {
+                request["known_spells"] = json!(book);
+            }
+            fight_as(&request, |proto| {
+                if let Some(party) = party {
+                    proto["raid"]["parties"][0]["buffs"] = json!({"battleShout": party});
+                }
+            })
+        };
+        let uptime = |result: &Value, tag: i64| {
+            let auras = player(result)["auras"].as_array().unwrap();
+            let shouts = [6192, 11549, 11550, 11551, 25289];
+            auras
+                .iter()
+                .filter(|aura| shouts.iter().any(|shout| aura["id"]["spellId"] == *shout))
+                .filter(|aura| aura["id"]["tag"].as_i64().unwrap_or(0) == tag)
+                .map(|aura| number(&aura["uptimeSecondsAvg"]))
+                .sum::<f64>()
+        };
+        let dps = |result: &Value| number(&player(result)["dps"]["avg"]);
+
+        let none = run(&[cast(BATTLE)], None);
+        assert_eq!((uptime(&none, 0), uptime(&none, EXTERNAL)), (0.0, 0.0));
+
+        let own = run(&[cast(BATTLE), cast(shout)], None);
+        assert!(uptime(&own, 0) > 50.0 && uptime(&own, EXTERNAL) == 0.0);
+        assert!(procs(&own, shout, 100.0) == 100.0, "rank {shout}");
+        assert_eq!(rage(&own, shout), (-1000.0, 100.0));
+        assert!(dps(&own) > dps(&none));
+
+        let plain = run(&[cast(BATTLE)], Some("TristateEffectRegular"));
+        assert_near(uptime(&plain, EXTERNAL), 60.0, 1e-6, "the party's shout");
+        let improved = run(&[cast(BATTLE)], Some("TristateEffectImproved"));
+        assert!(dps(&improved) > dps(&plain) && dps(&plain) > dps(&none));
+        for party in [&plain, &improved] {
+            let auras = player(party)["auras"].as_array().unwrap();
+            let external = |aura: &&Value| aura["id"]["tag"] == EXTERNAL;
+            let up = |aura: &&Value| number(&aura["uptimeSecondsAvg"]) > 0.0;
+            let ids: Vec<_> = auras.iter().filter(external).filter(up).collect();
+            assert_eq!(ids.len(), 1);
+            assert_eq!(ids[0]["id"]["spellId"], shout, "the party's rank");
+        }
+    }
+}
+
 /// "Reduces the Rage cost of your Shouts and Howls by 5/10/15/20/25%", from 10 for both. The
 /// larger area is not in the engine: every shout already reaches every target. Demoralizing Shout
-/// stands for the shouts, as `forever-sim` refuses a rotation that casts Battle Shout.
+/// stands for the shouts.
 #[test]
 fn booming_voice_cuts_the_cost_of_shouts_and_howls() {
     for (case, shout) in CASES.iter().zip([6190, 11556]) {

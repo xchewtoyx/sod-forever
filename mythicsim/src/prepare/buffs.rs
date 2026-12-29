@@ -140,6 +140,14 @@ impl Meta {
         if super::levels::character_level() == super::levels::MAX_LEVEL {
             return self.value(talent_points);
         }
+        self.value_for(Rules::Forever, talent_points)
+    }
+
+    /// [`Meta::value`] of the row [`Meta::aura`] reads under these rules.
+    pub(crate) fn value_for(&self, rules: Rules, talent_points: i32) -> f64 {
+        if rules != Rules::Forever {
+            return self.value(talent_points);
+        }
         let forever = forever_buff_rank(self.spell).unwrap_or(self.spell);
         let known = super::levels::known_buff_rank(forever);
         Meta {
