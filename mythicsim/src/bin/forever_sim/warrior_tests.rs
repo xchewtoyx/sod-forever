@@ -1474,6 +1474,45 @@ fn level_60_keeps_a_named_rank_that_is_known() {
     assert!(rage(&fight(&request, &[]), 10448).1 > 0.0);
 }
 
+/// Sunder Armor's debuff keeps the top rank's ID, so a check of its stacks stays as named while the
+/// cast becomes the known rank. An ID counts however it is written.
+#[test]
+fn level_60_checks_the_aura_that_the_known_rank_puts_up() {
+    let run = |sunder: Value, known: u32| {
+        let stacks = json!({"auraNumStacks": {
+            "sourceUnit": {"type": "CurrentTarget"}, "auraId": {"spellId": 11597}
+        }});
+        let few = json!({"cmp": {"op": "OpLt", "lhs": stacks, "rhs": {"const": {"val": "5"}}}});
+        let sunders = json!({"action": {"castSpell": {"spellId": sunder}, "condition": few}});
+        let mut request = late(60, DAGGERS[0], "", &[cast(BATTLE), sunders], 20);
+        request["known_spells"] = json!([BATTLE, known]);
+        rage(&fight(&request, &[]), known).1
+    };
+    let top = run(json!({"spellId": 11597}), 11597);
+    assert!(top > 0.0);
+    for named in [json!({"spellId": 11597}), json!({"spell_id": "11597"})] {
+        assert_near(run(named, 11596) / top, 1.0, 0.1, "casts of the known rank");
+    }
+}
+
+/// Holy Shock's heal follows the rank of its damage, the only one a spellbook lists.
+#[test]
+fn level_60_heals_with_the_known_rank_of_holy_shock() {
+    let text = include_str!("../../../fixtures/healers/holy-paladin.request.json");
+    let mut request: Value = serde_json::from_str(text).unwrap();
+    let mut prepared = |heal: u32| {
+        let player = &mut request["raid"]["parties"][0]["players"][0];
+        player["knownSpells"] = json!([20929]);
+        player["rotation"]["prepullActions"] = json!([]);
+        player["rotation"]["priorityList"] = json!([cast(heal)]);
+        let bytes = serde_json::to_vec(&request).unwrap();
+        let result = forever_engine::levelling::prepare_request(&bytes, "test", false, true);
+        serde_json::to_value(result.unwrap()).unwrap()["player"]["rotation"].clone()
+    };
+    assert!(prepared(25913).to_string().contains("25913"));
+    assert_eq!(prepared(25903), prepared(25913));
+}
+
 /// What Whirlwind's strike with one hand did to each target.
 fn whirled(result: &Value, hand: u32) -> &Vec<Value> {
     let actions = player(result)["actions"].as_array().unwrap();

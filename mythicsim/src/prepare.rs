@@ -229,8 +229,8 @@ pub(crate) fn prepare_json_with_agent(
     if let Some(first) = first {
         // The rotation names the ranks the character knows before preparation registers
         // its actions (levels::rewrite_rotations), as known_ranks does for book ranks.
-        let mut value: serde_json::Value =
-            serde_json::from_slice(bytes).map_err(|err| PrepareError::Invalid(err.to_string()))?;
+        // It is read back from the decoded request, so every way to write an ID counts.
+        let mut value = request.message().to_protojson();
         if rules == Rules::Forever {
             spelldata::book_ranks::rewrite_request(&mut value);
         }
@@ -340,6 +340,12 @@ fn first_pass(
                 .is_some_and(|flags| flags.iter().any(|flag| flag == "SpellFlagAPL"))
         })
         .filter_map(|spell| i32::try_from(spell["action_id"]["spell_id"].as_i64()?).ok())
+        .collect();
+    first.auras = [&prepared["player"], &prepared["target"]]
+        .into_iter()
+        .filter_map(|unit| unit["auras"].as_array())
+        .flatten()
+        .filter_map(|aura| i32::try_from(aura["action_id"]["spell_id"].as_i64()?).ok())
         .collect();
     Ok((prepared, first, slopes))
 }
