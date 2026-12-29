@@ -290,6 +290,9 @@ mod class_option_tests;
 #[path = "forever_sim/druid_tests.rs"]
 mod druid_tests;
 #[cfg(test)]
+#[path = "forever_sim/mage_tests.rs"]
+mod mage_tests;
+#[cfg(test)]
 #[path = "forever_sim/paladin_tests.rs"]
 mod paladin_tests;
 
