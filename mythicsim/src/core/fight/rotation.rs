@@ -3156,7 +3156,9 @@ impl<A: Agent> Fight<A> {
             }
             // Off the GCD the step advances now; otherwise the cast queues and the step
             // stays until it fires. A change of target off the GCD runs again later.
-            if self.gcd_ready() {
+            // Forever's rule: it also queues behind a cast that a hit pushed back past the GCD.
+            let casting = self.player.hardcast.expires > self.now;
+            if self.gcd_ready() && !(casting && self.sequence_steps_count_once_cast) {
                 self.advance_sequence(item);
             }
             Some(match change {

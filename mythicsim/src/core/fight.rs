@@ -57,6 +57,8 @@ mod racial;
 pub(crate) mod rage;
 mod rotation;
 pub(crate) mod rotation_checks;
+#[cfg(test)]
+mod sequence_tests;
 mod spell_mod;
 mod sulfuras;
 mod thunderfury;
@@ -2251,6 +2253,8 @@ pub(crate) struct Fight<A: Agent> {
     /// Forever's rule that a rotation with a Move keeps looking through the global cooldown:
     /// set only while the rule is on and the rotation holds a Move.
     pub(crate) rotation_with_moves_looks_through_gcd: bool,
+    /// Forever's rule: a sequence's queued step counts only once it is cast.
+    pub(crate) sequence_steps_count_once_cast: bool,
     /// Forever's rule that the off hand's half swing wait counts from the melee attack's start.
     pub(crate) off_hand_waits_from_attack_start: bool,
     /// Forever's rule that autocasting passes over a cooldown the GCD holds back.
@@ -4641,6 +4645,7 @@ impl<A: Agent> Fight<A> {
             multidot_keeps_other_bane: player.multidot_keeps_other_bane,
             hellfire_health_floor: player.hellfire_health_floor,
             rotation_with_moves_looks_through_gcd: player.rotation_with_moves_looks_through_gcd,
+            sequence_steps_count_once_cast: player.sequence_steps_count_once_cast,
             off_hand_waits_from_attack_start: player.off_hand_waits_from_attack_start,
             autocast_skips_unready_cooldowns: player.autocast_skips_unready_cooldowns,
             threat_follows_damage_bonus: player.threat_follows_damage_bonus,
@@ -6631,8 +6636,10 @@ impl<A: Agent> Fight<A> {
                     // A strict sequence's hook unhooks itself, casts, then advances it.
                     let hooks = std::mem::take(&mut self.apl.queue_hooks);
                     let cast = self.cast(spell, target);
-                    for item in hooks {
-                        self.advance_sequence(item);
+                    if cast || !self.sequence_steps_count_once_cast {
+                        for item in hooks {
+                            self.advance_sequence(item);
+                        }
                     }
                     // A move the rotation held for this spell goes now, not at the end of the
                     // global cooldown the spell started (Forever's rule, `move_ready`). A

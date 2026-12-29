@@ -1261,6 +1261,9 @@ pub(crate) fn export_state(
         // A rotation with a move keeps looking through the global cooldown (docs/mechanics.md);
         // the reference's idle rotation sleeps until the global cooldown ends.
         prepared["player"]["rotation_with_moves_looks_through_gcd"] = json!(true);
+        // A sequence's step is done once it is cast (docs/mechanics.md); the reference skips a
+        // step queued behind a cast that a hit pushed back.
+        prepared["player"]["sequence_steps_count_once_cast"] = json!(true);
         // The off hand's half swing wait counts from the melee attack's start, which a walk in
         // after an Auto Shot begins (docs/mechanics.md); the reference counts it from
         // every arrival in melee range.

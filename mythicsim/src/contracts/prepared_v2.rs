@@ -1021,6 +1021,11 @@ pub struct Player {
     /// timer or waiting on a queued instant starts late.
     #[serde(default, skip_serializing_if = "is_false")]
     pub rotation_with_moves_looks_through_gcd: bool,
+    /// Forever's rule: a sequence's step counts as done only when it was cast. False is the Go
+    /// reference: a hit that pushes a cast back leaves the spell queued behind it to fire too
+    /// early and fail, and the sequence skips it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub sequence_steps_count_once_cast: bool,
     /// Forever's rule: a dual wielder who also shoots has a melee attack that an Auto Shot turns
     /// off and a walk into melee range turns back on as it starts, and the off hand's half swing
     /// wait counts from then. An attack still on when the player steps back in adds no new wait.
