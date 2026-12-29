@@ -1,5 +1,5 @@
 use super::{talents, Error};
-use forever_engine::contracts::request::enum_name;
+use forever_engine::contracts::request::{enum_name, Message};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -302,10 +302,12 @@ impl Request {
 /// The engine casts Whirlwind as its main hand strike, tag 1, and has no spell under the bare ID, so
 /// an action or condition that names 1680 alone would be dropped without an error.
 fn tag_whirlwind(value: &mut Value) {
+    // Read as the engine reads it, so `spell_id` or a quoted number counts too.
+    let whirlwind = Message::from_json_text("proto.ActionID", &value.to_string())
+        .is_ok_and(|id| id.i32("spell_id") == 1680 && id.i32("tag") == 0);
     match value {
         Value::Object(fields) => {
-            let untagged = fields.get("tag").is_none_or(|tag| *tag == json!(0));
-            if untagged && fields.get("spellId") == Some(&json!(1680)) {
+            if whirlwind {
                 fields.insert("tag".into(), json!(1));
             }
             fields.values_mut().for_each(tag_whirlwind);

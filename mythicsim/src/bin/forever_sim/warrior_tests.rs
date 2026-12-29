@@ -1421,13 +1421,15 @@ fn whirlwind_is_cast_when_it_is_named_without_a_tag() {
         };
         let tagged = run("", Some(&[cast(BERSERKER), whirlwind()]));
         assert!(rage(&tagged, 1680).1 > 0.0, "L{level}");
-        let bare = json!({"spellId": 1680});
-        let zero = json!({"spellId": 1680, "tag": 0});
         for rotation in [
             None,
             Some([cast(BERSERKER), cast(1680)]),
-            Some([cast(BERSERKER), ready(bare)]),
-            Some([cast(BERSERKER), ready(zero)]),
+            Some([cast(BERSERKER), ready(json!({"spellId": 1680}))]),
+            Some([cast(BERSERKER), ready(json!({"spellId": 1680, "tag": 0}))]),
+            Some([
+                cast(BERSERKER),
+                ready(json!({"spell_id": "1680", "tag": null})),
+            ]),
         ] {
             let named = run("", rotation.as_ref().map(|rotation| &rotation[..]));
             assert!(player(&named) == player(&tagged), "L{level} {rotation:?}");
