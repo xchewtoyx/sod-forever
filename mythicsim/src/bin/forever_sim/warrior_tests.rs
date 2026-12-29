@@ -1405,6 +1405,39 @@ fn whirlwind() -> Value {
     entry
 }
 
+/// Naming 1680 without a tag, in a rotation, in a condition or through `known_spells` alone, is the
+/// same request as naming the main hand strike.
+#[test]
+fn whirlwind_is_cast_when_it_is_named_without_a_tag() {
+    let ready = |id: Value| cast_if(1680, json!({"spellIsReady": {"spellId": id}}));
+    for level in [40, 60] {
+        let run = |talents: &str, rotation: Option<&[Value]>| {
+            let mut request = late(level, DAGGERS[0], talents, rotation.unwrap_or(&[]), 20);
+            request["known_spells"] = json!([BERSERKER, 1680]);
+            if rotation.is_none() {
+                request.as_object_mut().unwrap().remove("rotation");
+            }
+            fight(&request, &[])
+        };
+        let tagged = run("", Some(&[cast(BERSERKER), whirlwind()]));
+        assert!(rage(&tagged, 1680).1 > 0.0, "L{level}");
+        let bare = json!({"spellId": 1680});
+        let zero = json!({"spellId": 1680, "tag": 0});
+        for rotation in [
+            None,
+            Some([cast(BERSERKER), cast(1680)]),
+            Some([cast(BERSERKER), ready(bare)]),
+            Some([cast(BERSERKER), ready(zero)]),
+        ] {
+            let named = run("", rotation.as_ref().map(|rotation| &rotation[..]));
+            assert!(player(&named) == player(&tagged), "L{level} {rotation:?}");
+        }
+        let improved = run("-5555000050000002", None);
+        let plain = run("-5555000050000000", None);
+        assert!(rage(&improved, 1680).1 > rage(&plain, 1680).1, "L{level}");
+    }
+}
+
 /// What Whirlwind's strike with one hand did to each target.
 fn whirled(result: &Value, hand: u32) -> &Vec<Value> {
     let actions = player(result)["actions"].as_array().unwrap();
