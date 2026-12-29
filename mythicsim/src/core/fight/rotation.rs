@@ -3156,7 +3156,14 @@ impl<A: Agent> Fight<A> {
             }
             // Off the GCD the step advances now; otherwise the cast queues and the step
             // stays until it fires. A change of target off the GCD runs again later.
-            if self.gcd_ready() {
+            // Forever's rule: a step is done once it runs. That is now for a change of target and
+            // for a spell that need not queue behind the GCD or a cast that a hit pushed back.
+            let done = if self.sequence_steps_count_once_cast {
+                change.is_some() || self.can_cast(spell)
+            } else {
+                self.gcd_ready()
+            };
+            if done {
                 self.advance_sequence(item);
             }
             Some(match change {

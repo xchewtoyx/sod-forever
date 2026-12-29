@@ -634,6 +634,18 @@ the Go goldens and exporter uses. The departures:
   out waiting on that spell started a global cooldown late. Forever preparation writes
   `rotation_with_moves_looks_through_gcd`; it acts only on a rotation with a Move in its priority
   list, a group or a schedule, so every other rotation waits as before.
+- A sequence counts a step only once it is cast (`sequence_steps_count_once_cast`, Forever
+  preparation), found 28 December 2026 with a caster under a swinging target. The reference loses
+  or repeats a step in three ways. A hit pushes a cast back but not the spell queued behind it, so
+  that spell fires too early and fails, and its step counts anyway. A look at the moment the
+  pushed cast ends casts the queued spell itself, and the queue still counts a later step for it.
+  A strict sequence counts its next step while the pushed cast still runs, then casts it twice.
+  Under the rule a failed step stays and is cast as the pushed cast finishes. A change of target
+  in a strict sequence counts at once, as nothing queues for it: the reference runs it again when
+  the global cooldown ends, and a look in the last 0.4 seconds before that ends the sequence
+  instead. A spell that needs no global cooldown, such as Vanish, also counts at once: the reference
+  casts it but tries the same step again later, finds it on cooldown and ends the sequence. A
+  priority list looks again after a failed cast, so it is unchanged.
 - The off hand's half swing wait counts from the start of the melee attack, from swing probe logs
   on the Forever beta (16 to 17 October 2026, dual wield, 2.72 main hand and 2.33 off hand): an
   Auto Shot turns the melee attack off, and a weave's `/startattack` turns it back on as the step

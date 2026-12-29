@@ -403,6 +403,11 @@ impl<A: Agent> Fight<A> {
                 self.queue.cancel(action);
             }
         }
+        // A sequence waiting to count that spell's step waits no more: left on, it would count a
+        // later spell's too (Forever's rule, `sequence_steps_count_once_cast`).
+        if side == Side::Player && self.sequence_steps_count_once_cast {
+            self.apl.queue_hooks.clear();
+        }
     }
 
     /// Go `castFailureHelper`. The reason is only formatted when logging.
