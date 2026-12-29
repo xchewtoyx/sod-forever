@@ -101,6 +101,16 @@ const SUPPORTED: &[u32] = &[
     104948, // Savage Fury
     104944, // Feral Charge
     104946, // Sharpened Claws
+    104952, // Predatory Strikes
+    104949, // Lacerate
+    104951, // Predatory Discipline
+    104947, // Blood Frenzy
+    104955, // Leader of the Pack
+    104950, // Natural Instinct
+    104953, // Rend and Tear
+    104954, // Natural Reaction
+    104956, // Primal Bite
+    113563, // Shifting Power
 ];
 
 #[derive(Deserialize)]
