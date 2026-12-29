@@ -43,6 +43,8 @@ const PROWL_RANKS: [i32; 3] = [5215, 6783, 9913];
 pub(crate) const POISED_SPELL_ID: i32 = 1_328_827;
 /// The Energy Poised takes off the next Energy ability.
 pub(crate) const POISED_COST_REDUCTION: i32 = 10;
+/// The level a trainer teaches Poised's passive (1328829) at.
+const POISED_LEVEL: i32 = 32;
 
 /// The weapon damage percent of Shred, Claw and Ravage under these rules. Blizzard's development
 /// notes of 2 November 2026 set them to 200%, 140% and 435% (the rows state 155%, 110% and
@@ -246,7 +248,7 @@ impl Druid {
     /// Energy ability. Only the opener sees it, so the fight activates it at its start in Cat
     /// Form and the first Energy ability spends it, as the Rogue's does.
     fn register_poised_aura(&mut self, sim: &mut Sim) {
-        if sim.rules != Rules::Forever {
+        if sim.rules != Rules::Forever || character_level() < POISED_LEVEL {
             return;
         }
         let unit = self.unit;
