@@ -45,6 +45,16 @@ fn flat_mana(rank: &Spell) -> CostOptions {
     }
 }
 
+/// Forever's Wrath and Starfire are pushed back by hits, as their client rows state; the
+/// reference leaves the flag out.
+fn hardcast_flags(sim: &Sim, rank: &Spell) -> SpellFlag {
+    if sim.rules == Rules::Forever && rank.pushed_back() {
+        SpellFlag::APL | SpellFlag::PUSHBACK
+    } else {
+        SpellFlag::APL
+    }
+}
+
 impl Druid {
     /// Go `RegisterBalanceSpells`.
     pub(super) fn register_balance_spells(&mut self, sim: &mut Sim) {
@@ -61,6 +71,7 @@ impl Druid {
 
     /// Go `registerStarfireSpell`: every rank is registered.
     fn register_starfire_spell(&mut self, sim: &mut Sim, rank: &Spell) {
+        let flags = hardcast_flags(sim, rank);
         let spell = self.register_spell(
             sim,
             HUMANOID | MOONKIN,
@@ -70,7 +81,7 @@ impl Druid {
                 defense_type: rank.defense_type_core(),
                 proc_mask: ProcMask::SPELL_DAMAGE,
                 class_spell_mask: masks::STARFIRE,
-                flags: SpellFlag::APL,
+                flags,
                 rank: rank.rank_number(),
                 max_range: f64::from(rank.max_range),
                 cost: flat_mana(rank),
@@ -94,6 +105,7 @@ impl Druid {
     /// Go `registerWrathSpell`: every rank is registered; `druid.Wrath` stays the highest.
     fn register_wrath_spell(&mut self, sim: &mut Sim, id: i32) {
         let rank = Ladder::ranked(&[id]).highest();
+        let flags = hardcast_flags(sim, rank);
         let spell = self.register_spell(
             sim,
             HUMANOID | MOONKIN,
@@ -103,7 +115,7 @@ impl Druid {
                 defense_type: rank.defense_type_core(),
                 proc_mask: ProcMask::SPELL_DAMAGE,
                 class_spell_mask: masks::WRATH,
-                flags: SpellFlag::APL,
+                flags,
                 missile_speed: f64::from(rank.speed),
                 rank: rank.rank_number(),
                 cost: flat_mana(rank),
@@ -524,6 +536,26 @@ impl Druid {
                 ..SpellModConfig::default()
             },
         );
+        // Under Forever's rules it is Moon and Stars, whose fourth value is Starfire's chance to
+        // keep its cast time when hit: 50% a rank (ForeverDB's talent 104931; the frozen row of
+        // 16821 has only the three effects above).
+        if sim.rules == Rules::Forever {
+            let resist = 0.5 * f64::from(self.tal.improved_moonfire);
+            sim.add_static_mod(
+                self.unit,
+                SpellModConfig {
+                    class_mask: masks::STARFIRE,
+                    kind: SpellModType::Custom,
+                    apply_custom: Some(Rc::new(move |sim: &mut Sim, _, spell| {
+                        sim.spell_mut(spell).pushback_resist += resist;
+                    })),
+                    remove_custom: Some(Rc::new(move |sim: &mut Sim, _, spell| {
+                        sim.spell_mut(spell).pushback_resist -= resist;
+                    })),
+                    ..SpellModConfig::default()
+                },
+            );
+        }
     }
 
     /// Improved Wrath, new in Forever: 0.1 sec off the cast and 10% off the cost a rank. Since

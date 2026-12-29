@@ -1246,6 +1246,12 @@ the Go goldens and exporter uses. The departures:
   silence, and no target casts a spell for it to stop. Vanguard allows Charge in Defensive Stance,
   but Charge only works before the pull and a request has no actions there, so in `forever-sim`
   the three change no damage taken and Vanguard changes nothing at all.
+- The first Balance talents that `forever-sim` accepts. Moon and Stars (16821) also gives Starfire
+  a 50/100% chance not to lose casting time when hit (ForeverDB's talent 104931; the frozen row
+  has only the Moonfire effects). Wrath and Starfire are pushed back under Forever's rules, as
+  their client rows state and the reference leaves out; the other Druid casts are not yet.
+  Improved Entangling Roots waits on a missing mechanic: it raises the damage of Entangling Roots
+  by 25/50/75%, and no Druid here has that spell, so its points change nothing.
 - The launch client's Shaman Enhancement tree, Holy Shield's fourth rank, the Orc racial Command
   and the Mage's Clearcasting (the notes of 2 November 2026 and the live data of 4 November,
   Forever preparation; the reference keeps its own order and rows). The Shaman reads talent

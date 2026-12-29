@@ -43,7 +43,7 @@ const CASES: [Case; 2] = [
 const BATTLE: u32 = 2457;
 const BERSERKER: u32 = 2458;
 
-fn cast(spell: u32) -> Value {
+pub(super) fn cast(spell: u32) -> Value {
     json!({"action": {"castSpell": {"spellId": {"spellId": spell}}}})
 }
 
@@ -62,7 +62,7 @@ fn request(case: &Case, talents: &str, rotation: &[Value], iterations: u32) -> V
 
 /// The engine's own result for a request `forever-sim` accepts, which names what it leaves out:
 /// rage, tick sizes and the target's swings. `prepull` is what a request has no field for.
-fn fight(request: &Value, prepull: &[Value]) -> Value {
+pub(super) fn fight(request: &Value, prepull: &[Value]) -> Value {
     fight_as(request, |proto| {
         if !prepull.is_empty() {
             proto["raid"]["parties"][0]["players"][0]["rotation"]["prepullActions"] =
@@ -72,7 +72,7 @@ fn fight(request: &Value, prepull: &[Value]) -> Value {
 }
 
 /// The same, with the engine's request changed first where a request has no field.
-fn fight_as(request: &Value, change: impl Fn(&mut Value)) -> Value {
+pub(super) fn fight_as(request: &Value, change: impl Fn(&mut Value)) -> Value {
     let request: translate::Request = serde_json::from_value(request.clone()).unwrap();
     let (mut request, auto_attack) = request
         .to_protojson()
@@ -88,12 +88,12 @@ fn fight_as(request: &Value, change: impl Fn(&mut Value)) -> Value {
     }
 }
 
-fn player(result: &Value) -> &Value {
+pub(super) fn player(result: &Value) -> &Value {
     &result["raidMetrics"]["parties"][0]["players"][0]
 }
 
 /// What a spell did to the first target.
-fn action(result: &Value, spell: u32) -> &Value {
+pub(super) fn action(result: &Value, spell: u32) -> &Value {
     player(result)["actions"]
         .as_array()
         .unwrap()
@@ -103,7 +103,7 @@ fn action(result: &Value, spell: u32) -> &Value {
 }
 
 /// Rage (or health) a spell gave or took over all fights, and how many times.
-fn rage(result: &Value, spell: u32) -> (f64, f64) {
+pub(super) fn rage(result: &Value, spell: u32) -> (f64, f64) {
     player(result)["resources"]
         .as_array()
         .unwrap()
@@ -114,11 +114,11 @@ fn rage(result: &Value, spell: u32) -> (f64, f64) {
         })
 }
 
-fn number(value: &Value) -> f64 {
+pub(super) fn number(value: &Value) -> f64 {
     value.as_f64().unwrap_or(0.0)
 }
 
-fn assert_near(actual: f64, expected: f64, within: f64, what: &str) {
+pub(super) fn assert_near(actual: f64, expected: f64, within: f64, what: &str) {
     assert!(
         (actual - expected).abs() <= within,
         "{what}: {actual}, expected {expected}"
@@ -349,7 +349,7 @@ fn accepts_the_early_arms_talents() {
 const DAGGERS: [u32; 2] = [2526, 2526];
 const HOWL: u32 = 12323;
 
-fn swinging(mut request: Value, damage: f64, speed: u32) -> Value {
+pub(super) fn swinging(mut request: Value, damage: f64, speed: u32) -> Value {
     request["target_swing"] =
         json!({"min_damage": damage, "max_damage": damage + 1.0, "speed": speed});
     request
@@ -391,7 +391,7 @@ fn procs(result: &Value, aura: u32, fights: f64) -> f64 {
         })
 }
 
-fn landed(target: &Value) -> f64 {
+pub(super) fn landed(target: &Value) -> f64 {
     ["hits", "crits", "glances", "blocks"]
         .iter()
         .map(|outcome| number(&target[outcome]))

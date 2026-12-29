@@ -701,9 +701,9 @@ const BOOMERANG_REFUSAL: &str =
     "rotation reaches item 11905, a hardcast while the target swings at the player";
 
 /// A tank's hardcast with the pushback flag runs through the "Pushback trigger" the exporter
-/// reads: without it, or with a chance that needs a roll, the gate still refuses it.
+/// reads: without it the gate still refuses it.
 #[test]
-fn a_tanking_pushback_hardcast_needs_the_trigger_and_a_certain_chance() {
+fn a_tanking_pushback_hardcast_needs_the_trigger() {
     let value = accepted("feral-bear-druid-boomerang-pushback");
     assert_eq!(check_prepared(&parse(value.clone())), Ok(()));
 
@@ -714,13 +714,10 @@ fn a_tanking_pushback_hardcast_needs_the_trigger_and_a_certain_chance() {
         .retain(|effect| effect["kind"] != "pushback_trigger");
     assert!(reasons(untriggered).contains(&BOOMERANG_REFUSAL.into()));
 
+    // A chance between none and one is rolled for each hit.
     let mut rolled = value.clone();
     effect(&mut rolled, "pushback_trigger")["chance"] = json!(0.65);
-    assert!(reasons(rolled).contains(
-        &"rotation reaches item 11905, a hardcast the target's swings push back with a chance \
-          that needs a roll"
-            .into()
-    ));
+    assert_eq!(check_prepared(&parse(rolled)), Ok(()));
 
     // A chance the cast's resist cancels never rolls and never pushes back.
     let mut resisted = value.clone();
