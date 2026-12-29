@@ -1,5 +1,5 @@
 use super::{talents, Error};
-use forever_engine::contracts::request::enum_name;
+use forever_engine::contracts::request::{enum_name, Message};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
@@ -210,7 +210,7 @@ impl Request {
                 "spell IDs must fit in a positive int32",
             ));
         }
-        let rotation = self.rotation.clone().unwrap_or_else(|| {
+        let mut rotation = self.rotation.clone().unwrap_or_else(|| {
             spells
                 .iter()
                 .map(|&spell| {
@@ -220,6 +220,9 @@ impl Request {
                 })
                 .collect()
         });
+        if class.name == "ClassWarrior" {
+            rotation.iter_mut().for_each(tag_whirlwind);
+        }
         let auto_attack = rotation.is_empty();
         let equipment: Vec<_> = self
             .gear
@@ -293,6 +296,24 @@ impl Request {
             }),
             auto_attack,
         ))
+    }
+}
+
+/// The engine casts Whirlwind as its main hand strike, tag 1, and has no spell under the bare ID, so
+/// an action or condition that names 1680 alone would be dropped without an error.
+fn tag_whirlwind(value: &mut Value) {
+    // Read as the engine reads it, so `spell_id` or a quoted number counts too.
+    let whirlwind = Message::from_json_text("proto.ActionID", &value.to_string())
+        .is_ok_and(|id| id.i32("spell_id") == 1680 && id.i32("tag") == 0);
+    match value {
+        Value::Object(fields) => {
+            if whirlwind {
+                fields.insert("tag".into(), json!(1));
+            }
+            fields.values_mut().for_each(tag_whirlwind);
+        }
+        Value::Array(items) => items.iter_mut().for_each(tag_whirlwind),
+        _ => {}
     }
 }
 
