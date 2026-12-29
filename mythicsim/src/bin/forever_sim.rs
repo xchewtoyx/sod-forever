@@ -284,6 +284,9 @@ fn main() -> ExitCode {
 mod warrior_tests;
 
 #[cfg(test)]
+#[path = "forever_sim/class_option_tests.rs"]
+mod class_option_tests;
+#[cfg(test)]
 #[path = "forever_sim/druid_tests.rs"]
 mod druid_tests;
 #[cfg(test)]
