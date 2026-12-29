@@ -20,7 +20,7 @@ fn caster(class: &str, level: u32, spell: u32, options: Value) -> Value {
 }
 
 /// What the options add to one of the character's stats before the fight.
-fn gained(class: &str, level: u32, options: &Value, stat: &str) -> f64 {
+pub(super) fn gained(class: &str, level: u32, options: &Value, stat: &str) -> f64 {
     let stat_of = |options: Value| {
         let request = caster(class, level, 0, options);
         let request: translate::Request = serde_json::from_value(request).unwrap();

@@ -1118,11 +1118,21 @@ pub(super) struct ArmorBuff {
 impl Mage {
     /// The chosen armor is up for the whole fight. Forever has no Molten Armor, so that option,
     /// like None, applies nothing; Frost Armor picks the top rank of the line, Ice Armor.
-    fn armor_buff(&self) -> Option<ArmorBuff> {
+    fn armor_buff(&self, rules: Rules) -> Option<ArmorBuff> {
         use crate::prepare::stats::Stats;
         match self.default_mage_armor.as_str() {
             "MageArmorFrostArmor" => {
                 let rank = spell_data().ice_armor.highest();
+                // Frost Warding raises both by 15/30% (11189). The Go reference leaves it out.
+                let warding = match rules {
+                    Rules::Forever => {
+                        1.0 + spell_data()
+                            .frost_warding
+                            .effect(dbcenums::A_ADD_PCT_MODIFIER, dbcenums::SPELLMOD_ALL_EFFECTS)
+                            .fraction_at(self.talents.i32("frost_warding"))
+                    }
+                    Rules::GoReference => 1.0,
+                };
                 Some(ArmorBuff {
                     label: "Ice Armor",
                     action: rank.id,
@@ -1130,12 +1140,14 @@ impl Mage {
                         (
                             Stat::Armor,
                             rank.effect(dbcenums::A_MOD_RESISTANCE, 1)
-                                .average(character_level()),
+                                .average(character_level())
+                                * warding,
                         ),
                         (
                             Stat::FrostResistance,
                             rank.effect(dbcenums::A_MOD_RESISTANCE, 16)
-                                .average(character_level()),
+                                .average(character_level())
+                                * warding,
                         ),
                     ]),
                     casting_regen: 0.0,
@@ -1167,7 +1179,7 @@ impl Mage {
     }
 
     fn register_armor_spells(&self, sim: &mut Sim, unit: UnitId) {
-        let Some(armor) = self.armor_buff() else {
+        let Some(armor) = self.armor_buff(sim.rules) else {
             return;
         };
         let casting_regen = armor.casting_regen;
