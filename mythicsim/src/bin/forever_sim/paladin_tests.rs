@@ -603,3 +603,86 @@ fn whole_retribution_builds_run() {
         assert!(error.message.contains(name), "{}", error.message);
     }
 }
+
+/// The builds of `fixtures/paladin_builds.py`, ForeverDB's at 60, through the engine because
+/// `forever-sim` refuses their Holy and Protection talents. The script ranks them, in raid gear.
+#[test]
+fn foreverdbs_retribution_builds_run() {
+    let case = &CASES[1];
+    let rotation = striking(case, case.command);
+    for talents in [
+        "050050002-503-05233011201301351",
+        "050050002-503-50233011201301351",
+        "0502521022--05233021201301351",
+        "05025210220101--0523301120130135",
+        "05025210221021--0523320120130033",
+        "50025010222101--5023310120130135",
+    ] {
+        let result = fight_as(&request(case, "", &rotation, 50), |proto| {
+            proto["raid"]["parties"][0]["players"][0]["talentsString"] = json!(talents);
+        });
+        // Holy Strike, Seal of Command's hit and its judgement.
+        for spell in [case.strike, 20424, 20968] {
+            assert!(landed(action(&result, spell)) > 0.0, "{talents}: {spell}");
+        }
+    }
+}
+
+/// The Paladin abilities on ForeverDB's list of buffs and nerfs
+/// (<https://foreverdb.net/data/buffs-nerfs.json>), at the highest rank and with a two-hander.
+#[test]
+fn the_changed_abilities_do_what_foreverdb_lists() {
+    let case = &CASES[1];
+    let run = |rotation: &[Value], change: &dyn Fn(&mut Value)| {
+        fight_as(&request(case, "", rotation, 100), change)
+    };
+    let least = |result: &Value, spell: u32| number(&action(result, spell)["hitRange"]["min"]);
+
+    // Seal of Righteousness takes 12% of Holy spell power and its judgement 42.9%. A Flask of
+    // Supreme Power adds 150.
+    let rotation = [seal(case.righteousness), cast(JUDGEMENT)];
+    let plain = run(&rotation, &|_| {});
+    let flask = run(&rotation, &|proto| {
+        proto["raid"]["parties"][0]["players"][0]["consumables"] = json!({"flaskId": 13512});
+    });
+    // Judgement of the Crusader adds "up to" 161: the same share of it as of spell power.
+    let start = json!({"cmp": {
+        "op": "OpLt", "lhs": {"currentTime": {}}, "rhs": {"const": {"val": "1s"}}
+    }});
+    let judged = [
+        cast_if(case.crusader, start),
+        cast(JUDGEMENT),
+        seal(case.righteousness),
+    ];
+    let crusader = run(&judged, &|_| {});
+    for (spell, share) in [(case.sealed, 0.12), (case.judged, 0.429)] {
+        for (result, power) in [(&flask, 150.0), (&crusader, 161.0)] {
+            let more = least(result, spell) - least(&plain, spell);
+            // The judgement rolls its damage, so the least hit is only near its minimum.
+            assert_near(more, share * power, 0.1, &format!("{spell} {power}"));
+        }
+    }
+
+    // Consecration ticks for 12 on everyone and 27 more on the first four enemies: "96 Holy damage
+    // over 8 sec" and "an additional 216".
+    for targets in [1, 4, 5] {
+        let result = run(&[cast(case.consecration)], &|proto| {
+            let target = proto["encounter"]["targets"][0].clone();
+            proto["encounter"]["targets"] = json!(vec![target; targets]);
+        });
+        let spells = player(&result)["actions"].as_array().unwrap();
+        let ground = spells
+            .iter()
+            .find(|action| action["id"]["spellId"] == case.consecration)
+            .unwrap();
+        for target in 0..targets {
+            let tick = number(&ground["targets"][target]["tickRange"]["max"]);
+            let expected = if target < 4 { 39.0 } else { 12.0 };
+            assert_near(tick, expected, 1e-9, &format!("{targets}: {target}"));
+        }
+    }
+
+    // Retribution Aura answers each swing that lands with 20.
+    let aura = swinging(request(case, "", &[seal(10301)], 100), 50.0, 2);
+    assert_near(least(&fight(&aura, &[]), 10301), 20.0, 1e-9, "aura");
+}

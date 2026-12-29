@@ -112,13 +112,13 @@ damage, cost, cast time and duration, at every rank.
 | --- | --- | --- |
 | Wrath | matches | 91 and 57.1% of spell power, 2 sec |
 | Starfire | matches | 471 at 58, 3.5 sec |
-| Hurricane | matches | 1,495 mana, 10 sec |
+| Hurricane | matches | 132 and 3% of spell power a second to each target, 1,495 mana, 10 sec |
 | Moonkin Aura | matches | 3% critical strike |
 | Faerie Fire | matches | 505 armor, 40 sec |
 | Thorns | matches | 18 damage |
 | Mark and Gift of the Wild | match | 385 armor, 16 to each stat, 27 to each resistance |
 | Demoralizing Roar | matches | 193 attack power, 30 sec |
-| Frenzied Regeneration | matches | 10 sec |
+| Frenzied Regeneration | matches | up to 10 Rage a second, 1% of maximum health a point, 10 sec |
 | Bear Form, Dire Bear Form | differ | threat x2.15 here and x1.3 there, as above |
 | Cat Form | matches | 100 Energy, 1 sec swing |
 | Claw | matches | 140% weapon damage and 115 |
