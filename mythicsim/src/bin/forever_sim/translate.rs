@@ -110,6 +110,38 @@ struct TargetSwing {
     attack_power: f64,
 }
 
+/// A Mage's or Warlock's choice: the names a request can use, the engine's, the level it is learned
+/// at and, for an armor, its ranks. The engine puts up no armor that `known_spells` leaves out.
+/// Molten Armor, Fel Armor and the Felguard have engine names but do nothing, so they are not here.
+type Choice = (&'static [&'static str], &'static str, u32, &'static [u32]);
+
+const MAGE_ARMORS: &[Choice] = &[
+    (
+        &["Ice Armor", "Frost Armor"],
+        "MageArmorFrostArmor",
+        30,
+        &[7302, 7320, 10219, 10220],
+    ),
+    (
+        &["Mage Armor"],
+        "MageArmorMageArmor",
+        34,
+        &[6117, 22782, 22783],
+    ),
+];
+const WARLOCK_ARMORS: &[Choice] = &[(
+    &["Demon Armor"],
+    "DemonArmor",
+    20,
+    &[706, 1086, 11733, 11734, 11735],
+)];
+const DEMONS: &[Choice] = &[
+    (&["Imp"], "Imp", 1, &[]),
+    (&["Voidwalker"], "Voidwalker", 10, &[]),
+    (&["Succubus"], "Succubus", 20, &[]),
+    (&["Felhunter"], "Felhunter", 30, &[]),
+];
+
 /// The most targets the engine fights at once (`core::fight::MAX_TARGETS`).
 const MAX_TARGETS: u32 = 5;
 
@@ -139,12 +171,81 @@ pub(super) struct Request {
     /// Execute's. Without it the target stays at full health.
     #[serde(default)]
     execute_phase: bool,
+    /// The armor spell a Mage or Warlock has up, none when left out.
+    armor: Option<String>,
+    /// The demon a Warlock has out, none when left out.
+    summon: Option<String>,
+    /// Whether `summon` was sacrificed before the pull, for Demonic Sacrifice.
+    #[serde(default)]
+    sacrifice_summon: bool,
+    /// The other demon sacrificed before the pull, for Demonic Pact.
+    pact_sacrifice: Option<String>,
 }
 
 impl Request {
     /// Whether the request sets up its targets, and so reads threat and damage taken back.
     pub(super) fn describes_targets(&self) -> bool {
         self.targets.is_some() || self.target_swing.is_some()
+    }
+
+    /// The engine's class options, empty for a request that sets none.
+    fn class_options(&self, class: &str) -> Result<Value, Error> {
+        let (armors, demons): (_, &[Choice]) = match class {
+            "ClassMage" => (MAGE_ARMORS, &[]),
+            "ClassWarlock" => (WARLOCK_ARMORS, DEMONS),
+            _ => (&[][..], &[]),
+        };
+        let mut options = json!({});
+        for (field, option, value, choices) in [
+            (
+                "armor",
+                if class == "ClassMage" {
+                    "defaultMageArmor"
+                } else {
+                    "armor"
+                },
+                &self.armor,
+                armors,
+            ),
+            ("summon", "summon", &self.summon, demons),
+            (
+                "pact_sacrifice",
+                "pactSacrifice",
+                &self.pact_sacrifice,
+                demons,
+            ),
+        ] {
+            let Some(value) = value else { continue };
+            let refuse = |reason: String| Err(Error::new(field, reason));
+            let Some((_, name, level, ranks)) = choices
+                .iter()
+                .find(|(names, ..)| names.iter().any(|name| key(name) == key(value)))
+            else {
+                return refuse(format!("unknown {class} {field} {value:?}"));
+            };
+            if self.level < *level {
+                return refuse(format!(
+                    "{value:?} is learned at level {level}, the character is {}",
+                    self.level
+                ));
+            }
+            if let Some(known) = &self.known_spells {
+                if !ranks.is_empty() && !ranks.iter().any(|rank| known.contains(rank)) {
+                    return refuse(format!("known_spells has no rank of {value:?}"));
+                }
+            }
+            options[option] = json!(name);
+        }
+        if self.sacrifice_summon {
+            if self.summon.is_none() {
+                return Err(Error::new(
+                    "sacrifice_summon",
+                    "sacrifice_summon needs a summon",
+                ));
+            }
+            options["sacrificeSummon"] = json!(true);
+        }
+        Ok(options)
     }
 
     pub(super) fn to_protojson(&self) -> Result<(Value, bool), Error> {
@@ -248,7 +349,7 @@ impl Request {
             "equipment": {"items": equipment},
             "rotation": {"type": "TypeAPL", "priorityList": rotation}
         });
-        player[spec] = json!({"options": {"classOptions": {}}});
+        player[spec] = json!({"options": {"classOptions": self.class_options(class.name)?}});
         if let Some(spells) = &self.known_spells {
             player["knownSpells"] = json!(spells);
         }

@@ -20,6 +20,18 @@ A `forever-sim` request can also set up its targets, at any level. `targets` is 
 
 `execute_phase`, `false` when left out, makes the target's health fall evenly to nothing over the fight. The last fifth is then below 20% health, where Execute and Hammer of Wrath can be cast, and a rotation's `isExecutePhase` reads true. The other health levels a spell or a rotation can ask about, 25%, 35%, 45% and 90%, follow the same line. Without it the target stays at full health until the fight ends.
 
+A Mage or Warlock can choose its armor and a Warlock its demons. Each field is left out by default, which means none:
+
+| Field | Class | Values, with the level each is learned at |
+| --- | --- | --- |
+| `armor` | Mage | `Ice Armor` or `Frost Armor`, both the known rank of Ice Armor (30); `Mage Armor` (34) |
+| `armor` | Warlock | `Demon Armor` (20) |
+| `summon` | Warlock | the demon that fights: `Imp` (1), `Voidwalker` (10), `Succubus` (20), `Felhunter` (30) |
+| `sacrifice_summon` | Warlock | `true` when `summon` was sacrificed before the pull, so it doesn't fight |
+| `pact_sacrifice` | Warlock | the other demon sacrificed before the pull while `summon` fights, for Demonic Pact |
+
+The sacrifice's bonus comes from the talent Demonic Sacrifice, and `pact_sacrifice` also needs Demonic Pact. `forever-sim` still refuses both talents, so until it accepts them `sacrifice_summon` only takes the demon away and `pact_sacrifice` changes nothing. A value the engine doesn't know or the character is too low for is refused by name, and so is an armor `known_spells` lists no rank of. Not modelled, and refused: Frost Armor before Ice Armor, Demon Skin, Molten Armor, Fel Armor, the Incubus and the Felguard.
+
 ## How preparation uses them
 
 `prepare/levels.rs` holds the character being prepared for the whole of preparation (`with_character`, the pattern `rotation::with_current_target` uses). Two readers follow it:
