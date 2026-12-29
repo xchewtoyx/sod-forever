@@ -91,6 +91,16 @@ const SUPPORTED: &[u32] = &[
     104909, // Improved Tranquility
     104913, // Improved Regrowth
     104910, // Wild Growth
+    104938, // Ferocity
+    104939, // Furor
+    104943, // Feral Swiftness
+    104940, // Feral Instinct
+    104941, // Brutal Impact
+    104942, // Thick Hide
+    104945, // Shredding Attacks
+    104948, // Savage Fury
+    104944, // Feral Charge
+    104946, // Sharpened Claws
 ];
 
 #[derive(Deserialize)]
