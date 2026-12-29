@@ -83,6 +83,14 @@ const SUPPORTED: &[u32] = &[
     104917, // Subtlety
     104916, // Gift of Nature
     104918, // Bloom
+    104915, // Tranquil Spirit
+    104914, // Improved Rejuvenation
+    104912, // Swiftmend
+    104921, // Nature's Swiftness
+    104911, // Living Spirit
+    104909, // Improved Tranquility
+    104913, // Improved Regrowth
+    104910, // Wild Growth
 ];
 
 #[derive(Deserialize)]

@@ -1019,3 +1019,301 @@ fn whole_early_restoration_builds_run() {
         }
     }
 }
+
+const REJUVENATION: [(u32, u32); 2] = [(40, 3627), (60, 9841)];
+const WILD_GROWTH: [(u32, u32); 2] = [(40, 408_120), (60, 1_238_215)];
+const SWIFTMEND: u32 = 18562;
+const NATURES_SWIFTNESS: u32 = 17116;
+
+/// Seconds a spell's casts took, on average.
+fn seconds(result: &Value, spell: u32) -> f64 {
+    let target = action(result, spell);
+    number(&target["castTimeMs"]) / number(&target["casts"]) / 1000.0
+}
+
+/// "Reduces the mana cost of your Healing Touch and Tranquility spells by 2/4/6/8/10%."
+#[test]
+fn tranquil_spirit_cheapens_healing_touch_and_tranquility() {
+    for (level, healing_touch, tranquility, regrowth) in
+        [(30, 5189, 740, 8940), (60, HEALING_TOUCH, 9863, 9858)]
+    {
+        for (spell, less) in [(healing_touch, 0.02), (tranquility, 0.02), (regrowth, 0.0)] {
+            let cost = |rank: u32| {
+                let talents = format!("--55500000{rank}");
+                let request = talented(level, "restoration", &talents, &[once(spell)], 10);
+                let (spent, casts) = rage(&fight(&request, &[]), spell);
+                spent / casts
+            };
+            for rank in 1..=5 {
+                let what = format!("L{level} {spell} rank {rank}");
+                let share = 1.0 - less * f64::from(rank);
+                assert_near(cost(rank) / cost(0), share, 1e-6, &what);
+            }
+        }
+    }
+}
+
+/// "Increases the effect of your Rejuvenation spell by 5/10/15%."
+#[test]
+fn improved_rejuvenation_raises_rejuvenation_only() {
+    for (level, rejuvenation, regrowth) in [(30, 2090, 8940), (60, 9841, 9858)] {
+        for (spell, more) in [(rejuvenation, 0.05), (regrowth, 0.0)] {
+            let tick = |rank: u32| {
+                let talents = format!("--555000000{rank}");
+                let request = talented(level, "restoration", &talents, &[cast(spell)], 50);
+                average(&ticking(&fight(&request, &[]), spell)["noncritHealingTicks"])
+            };
+            for rank in 1..=3 {
+                let what = format!("L{level} {spell} rank {rank}");
+                let share = 1.0 + more * f64::from(rank);
+                assert_near(tick(rank) / tick(0), share, 1e-6, &what);
+            }
+        }
+    }
+}
+
+/// "Instantly heals a target with your active Rejuvenation or Regrowth effect for an amount equal
+/// to the full duration of the periodic effect", and the effect runs on. Gift of Nature is in the
+/// ticks it copies.
+#[test]
+fn swiftmend_heals_for_a_whole_heal_over_time() {
+    for (level, rejuvenation, regrowth) in [(30, 2090, 8940), (60, 9841, 9858)] {
+        for (spell, ticks) in [(rejuvenation, 4.0), (regrowth, 7.0)] {
+            for talents in ["--55500000001", "--05500050001"] {
+                let mut swiftmend = cast(SWIFTMEND);
+                swiftmend["action"]["condition"] = json!({"and": {"vals": [
+                    before(8), {"auraIsActive": {"auraId": {"spellId": spell}}}
+                ]}});
+                let rotation = [once(spell), swiftmend];
+                let mut request = talented(level, "restoration", talents, &rotation, 200);
+                request["fight_length"] = json!(30);
+                let result = fight(&request, &[]);
+                let what = format!("L{level} {spell} {talents}");
+                let dot = ticking(&result, spell);
+                let lasted = number(&dot["ticks"]) + number(&dot["critTicks"]);
+                assert_eq!(lasted, 200.0 * ticks, "{what}");
+                let whole = average(&dot["noncritHealingTicks"]) * ticks;
+                let actions = player(&result)["actions"].as_array().unwrap();
+                let heal = actions
+                    .iter()
+                    .find(|action| action["id"]["spellId"] == SWIFTMEND)
+                    .unwrap();
+                let (hits, crits) = (
+                    number(&heal["targets"][1]["hits"]),
+                    number(&heal["targets"][1]["crits"]),
+                );
+                assert_eq!(hits + crits, 200.0, "{what}");
+                let expected = whole * (hits + 1.5 * crits);
+                assert_near(healed(&result, SWIFTMEND) / expected, 1.0, 1e-6, &what);
+            }
+        }
+    }
+}
+
+/// "When activated, your next Nature spell becomes an instant cast spell", every 3 minutes. The
+/// client row's mask names Wrath beside the heals; Starfire is Arcane.
+#[test]
+fn natures_swiftness_makes_only_the_next_nature_cast_instant() {
+    // Naturalist 5/5 is its prerequisite, and takes 0.5 sec off Healing Touch and Wild Growth.
+    let talents = "--5553335100013001";
+    let cases = [
+        ("restoration", HEALING_TOUCH, 3.0),
+        ("restoration", 9858, 2.0),
+        ("restoration", WILD_GROWTH[1].1, 2.5),
+        ("balance", 9912, 2.0),
+        ("balance", 9876, 3.5),
+    ];
+    for (spec, spell, cast_time) in cases {
+        let time = |rotation: &[Value]| {
+            seconds(
+                &fight(&talented(60, spec, talents, rotation, 20), &[]),
+                spell,
+            )
+        };
+        let what = format!("{spell}");
+        assert_near(time(&[once(spell)]), cast_time, 1e-6, &what);
+        // An instant cast still takes the 1.5 sec global cooldown.
+        let first = if spell == 9876 { cast_time } else { 1.5 };
+        let swift = once(NATURES_SWIFTNESS);
+        assert_near(time(&[swift.clone(), once(spell)]), first, 1e-6, &what);
+        // The second cast takes its full time again: Wild Growth waits for its cooldown.
+        let until = if spell == WILD_GROWTH[1].1 { 8 } else { 2 };
+        let both = time(&[swift, cast_if(spell, before(until))]);
+        let casts = if spell == 9876 { 1.0 } else { 2.0 };
+        assert_near(
+            both,
+            (first + cast_time * (casts - 1.0)) / casts,
+            1e-6,
+            &what,
+        );
+    }
+    // A spell that is already instant leaves it for the next cast.
+    let rotation = [
+        once(NATURES_SWIFTNESS),
+        once(9841),
+        cast_if(HEALING_TOUCH, before(2)),
+    ];
+    let result = fight(&talented(60, "restoration", talents, &rotation, 20), &[]);
+    assert_near(
+        seconds(&result, HEALING_TOUCH),
+        1.5,
+        1e-6,
+        "after Rejuvenation",
+    );
+    // Used whenever it is ready, it quickens two casts in 200 seconds.
+    let used = |rotation: &[Value]| {
+        let mut request = talented(60, "restoration", talents, rotation, 10);
+        request["fight_length"] = json!(200);
+        number(&action(&fight(&request, &[]), NATURES_SWIFTNESS)["casts"]) / 10.0
+    };
+    assert_near(
+        used(&[cast(NATURES_SWIFTNESS), cast(5185)]),
+        2.0,
+        1e-6,
+        "uses",
+    );
+}
+
+/// "Increases your Spirit by 5/10/15%", to a whole number of points.
+#[test]
+fn living_spirit_raises_spirit() {
+    for level in [40, 60] {
+        let spirit = |rank: u32| {
+            let talents = format!("--555000005000{rank}");
+            stats(&talented(level, "restoration", &talents, &[], 1))("Spirit")
+        };
+        for rank in 1..=3 {
+            let whole = (spirit(0) * (1.0 + 0.05 * f64::from(rank)) + 1e-9).floor();
+            assert_eq!(spirit(rank), whole, "L{level} rank {rank}");
+        }
+    }
+}
+
+/// "Reduces threat caused by Tranquility by 50/100% and its cooldown by 30/60%", from 5 minutes.
+#[test]
+fn improved_tranquility_cuts_its_threat_and_cooldown() {
+    for (level, tranquility) in [(40, 8918), (60, 9863)] {
+        for (rank, casts) in [(0, 1.0), (1, 2.0), (2, 3.0)] {
+            let talents = format!("--5550000050000{rank}");
+            let run = |spell: u32| {
+                let mut request = talented(level, "restoration", &talents, &[cast(spell)], 10);
+                request["fight_length"] = json!(250);
+                let result = fight(&request, &[]);
+                let actions = player(&result)["actions"].as_array().unwrap();
+                let heal = actions
+                    .iter()
+                    .find(|action| action["id"]["spellId"] == spell)
+                    .unwrap();
+                let target = &heal["targets"][1];
+                (
+                    number(&heal["targets"][0]["casts"]) / 10.0,
+                    number(&target["threat"]) / number(&target["healing"]),
+                )
+            };
+            let what = format!("L{level} rank {rank}");
+            let (cast, threat) = run(tranquility);
+            assert_near(cast, casts, 1e-6, &what);
+            assert_near(threat, 1.0 - 0.5 * f64::from(rank), 1e-6, &what);
+            assert_near(run(774).1, 1.0, 1e-6, &what);
+        }
+    }
+}
+
+/// "Increases the critical effect chance of your Regrowth spell by 10/20/30/40/50%."
+#[test]
+fn improved_regrowth_adds_crit_to_regrowth_only() {
+    for (level, regrowth, healing_touch) in [(40, 8941, 6778), (60, 9858, HEALING_TOUCH)] {
+        for (spell, more) in [(regrowth, 10.0), (healing_touch, 0.0)] {
+            let crit = |rank: u32| {
+                let talents = format!("--55500000430030{rank}");
+                let request = talented(level, "restoration", &talents, &[once(spell)], 5000);
+                let result = fight(&request, &[]);
+                let actions = player(&result)["actions"].as_array().unwrap();
+                let heal = actions
+                    .iter()
+                    .find(|action| action["id"]["spellId"] == spell)
+                    .unwrap();
+                crits(&heal["targets"][1])
+            };
+            for rank in 1..=5 {
+                let what = format!("L{level} {spell} rank {rank}");
+                assert_near(crit(rank) - crit(0), more * f64::from(rank), 3.0, &what);
+            }
+        }
+    }
+}
+
+/// "Heals the target and their party for 280 over 7 sec", 40 a tick on each of the five, most at
+/// first; a 3 sec cast every 6 sec. All five are counted on the one player healed.
+#[test]
+fn wild_growth_heals_a_party_of_five() {
+    for (level, spell) in WILD_GROWTH {
+        let run = |talents: &str, rotation: &[Value]| {
+            fight(&talented(level, "restoration", talents, rotation, 20), &[])
+        };
+        let talents = "--5503330053003001";
+        let result = run(talents, &[once(spell)]);
+        let dot = ticking(&result, spell);
+        let ticks = number(&dot["ticks"]) + number(&dot["critTicks"]);
+        assert_eq!(ticks, 20.0 * 35.0, "L{level}");
+        assert_near(seconds(&result, spell), 3.0, 1e-6, "cast");
+        if level == 40 {
+            // The trained rank's own 40 a tick, on average: no gear here has healing power.
+            assert_near(average(&dot["noncritHealingTicks"]), 40.0, 0.5, "tick");
+        }
+    }
+    // Naturalist takes 0.1 sec a rank off its cast and Gift of Nature adds 2% a rank.
+    let spell = WILD_GROWTH[1].1;
+    for rank in 0..=5 {
+        let run = |talents: &str| {
+            let request = talented(60, "restoration", talents, &[once(spell)], 20);
+            let result = fight(&request, &[]);
+            (seconds(&result, spell), healed(&result, spell))
+        };
+        let what = format!("rank {rank}");
+        let (time, _) = run(&format!("--55{rank}3335153003001"));
+        assert_near(time, 3.0 - 0.1 * f64::from(rank), 1e-6, &what);
+        let (_, more) = run(&format!("--555333{rank}153003001"));
+        let (_, untalented) = run("--5553330153003001");
+        assert_near(more / untalented, 1.0 + 0.02 * f64::from(rank), 1e-6, &what);
+    }
+}
+
+/// Whole legal builds: ForeverDB's best Restoration build at 60, and its talents a level 40 has
+/// points for.
+#[test]
+fn whole_restoration_builds_run() {
+    for (at, (level, talents)) in [
+        (40, "--0551005103113051"),
+        (60, "552022011--0553005103113051"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let (rejuvenation, wild_growth) = (REJUVENATION[at].1, WILD_GROWTH[at].1);
+        let (regrowth, healing_touch) = [(8941, 6778), (9858, HEALING_TOUCH)][at];
+        let up = |spell: u32| json!({"auraIsActive": {"auraId": {"spellId": spell}}});
+        let rotation = [
+            cast(NATURES_SWIFTNESS),
+            cast_if(SWIFTMEND, up(rejuvenation)),
+            cast_if(rejuvenation, json!({"not": {"val": up(rejuvenation)}})),
+            cast(wild_growth),
+            cast_if(regrowth, json!({"not": {"val": up(regrowth)}})),
+            cast(healing_touch),
+        ];
+        let request = talented(level, "restoration", talents, &rotation, 20);
+        let result = simulate(request.to_string().as_bytes()).unwrap();
+        assert!(result.hps > Some(0.0));
+        for spell in [
+            NATURES_SWIFTNESS,
+            SWIFTMEND,
+            rejuvenation,
+            wild_growth,
+            regrowth,
+            healing_touch,
+        ] {
+            let mut casts = result.casts.iter().filter(|cast| cast.casts > 0);
+            assert!(casts.any(|cast| cast.spell_id == spell), "L{level} {spell}");
+        }
+    }
+}

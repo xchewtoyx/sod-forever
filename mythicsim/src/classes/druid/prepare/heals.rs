@@ -6,7 +6,7 @@
 //! duration of the Druid's active Rejuvenation or Regrowth and leaves its ticks running
 //! (`classes::druid::spells::swiftmend`). Tranquility heals the party over its
 //! channel, and Nature's Swiftness makes the next Healing Touch or Regrowth instant (and, under
-//! Forever's rules since the hotfixes of 10 November 2026, Wild Growth).
+//! Forever's rules, Wrath and, since the hotfixes of 10 November 2026, Wild Growth).
 
 use crate::contracts::prepared_v2::ActionId;
 use crate::prepare::heals::{
@@ -61,11 +61,13 @@ const HEAL_TALENTS: &[(&str, i32, i32)] = &[
 /// two of their 3 second ticks.
 const NATURES_SPLENDOR_TICKS: &[(i64, i32)] = &[(masks::REJUVENATION, 1), (masks::REGROWTH, 2)];
 
-/// The heals Nature's Swiftness makes instant: Wild Growth too under Forever's rules (hotfixes of
-/// 10 November 2026).
+/// The spells Nature's Swiftness makes instant. Under Forever's rules also Wild Growth (hotfixes of
+/// 10 November 2026) and Wrath, which its row's mask names: "your next Nature spell".
 fn natures_swiftness_mask(rules: Rules) -> i64 {
     match rules {
-        Rules::Forever => masks::HEALING_TOUCH | masks::REGROWTH | masks::WILD_GROWTH,
+        Rules::Forever => {
+            masks::HEALING_TOUCH | masks::REGROWTH | masks::WILD_GROWTH | masks::WRATH
+        }
         Rules::GoReference => masks::HEALING_TOUCH | masks::REGROWTH,
     }
 }
@@ -223,8 +225,8 @@ impl Druid {
     /// Nature's Swiftness (17116): on use, the next Healing Touch or Regrowth casts at once; a
     /// 3 minute cooldown. Its aura's mods are the row's, on the druid's heals with a cast time.
     /// Blizzard's hotfixes of 10 November 2026: "Nature's Swiftness now also makes Wild Growth
-    /// instant", under Forever's rules only. The row's mask still names the two heals; the
-    /// reference keeps them.
+    /// instant", under Forever's rules only; the pinned row's mask doesn't name it yet. The
+    /// reference keeps the two heals.
     pub(super) fn register_natures_swiftness(&self, sim: &mut Sim) {
         if !self.talents.bool("natures_swiftness") {
             return;
@@ -305,6 +307,21 @@ impl Druid {
                     spell_flag: SpellFlag::HELPFUL,
                     kind: SpellModType::DotDamageDonePct,
                     float_value: Ladder::talent(17104, 5).effect_at(1).fraction_at(gift),
+                    ..SpellModConfig::default()
+                },
+            );
+        }
+        // Improved Tranquility: 50/100% less threat and a 30/60% shorter cooldown.
+        let improved = crate::prepare::heals::talent_rank(&self.talents, "improved_tranquility");
+        if sim.rules == Rules::Forever && improved > 0 {
+            let row = Ladder::talent(17123, 2).rank(improved);
+            heal_talent_mod(sim, self.unit, row.effect_n(2));
+            sim.add_static_mod(
+                self.unit,
+                SpellModConfig {
+                    class_mask: masks::TRANQUILITY,
+                    kind: SpellModType::ThreatMultiplierPct,
+                    float_value: row.effect_n(1).percent(),
                     ..SpellModConfig::default()
                 },
             );

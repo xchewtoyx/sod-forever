@@ -971,8 +971,8 @@ pub(crate) fn export_effects(env: &Environment, unrepresented: &mut Vec<String>)
 
 /// Nature's Swiftness (the Shaman's 16188, the Druid's 17116): the next spell its mods change
 /// that has a cast time is instant, and its cast spends the aura. A healer sim's heals, and under
-/// Forever's rules an Elemental or Enhancement Shaman's Lightning Bolt and Chain Lightning when a
-/// rotation casts it.
+/// Forever's rules a Balance Druid's Wrath, or an Elemental or Enhancement Shaman's Lightning Bolt
+/// and Chain Lightning, when a rotation casts it.
 fn natures_swiftness_effects(env: &Environment) -> Vec<Value> {
     let unit = env.player;
     let book = &env.sim.unit(unit).spellbook;

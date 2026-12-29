@@ -904,8 +904,8 @@ the Go goldens and exporter uses. The departures:
     has no guardian. The level 60 raid logs of 19 December 2026 replace the scaled model (see the
     Summon Hawk bullet above).
   - Restoration: "Nature's Swiftness now also makes Wild Growth instant." The talent's cast time
-    mod reaches Wild Growth beside Healing Touch and Regrowth; its row still names the two, which
-    the reference keeps (`tests/hotfix_20261110.rs`).
+    mod reaches Wild Growth beside Healing Touch and Regrowth; its pinned row does not name it, and
+    the reference keeps the two (`tests/hotfix_20261110.rs`).
 - Hotfix push 113718 (`tests/hotfix_113718.rs`, Forever preparation, the reference keeps the frozen
   rows): Wild Growth's periodic heal takes 0.066 of spell power a tick at every rank (was 0.033,
   `WILD_GROWTH_TICK_COEFFICIENTS_113718`). The push is in the client's hotfix file, not in any patch
@@ -1271,6 +1271,15 @@ the Go goldens and exporter uses. The departures:
   Gift of Nature (17104) raises Tranquility too, which its client row names and its text ("all your
   healing spells") covers; the reference has no Tranquility. Bloom heals for 100% of Spirit when a
   heal runs out, and nothing here dispels one, so its 50% is never seen.
+- The later Restoration talents that `forever-sim` accepts, from ForeverDB's per-rank data. Nature's
+  Swiftness (17116) makes the next Wrath instant too: its text says "your next Nature spell" and its
+  client row's mask names Wrath, so a Balance Druid has it as well. It has no effect on Starfire, an
+  Arcane spell. Improved Tranquility (17123) takes 50/100% off Tranquility's threat and 30/60% off its
+  cooldown; the reference has neither.
+  Some of their worth waits on a missing mechanic, because a `forever-sim` Druid has one player to
+  heal and that player's health doesn't matter: the five heals of Wild Growth and of Tranquility
+  are all counted on that one, and an instant heal from Nature's Swiftness is worth only the cast
+  time it saves.
 - The launch client's Shaman Enhancement tree, Holy Shield's fourth rank, the Orc racial Command
   and the Mage's Clearcasting (the notes of 2 November 2026 and the live data of 4 November,
   Forever preparation; the reference keeps its own order and rows). The Shaman reads talent
