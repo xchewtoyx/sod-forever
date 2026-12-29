@@ -129,6 +129,9 @@ pub(super) struct Request {
     rotation: Option<Vec<Value>>,
     targets: Option<u32>,
     target_swing: Option<TargetSwing>,
+    /// Whether the player stands behind the target, where it can't parry or block.
+    #[serde(default)]
+    behind_target: bool,
 }
 
 impl Request {
@@ -234,7 +237,7 @@ impl Request {
         let mut player = json!({
             "name": "Levelling",
             "class": class.name, "race": race, "level": self.level,
-            "talentsString": talents, "inFrontOfTarget": true,
+            "talentsString": talents, "inFrontOfTarget": !self.behind_target,
             "equipment": {"items": equipment},
             "rotation": {"type": "TypeAPL", "priorityList": rotation}
         });

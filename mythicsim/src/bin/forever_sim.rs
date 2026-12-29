@@ -52,6 +52,9 @@ struct Response {
     dps: Option<f64>,
     error: Option<Error>,
     casts: Vec<Cast>,
+    /// Healing a second, for a player that heals.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    hps: Option<f64>,
     /// Threat and damage taken a second, for a request that sets up its targets.
     #[serde(skip_serializing_if = "Option::is_none")]
     tps: Option<f64>,
@@ -65,6 +68,7 @@ impl From<Error> for Response {
             dps: None,
             error: Some(error),
             casts: Vec::new(),
+            hps: None,
             tps: None,
             dtps: None,
         }
@@ -206,6 +210,9 @@ fn response(result: &Value) -> Response {
         dps: Some(result["raidMetrics"]["dps"]["avg"].as_f64().unwrap_or(0.0)),
         error: None,
         casts: casts.into_values().collect(),
+        hps: result["raidMetrics"]["hps"]["avg"]
+            .as_f64()
+            .filter(|hps| *hps > 0.0),
         tps: None,
         dtps: None,
     }
@@ -275,6 +282,10 @@ fn main() -> ExitCode {
 #[cfg(test)]
 #[path = "forever_sim/warrior_tests.rs"]
 mod warrior_tests;
+
+#[cfg(test)]
+#[path = "forever_sim/druid_tests.rs"]
+mod druid_tests;
 
 #[cfg(test)]
 mod tests {

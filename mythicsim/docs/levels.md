@@ -16,6 +16,8 @@ Without an export, `forever-sim sheet` builds the sheet from a `forever-sim` req
 
 A `forever-sim` request can also set up its targets, at any level. `targets` is how many copies of the target the player fights, 1 to 5. `target_swing` makes each of them swing at the player: `{"min_damage": 20, "max_damage": 30, "speed": 2}`, damage before the player's armor, avoidance and block, and seconds between swings. All three are required, because the engine holds no mob damage to fall back on. With either field the response adds `tps` and `dtps`, threat and damage taken a second; without them it reads as before. The swing carries no crushing blows, parry haste or attack power. Classes the engine does not fight several swinging targets with are refused by name.
 
+`behind_target`, `false` when left out, puts the player behind the target. From there the target can't parry or block, and Shred and Backstab land; from the front they never do. The response adds `hps`, healing a second, whenever the player heals. No `hps` means no healing.
+
 ## How preparation uses them
 
 `prepare/levels.rs` holds the character being prepared for the whole of preparation (`with_character`, the pattern `rotation::with_current_target` uses). Two readers follow it:
