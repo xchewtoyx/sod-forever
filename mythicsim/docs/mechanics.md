@@ -1436,6 +1436,12 @@ the Go goldens and exporter uses. The departures:
   Warrior's. The reference reads only the Warlock's copy, which is always down, so a rotation that
   casts the curse while it is missing cast it about 75 times in a two minute fight
   (`tests/warlock_raid_curse_20261229.rs`).
+- A Seal of Righteousness hit adds 7.65% of Holy spell power with a one-hander and 12% with a
+  two-hander, at every rank and weapon speed. The client's tooltip variables say so, `$1h=${0.0765*$SPH}`
+  and `$2h=${0.12*$SPH}` (`SpellDescriptionVariables` 1023, build 1.60.1.71619), and all eight ranks
+  use them. The reference takes half the judgement row's share, and 1.2 times that on a two-hander:
+  10% and 12% from rank 4, and less at ranks 1 to 3 (2.9%, 6.25% and 9.25% with a one-hander). No
+  combat log has been checked for either.
 - A multidot of a Warlock's bane leaves the Warlock's other bane alone
   (`multidot_keeps_other_bane`, Forever preparation). A target carries one bane of each Warlock,
   so casting Bane of Agony where the Warlock's Bane of Doom sits fades the Doom (`takeBaneSlot`),

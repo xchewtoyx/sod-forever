@@ -240,8 +240,8 @@ impl Paladin {
         };
         sim.register_spell(unit, judgement);
 
-        let coefficient =
-            righteousness_hit_coefficient(per_hit.coeff(), self.main_hand_is_two_hand(sim, unit));
+        let two_hand = self.main_hand_is_two_hand(sim, unit);
+        let coefficient = righteousness_hit_coefficient(sim.rules, per_hit.coeff(), two_hand);
         sim.register_spell(
             unit,
             SpellConfig {
@@ -695,12 +695,15 @@ impl Paladin {
     }
 }
 
-/// Go `sealOfRighteousnessHitCoefficient` with `SealOfRighteousnessSpellPowerFixed` on (MythicSim
-/// patch 158): the judgement dummy's share, x1.2 on a two-hander, halved.
-pub(super) fn righteousness_hit_coefficient(dummy: f64, two_hand: bool) -> f64 {
-    let mut coefficient = dummy;
-    if two_hand {
-        coefficient *= 1.2;
+/// The share of Holy spell power a Seal of Righteousness hit adds. Forever's client gives it by hand,
+/// the same for every rank ($<1h> and $<2h> in the tooltip, `SpellDescriptionVariables` 1023). The
+/// reference is Go `sealOfRighteousnessHitCoefficient` with `SealOfRighteousnessSpellPowerFixed` on
+/// (MythicSim patch 158): the judgement dummy's share, x1.2 on a two-hander, halved.
+pub(super) fn righteousness_hit_coefficient(rules: Rules, dummy: f64, two_hand: bool) -> f64 {
+    match (rules, two_hand) {
+        (Rules::Forever, true) => 0.12,
+        (Rules::Forever, false) => 0.0765,
+        (_, true) => dummy * 1.2 / 2.0,
+        (_, false) => dummy / 2.0,
     }
-    coefficient / 2.0
 }
