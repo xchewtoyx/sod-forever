@@ -574,9 +574,12 @@ impl Warrior {
     /// Go `registerSunderArmor`.
     pub(super) fn register_sunder_armor(&self, sim: &mut Sim, unit: UnitId) {
         let rank = spell_data().sunder_armor.highest();
-        let auras = new_enemy_aura_array(sim, |sim, target| {
-            generated::SUNDER_ARMOR.aura(sim, target, true, 0, 0.0)
-        });
+        // The debuff of the rank the warrior casts; the generated row is rank 5's.
+        let mut debuff = generated::SUNDER_ARMOR;
+        if sim.rules == Rules::Forever {
+            debuff.spell = rank.id;
+        }
+        let auras = new_enemy_aura_array(sim, |sim, target| debuff.aura(sim, target, true, 0, 0.0));
         let related = aura_array_to_map(sim, &auras);
         sim.register_spell(
             unit,

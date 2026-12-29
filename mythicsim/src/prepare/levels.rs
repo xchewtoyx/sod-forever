@@ -350,7 +350,7 @@ pub(crate) fn rewrite_rotations(request: &mut serde_json::Value, character: &Cha
             .or_else(|| known_family_rank(id, character))
             .filter(|known| *known != id)
     };
-    // Some auras keep the top rank's ID at 60 whichever rank is cast (Sunder Armor's), so when the
+    // Some auras keep the top rank's ID at 60 whichever rank is cast (Thunder Clap's), so when the
     // known rank has no aura, a check of any rank reads the one its cast puts up.
     let shared_aura = |id: i32| -> Option<i32> {
         let rank = known(id).unwrap_or(id);

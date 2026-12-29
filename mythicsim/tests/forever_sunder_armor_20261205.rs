@@ -166,3 +166,20 @@ fn iceblade_hacker_skips_a_landed_sunder_armor() {
     // December 2026 Sunder Armor, which deals none, rolls nothing.
     assert_eq!(frost, autos, "{autos} autos and {sunders} Sunder Armor");
 }
+
+/// The raid's Sunder Armor is rank 5's whichever rank the warrior knows, and it holds the category
+/// from the pull, so a warrior who knows only rank 4 fights as one who knows rank 5.
+#[test]
+fn the_raids_sunder_armor_keeps_its_own_rank() {
+    let dps = |raid: bool, known: i64| {
+        let mut request = request(raid, false, 200);
+        sunder_only(&mut request, false);
+        // Defensive Stance and one rank of Sunder Armor.
+        player(&mut request)["knownSpells"] = json!([71, known]);
+        simulate(&request)["raidMetrics"]["dps"]["avg"]
+            .as_f64()
+            .unwrap()
+    };
+    assert_eq!(dps(true, 11596), dps(true, SUNDER));
+    assert!(dps(false, 11596) < dps(false, SUNDER));
+}
