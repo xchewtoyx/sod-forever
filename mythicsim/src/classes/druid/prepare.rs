@@ -676,7 +676,12 @@ impl PrepAgent for Druid {
     fn initialize(&mut self, sim: &mut Sim, _unit: UnitId) {
         self.initialize_druid(sim);
         match self.spec {
-            Spec::Balance => self.register_balance_spells(sim),
+            Spec::Balance => {
+                self.register_balance_spells(sim);
+                if sim.rules == Rules::Forever {
+                    self.register_natures_swiftness(sim);
+                }
+            }
             Spec::FeralCat => self.register_feral_cat_spells(sim),
             Spec::FeralBear => self.register_feral_tank_spells(sim),
             Spec::Restoration => {
