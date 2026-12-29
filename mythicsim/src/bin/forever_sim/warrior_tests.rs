@@ -1569,8 +1569,8 @@ fn level_60_keeps_a_named_rank_that_is_known() {
     assert!(rage(&fight(&request, &[]), 10448).1 > 0.0);
 }
 
-/// Sunder Armor's debuff keeps the top rank's ID, so a check of its stacks stays as named while the
-/// cast becomes the known rank. An ID counts however it is written.
+/// Sunder Armor's debuff has the known rank's ID, so a check of its stacks follows the cast to that
+/// rank. An ID counts however it is written.
 #[test]
 fn level_60_checks_the_aura_that_the_known_rank_puts_up() {
     let run = |sunder: Value, known: u32| {
@@ -1590,8 +1590,8 @@ fn level_60_checks_the_aura_that_the_known_rank_puts_up() {
     }
 }
 
-/// The debuffs of Sunder Armor and Thunder Clap keep the top rank's ID, so naming any rank in the
-/// cast and the check gives the fight that naming the top rank does.
+/// Sunder Armor's debuff has the known rank's ID and Thunder Clap's keeps the top rank's, and either
+/// way naming any rank in the cast and the check gives the fight that naming the top rank does.
 #[test]
 fn level_60_sees_its_own_debuff_whichever_rank_is_named() {
     let few = |aura: u32| {
@@ -1626,6 +1626,47 @@ fn level_60_sees_its_own_debuff_whichever_rank_is_named() {
         let always = json!({"const": {"val": "true"}});
         assert!(rage(&run(known, known, always), known).1 > 1.2 * rage(&right, known).1);
     }
+}
+
+/// Each rank a level 60 Warrior knows takes off its own client row's armor (aura 22 of the spell in
+/// `data/spells.jsonl`, five stacks), so rank 4 does less damage than rank 5.
+#[test]
+fn level_60_sunders_the_armor_of_the_known_rank() {
+    let mut dps = Vec::new();
+    for (sunder, armor) in [
+        (7386, 90.0),
+        (7405, 180.0),
+        (8380, 270.0),
+        (11596, 360.0),
+        (11597, 450.0),
+    ] {
+        let mut request = late(60, DAGGERS[0], "", &[cast(BATTLE), cast(sunder)], 200);
+        request["known_spells"] = json!([BATTLE, sunder]);
+        dps.push(number(&player(&fight(&request, &[]))["dps"]["avg"]));
+
+        let request: translate::Request = serde_json::from_value(request).unwrap();
+        let (request, auto) = request.to_protojson().unwrap();
+        let bytes = serde_json::to_vec(&request).unwrap();
+        let prepared =
+            forever_engine::levelling::prepare_request(&bytes, "test", auto, false).unwrap();
+        let prepared = serde_json::to_value(prepared).unwrap();
+        let effects = prepared["effects"].as_array().unwrap().iter();
+        let stacks = effects
+            .filter_map(|effect| effect["armor_by_stacks"].as_array())
+            .find(|stacks| !stacks.is_empty())
+            .unwrap();
+        assert_eq!(stacks.len(), 6);
+        for (count, left) in stacks.iter().enumerate() {
+            let taken = number(&stacks[0]) - number(left);
+            assert_near(
+                taken,
+                armor * count as f64,
+                1e-9,
+                &format!("{sunder} {count}"),
+            );
+        }
+    }
+    assert!(dps.windows(2).all(|ranks| ranks[0] < ranks[1]), "{dps:?}");
 }
 
 /// Holy Shock's heal follows the rank of its damage, the only one a spellbook lists.
