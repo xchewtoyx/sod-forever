@@ -1,6 +1,7 @@
 //! Nature's Grace (16880, aura 16886), from Go sim/druid/talents_balance.go
 //! `applyNaturesGrace`: a damaging spell crit grants cast speed and a shorter GCD. Forever
-//! replaces the cast time cut on the next cast with this haste buff.
+//! replaces the cast time cut on the next cast with this haste buff, and a direct heal's crit
+//! grants it too.
 
 use crate::core::fight::{
     Agent, AuraRef, Fight, ModId, ModKind, SpellId, SpellResult, OUTCOME_CRIT,
@@ -45,7 +46,7 @@ pub(crate) fn bind<A: Agent>(
 }
 
 impl NaturesGrace {
-    /// The trigger: a crit from a damaging Druid spell, handled at once.
+    /// The trigger: a crit from a listened Druid spell, handled at once.
     pub(crate) fn on_spell_hit_dealt<A: Agent>(
         &self,
         fight: &mut Fight<A>,

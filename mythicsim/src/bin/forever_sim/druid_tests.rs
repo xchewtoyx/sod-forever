@@ -3,7 +3,8 @@
 //! (<https://foreverdb.net/data/classes.json>, read 28 December 2026).
 
 use super::warrior_tests::{
-    action, assert_near, cast, fight, fight_as, landed, number, player, rage, swinging,
+    action, assert_near, cast, cast_if, fight, fight_as, landed, number, player, procs, rage,
+    swinging, taken,
 };
 use super::*;
 use serde_json::json;
@@ -50,6 +51,7 @@ fn healing_is_reported_only_for_a_player_that_heals() {
 }
 
 /// A level with the ranks of the damage spells known there.
+#[derive(Clone, Copy)]
 struct Case {
     level: u32,
     starfire: u32,
@@ -373,8 +375,326 @@ fn accepts_the_early_balance_talents() {
             assert!(casts.any(|cast| cast.spell_id == spell), "{spell}");
         }
     }
-    let error = simulate(casting(60, "553222311", 9912, 1).to_string().as_bytes());
+    // A Feral talent, by name.
+    let error = simulate(casting(60, "-5", 9912, 1).to_string().as_bytes());
     let error = error.err().unwrap();
     assert_eq!(error.code, "unsupported_talents");
-    assert!(error.message.contains("Insect Swarm"), "{}", error.message);
+    assert!(error.message.contains("Ferocity"), "{}", error.message);
+}
+
+/// The later talents' two levels: Moonkin Form needs 40.
+const LATE: [Case; 2] = [
+    Case {
+        level: 40,
+        starfire: 8950,
+        wrath: 5180,
+        moonfire: 8929,
+    },
+    CASES[1],
+];
+/// Robes of Dark Summons, a chest with 84 armor and no agility.
+const ROBE: u32 = 280_057;
+const ECLIPSE: u32 = 408_255;
+
+fn active(aura: u32) -> Value {
+    json!({"auraIsActive": {"auraId": {"spellId": aura}}})
+}
+
+/// Before this many seconds, so every cast begun is finished in the 20 a fight lasts.
+fn before(seconds: u32) -> Value {
+    json!({"cmp": {
+        "op": "OpLt", "lhs": {"currentTime": {}}, "rhs": {"const": {"val": format!("{seconds}s")}}
+    }})
+}
+
+/// "Decreasing their chance to hit with attacks by 2% and causing 48 Nature damage over 12 sec",
+/// a tick every 2 seconds, and 15, 20, 25 and 31 a tick from the trained ranks
+/// (<https://foreverdb.net/data/simdata.json>). Genesis raises the ticks and Nature's Splendor
+/// adds one.
+#[test]
+fn insect_swarm_ticks_for_its_rank() {
+    for (level, spell, tick) in [
+        (25, 5570, 8.0),
+        (30, 24974, 15.0),
+        (40, 24975, 20.0),
+        (50, 24976, 25.0),
+        (60, 24977, 31.0),
+    ] {
+        // Nature's Splendor's one point goes to Improved Entangling Roots in the first build.
+        for (talents, more, ticks) in [
+            ("503222101", 1.0, 6.0),
+            ("503222011", 1.0, 7.0),
+            ("550220011", 1.1, 7.0),
+        ] {
+            let what = format!("L{level} {talents}");
+            let request = talented(level, "balance", talents, &[once(spell)], 200);
+            let result = fight(&request, &[]);
+            let target = action(&result, spell);
+            let landed = number(&target["casts"]) - number(&target["misses"]);
+            let all = number(&target["ticks"]) + number(&target["critTicks"]);
+            assert_near(average(&target["tickRange"]), tick * more, 1e-6, &what);
+            assert_near(all / landed, ticks, 1e-6, &what);
+        }
+    }
+    // The hit chance has no part in a swinging target's blows, which is refused, not ignored.
+    let request = talented(60, "balance", "503222011", &[cast(24977)], 10);
+    let request = swinging(request, 10.0, 1).to_string();
+    let refused = simulate(request.as_bytes()).err().unwrap().message;
+    assert!(refused.contains("changes the target's swings"), "{refused}");
+}
+
+/// "Increases the critical strike damage bonus of your Arcane and Nature spells by
+/// 20/40/60/80/100%", from half the hit.
+#[test]
+fn vengeance_raises_the_crit_bonus() {
+    for case in &LATE {
+        for spell in [case.wrath, case.starfire, case.moonfire] {
+            for rank in 0..=5 {
+                let talents = format!("553220010{rank}");
+                let result = fight(&casting(case.level, &talents, spell, 2000), &[]);
+                let target = action(&result, spell);
+                let bonus = average(&target["critRange"]) / average(&target["hitRange"]) - 1.0;
+                let what = format!("L{} {spell} rank {rank}", case.level);
+                assert_near(bonus, 0.5 * (1.0 + 0.2 * f64::from(rank)), 0.02, &what);
+            }
+        }
+    }
+}
+
+/// "All non-periodic spell criticals grace you with a blessing of nature, increasing your
+/// spellcasting speed and reducing your global cooldown by 10% for 3 sec."
+#[test]
+fn natures_grace_quickens_casts_after_a_crit() {
+    for case in &LATE {
+        // Every spell that lands is a crit.
+        let run = |talents: &str, spell: u32| {
+            let rotation = [cast_if(spell, before(8))];
+            let request = talented(case.level, "balance", talents, &rotation, 100);
+            fight_as(&request, |proto| {
+                let player = &mut proto["raid"]["parties"][0]["players"][0];
+                if case.level < 60 {
+                    player["characterSheet"]["spellCrit"] = json!(vec![200.0; 6]);
+                } else {
+                    let mut stats = [0.0; 14];
+                    stats[13] = 14.0 * 200.0;
+                    player["bonusStats"] = json!({"stats": stats});
+                }
+            })
+        };
+        for spell in [case.starfire, case.moonfire] {
+            let (with, without) = (run("5532223000001", spell), run("5532223", spell));
+            // The first cast has no crit before it, and a miss lets the 3 seconds run out.
+            let time = |result: &Value| {
+                let target = action(result, spell);
+                let casts = number(&target["casts"]);
+                let slow = 100.0 + number(&target["misses"]);
+                (number(&target["castTimeMs"]) / 1000.0, casts, slow)
+            };
+            let what = format!("L{} {spell}", case.level);
+            let base = if spell == case.starfire { 3.0 } else { 1.5 };
+            // Moonfire's time is its global cooldown, which loses 10% and then to the haste.
+            let quick = if spell == case.starfire {
+                3.0 / 1.1
+            } else {
+                1.35 / 1.1
+            };
+            let (seconds, casts, _) = time(&without);
+            assert_near(seconds / casts, base, 1e-6, &what);
+            let (seconds, casts, slow) = time(&with);
+            let least = (100.0 * base + (casts - 100.0) * quick) / casts;
+            let most = (slow * base + (casts - slow) * quick) / casts;
+            assert!(
+                least - 1e-5 < seconds / casts && seconds / casts < most + 1e-5,
+                "{what} {least} {} {most}",
+                seconds / casts
+            );
+        }
+    }
+}
+
+/// "All non-periodic spell criticals": a direct heal's crit too, and not a heal over time's.
+#[test]
+fn natures_grace_hears_direct_heals() {
+    for (level, healing_touch, regrowth, rejuvenation) in
+        [(40, 6778, 8940, 3627), (60, HEALING_TOUCH, 9858, 9841)]
+    {
+        let run = |spell: u32| {
+            let rotation = [cast(spell)];
+            let talents = "5532223000001";
+            let request = talented(level, "restoration", talents, &rotation, 500);
+            let result = fight(&request, &[]);
+            let target = &player(&result)["actions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|action| action["id"]["spellId"] == spell)
+                .unwrap()["targets"][1];
+            (procs(&result, 16886, 500.0), number(&target["crits"]))
+        };
+        for spell in [healing_touch, regrowth] {
+            let (procs, crits) = run(spell);
+            assert!(
+                crits > 50.0 && procs > 0.8 * crits,
+                "L{level} {spell}: {procs} {crits}"
+            );
+        }
+        assert_near(run(rejuvenation).0, 0.0, 1e-9, "Rejuvenation");
+    }
+}
+
+/// "Increases the critical strike chance of your Wrath spell by 7/13/20%, and your Wrath spell
+/// reduces the cast time of your next 2 Starfire spells by 0.17/0.33/0.50 sec. Stores up to 4
+/// charges."
+#[test]
+fn eclipse_crits_with_wrath_and_quickens_starfire() {
+    for case in &LATE {
+        let crit = |rank: u32| {
+            let talents = format!("5532223000000{rank}");
+            let result = fight(&casting(case.level, &talents, case.wrath, 4000), &[]);
+            crits(action(&result, case.wrath))
+        };
+        let untalented = crit(0);
+        for (rank, more, cut) in [(1, 7.0, 0.17), (2, 13.0, 0.33), (3, 20.0, 0.5)] {
+            let what = format!("L{} rank {rank}", case.level);
+            let talents = format!("5532223000000{rank}");
+            assert_near(crit(rank) - untalented, more, 0.8, &what);
+
+            // One Wrath, then three, then Starfire while a charge is left.
+            for (seconds, charges) in [(1, 2.0), (4, 4.0)] {
+                let rotation = [
+                    cast_if(case.wrath, before(seconds)),
+                    cast_if(case.starfire, active(ECLIPSE)),
+                ];
+                let request = talented(case.level, "balance", &talents, &rotation, 500);
+                let result = fight(&request, &[]);
+                let starfire = action(&result, case.starfire);
+                let time = number(&starfire["castTimeMs"]) / number(&starfire["casts"]) / 1000.0;
+                assert_near(time, 3.0 - cut, 1e-6, &what);
+                let each = number(&starfire["casts"]) / 500.0;
+                assert!(each <= charges && each > 0.9 * charges, "{what} {each}");
+            }
+        }
+    }
+}
+
+/// "Increasing Arcane and Nature damage done by 10%, Omen of Clarity's chance to trigger by 100%,
+/// Armor contribution from items by 360%, and all party or raid members within 45 yards have
+/// their Critical Strike chance increased by 3%." A Balance Druid with the talent fights in the
+/// form from the start.
+#[test]
+fn moonkin_form_raises_damage_crit_armor_and_omen() {
+    const WITH: &str = "5532223110001051";
+    const WITHOUT: &str = "553222311000105";
+    for case in &LATE {
+        for spell in [case.starfire, case.wrath, case.moonfire] {
+            let run = |talents: &str| fight(&casting(case.level, talents, spell, 5000), &[]);
+            let (with, without) = (run(WITH), run(WITHOUT));
+            let (more, base) = (action(&with, spell), action(&without, spell));
+            let what = format!("L{} {spell}", case.level);
+            let hits = average(&more["hitRange"]) / average(&base["hitRange"]);
+            let omen = |result: &Value| procs(result, 16870, 5000.0);
+            assert_near(hits, 1.1, 0.003, &what);
+            assert_near(crits(more) - crits(base), 3.0, 0.8, &what);
+            let rolls = |target: &Value| number(&target["casts"]);
+            let share = omen(&with) / rolls(more) / (omen(&without) / rolls(base));
+            assert_near(share, 2.0, 0.15, &what);
+        }
+        let insect_swarm = if case.level < 60 { 24975 } else { 24977 };
+        for spell in [case.moonfire, insect_swarm] {
+            let tick = |talents: &str| {
+                let rotation = [once(spell)];
+                let request = talented(case.level, "balance", talents, &rotation, 50);
+                let result = fight(&request, &[]);
+                average(&ticking(&result, spell)["tickRange"])
+            };
+            let what = format!("L{} {spell} tick", case.level);
+            assert_near(tick(WITH) / tick(WITHOUT), 1.1, 1e-6, &what);
+        }
+        // Armor shows in what a swing of 1000 does: A / (A + C) is stopped.
+        let armor = |talents: &str, gear: &[u32]| {
+            let mut request = talented(case.level, "balance", talents, &[], 50);
+            request["gear"] = json!(gear);
+            request["target_swing"] =
+                json!({"min_damage": 1000, "max_damage": 1000.001, "speed": 1});
+            let hit = average(&taken(&fight(&request, &[]))["hitRange"]);
+            (1000.0 / hit - 1.0) * 5500.0
+        };
+        let robe = |talents: &str| armor(talents, &[]) - armor(talents, &[ROBE]);
+        assert_near(
+            robe(WITH) / robe(WITHOUT),
+            4.6,
+            1e-3,
+            &format!("L{}", case.level),
+        );
+    }
+}
+
+/// Whole legal builds of the sixteen Balance talents run at a levelling level and at 60, each with
+/// a rotation that casts everything the talents touch.
+#[test]
+fn whole_balance_builds_run() {
+    for (level, talents) in [
+        (40, "5532223110001051"),
+        (60, "5532223110001051"),
+        (60, "5532220115001351"),
+        (60, "5532220115221351"),
+    ] {
+        let case = &LATE[usize::from(level == 60)];
+        let insect_swarm = if level < 60 { 24975 } else { 24977 };
+        let moonfire = json!({"not": {"val": {"dotIsActive": {"spellId": {"spellId": case.moonfire, "tag": 1}}}}});
+        let rotation = [
+            once(insect_swarm),
+            cast_if(case.moonfire, moonfire),
+            cast_if(case.starfire, active(ECLIPSE)),
+            cast(case.wrath),
+        ];
+        let request = talented(level, "balance", talents, &rotation, 50);
+        let result = simulate(request.to_string().as_bytes()).unwrap();
+        let mut spells = vec![case.moonfire, insect_swarm, case.wrath];
+        if talents.as_bytes()[13] > b'0' {
+            spells.push(case.starfire);
+        }
+        for spell in spells {
+            let mut casts = result.casts.iter().filter(|cast| cast.casts > 0);
+            assert!(
+                casts.any(|cast| cast.spell_id == spell),
+                "L{level} {talents} {spell}"
+            );
+        }
+    }
+}
+
+/// "Your Starfire spell has a 8/15% chance to stun its target", "Increases the maximum number of
+/// targets you may have affected by Entangling Roots by 1/2" and "When you cast Innervate on a
+/// target other than yourself, you gain 20/40/60/80/100% of the effect as well." A stunned target
+/// swings on, no Druid here has Entangling Roots, and there is no ally to cast Innervate on.
+#[test]
+fn talents_without_their_mechanic_change_nothing() {
+    for case in &LATE {
+        let run = |talents: &str| {
+            let rotation = [cast(29166), cast(case.starfire)];
+            let request = talented(case.level, "balance", talents, &rotation, 100);
+            let result = simulate(swinging(request, 10.0, 2).to_string().as_bytes()).unwrap();
+            (result.dps, result.dtps)
+        };
+        let builds = [
+            ("5532223", vec!["55322230001", "55322230002"]),
+            ("5532223", vec!["553222300001", "553222300002"]),
+            (
+                "5532223110001",
+                vec![
+                    "553222311000101",
+                    "553222311000102",
+                    "553222311000103",
+                    "553222311000104",
+                    "553222311000105",
+                ],
+            ),
+        ];
+        for (base, ranks) in builds {
+            for talents in ranks {
+                assert_eq!(run(talents), run(base), "L{} {talents}", case.level);
+            }
+        }
+    }
 }

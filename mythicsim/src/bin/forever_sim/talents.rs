@@ -67,6 +67,14 @@ const SUPPORTED: &[u32] = &[
     104929, // Nature's Reach
     104926, // Improved Entangling Roots, whose spell no Druid casts (docs/mechanics.md)
     104928, // Nature's Splendor
+    104930, // Insect Swarm
+    104932, // Vengeance
+    104933, // Improved Starfire, whose stun stops nothing (docs/mechanics.md)
+    110844, // Overgrowth, whose spell no Druid casts (docs/mechanics.md)
+    104934, // Nature's Grace
+    104935, // Eclipse
+    104936, // Dreamstate, which needs an ally to Innervate (docs/mechanics.md)
+    104937, // Moonkin Form
 ];
 
 #[derive(Deserialize)]

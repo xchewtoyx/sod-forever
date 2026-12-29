@@ -1252,6 +1252,17 @@ the Go goldens and exporter uses. The departures:
   their client rows state and the reference leaves out; the other Druid casts are not yet.
   Improved Entangling Roots waits on a missing mechanic: it raises the damage of Entangling Roots
   by 25/50/75%, and no Druid here has that spell, so its points change nothing.
+- The later Balance talents that `forever-sim` accepts, from ForeverDB's per-rank data. A Balance
+  Druid who starts in Moonkin Form has the form's aura up from the start under Forever's rules, so
+  Omen of Clarity triggers twice as often; the reference sets the form without its aura, and
+  the chance stayed at the untalented rate. Nature's Grace (16880) also answers the crits of
+  Healing Touch, Regrowth's direct heal and Swiftmend, as its text covers every non-periodic
+  spell; the reference answers damaging spells alone. Three talents wait on a missing mechanic, so their
+  points change nothing: Improved Starfire (104933) has an 8/15% chance to stun, and nothing here
+  can be stunned; Overgrowth (110844) lets 1 or 2 more targets have Entangling Roots, which no
+  Druid here has; Dreamstate (104936) returns 20 to 100% of an Innervate cast on someone else, and
+  a `forever-sim` Druid has no ally to cast it on. Insect Swarm's 2% off the target's chance to hit
+  is refused with `target_swing`, not ignored.
 - The launch client's Shaman Enhancement tree, Holy Shield's fourth rank, the Orc racial Command
   and the Mage's Clearcasting (the notes of 2 November 2026 and the live data of 4 November,
   Forever preparation; the reference keeps its own order and rows). The Shaman reads talent

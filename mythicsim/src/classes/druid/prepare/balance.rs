@@ -55,6 +55,16 @@ fn hardcast_flags(sim: &Sim, rank: &Spell) -> SpellFlag {
     }
 }
 
+/// The spells whose crits give Nature's Grace: "All non-periodic spell criticals" in Forever, so
+/// the direct heals too, which the reference leaves out.
+pub(super) fn natures_grace_spells(sim: &Sim) -> i64 {
+    if sim.rules == Rules::Forever {
+        masks::DAMAGING_SPELLS | masks::HEALING_TOUCH | masks::REGROWTH | masks::SWIFTMEND
+    } else {
+        masks::DAMAGING_SPELLS
+    }
+}
+
 impl Druid {
     /// Go `RegisterBalanceSpells`.
     pub(super) fn register_balance_spells(&mut self, sim: &mut Sim) {
@@ -442,8 +452,12 @@ impl Druid {
                 name: "Nature's Grace Trigger".to_string(),
                 action_id: ActionId::spell(Ladder::ranked(&[16880]).highest().id),
                 metrics_action_id: ActionId::default(),
-                callback: CallbackMask::ON_SPELL_HIT_DEALT,
-                class_spell_mask: masks::DAMAGING_SPELLS,
+                callback: if sim.rules == Rules::Forever {
+                    CallbackMask::ON_SPELL_HIT_DEALT | CallbackMask::ON_HEAL_DEALT
+                } else {
+                    CallbackMask::ON_SPELL_HIT_DEALT
+                },
+                class_spell_mask: natures_grace_spells(sim),
                 outcome: HitOutcome::CRIT,
                 trigger_immediately: true,
                 ..ProcTrigger::default()
