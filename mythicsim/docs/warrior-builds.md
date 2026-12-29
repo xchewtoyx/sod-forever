@@ -164,5 +164,5 @@ Improved Shield Bash, Shield Slam's dispel, Spearing Strike's absorb, Concussion
 Shout and Improved Hamstring's root. Nothing controls the player: Iron Will. Nobody dies and no
 healing is reported: Last Stand, Gore Drinker, Victory Rush. Nothing happens before the pull or
 between fights: Charge, Vanguard, Lingering Rage. Nobody has a position: Bloodthirst's movement
-speed, and which enemy is closest. A rotation fault can also say nothing, as Whirlwind without
-`tag: 1`, which is never cast; the "never cast" column is there to catch that kind.
+speed, and which enemy is closest. A rotation fault can also say nothing, such as an
+ability named in the wrong stance; the "never cast" column is there to catch that kind.
