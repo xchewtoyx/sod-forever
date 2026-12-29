@@ -248,6 +248,31 @@ fn ice_lance_hits_for_its_rank_on_its_cooldown() {
     assert_near(number(&lance["casts"]) / 500.0, 4.0, 1e-9, "casts");
 }
 
+/// Without the talent's point a rotation that names Ice Lance casts none, and the fight still runs.
+#[test]
+fn ice_lance_needs_its_point() {
+    for case in &LATE {
+        let rotation = [cast(case.ice_lance), cast(case.frostbolt)];
+        let casts = |talents: &str| {
+            let request = late(case.level, talents, &rotation, 60, 20).to_string();
+            let response = simulate(request.as_bytes()).unwrap();
+            assert!(response.dps > Some(0.0), "L{}", case.level);
+            let cast = |spell: u32| {
+                let casts = response.casts.iter().filter(|cast| cast.spell_id == spell);
+                casts.map(|cast| cast.casts).sum::<u64>()
+            };
+            [case.ice_lance, case.frostbolt].map(cast)
+        };
+        let [lances, bolts] = casts(EARLY.strip_suffix('1').unwrap());
+        assert!(
+            lances == 0 && bolts > 0,
+            "L{}: {lances} {bolts}",
+            case.level
+        );
+        assert!(casts(EARLY)[0] > 0, "L{}", case.level);
+    }
+}
+
 /// "Gives your Chill effects a 15% chance to grant you the Fingers of Frost effect, which treats
 /// your next 1/2 spells cast as if the target were Frozen", and Ice Lance "deals 300% increased
 /// damage to Frozen targets". Shatter: "Increases the critical strike chance of all your spells
