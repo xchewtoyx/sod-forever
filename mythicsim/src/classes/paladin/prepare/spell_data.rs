@@ -254,7 +254,11 @@ pub(super) fn spell_data() -> &'static SpellData {
         sacred_arbiter: Ladder::talent(1311087, 1),
         sacred_duty: Ladder::talent(1224697, 2),
         sanctified_judgement: Ladder::talent(1311074, 3),
-        seal_of_command: Ladder::ranked(&[20375, 20915, 20918, 20919, 20920]),
+        seal_of_command: {
+            // The talent is the first rank, which its point teaches whatever level the row states.
+            Ladder::talent(20375, 1);
+            Ladder::ranked(&[20375, 20915, 20918, 20919, 20920])
+        },
         seal_of_command_triggered: Ladder::ranked(&[20424, 20467, 20963, 20964, 20965, 20966]),
         seal_of_fury: Ladder::ranked(&[1311649, 1311656, 20163, 20419, 20421, 20422, 20423]),
         seal_of_fury_triggered: Ladder::ranked(&[

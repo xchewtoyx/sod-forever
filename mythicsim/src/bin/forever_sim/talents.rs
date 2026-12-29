@@ -111,6 +111,15 @@ const SUPPORTED: &[u32] = &[
     104954, // Natural Reaction
     104956, // Primal Bite
     113563, // Shifting Power
+    105707, // Deflection
+    105706, // Benediction
+    105705, // Improved Judgement
+    105703, // Conviction
+    105701, // Sanctified Judgement
+    105702, // Vindication
+    105331, // Unyielding Faith, which no encounter tests (docs/mechanics.md)
+    105696, // Seal of Command
+    105699, // Pursuit of Justice, for a player who never moves (docs/mechanics.md)
 ];
 
 #[derive(Deserialize)]
