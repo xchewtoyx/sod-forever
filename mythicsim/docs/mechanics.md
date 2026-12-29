@@ -1290,6 +1290,15 @@ the Go goldens and exporter uses. The departures:
   Feral Swiftness's movement speed and Feral Instinct's stealth. Furor (17056) works when a cat or a
   bear shifts back into its own form. No Druid here can shift into another form, so its 2 to 10
   Energy for each second outside Cat Form is never seen.
+- The later Feral talents that `forever-sim` accepts, from ForeverDB's per-rank data, so it now
+  accepts every Druid talent. Natural Instinct (1223242) gives 12/25% of Intellect as healing power,
+  as its client row states; the reference has only its critical strike bonus. Rend and Tear
+  (1223246) reads "damage done by your melee abilities", so it leaves the white swings alone. It
+  raises the ticks of Rake, Rip and Lacerate too, as the reference does, except a bleed's last tick
+  when no other bleed is up; ForeverDB's sim raises only the hits, and the text settles neither.
+  Predatory Discipline (1328613) names no number for its excess Energy, so a bite deals what one
+  without the talent does and keeps the Energy. Natural Reaction's and Blood Frenzy's Rage goes to
+  a bear alone. Leader of the Pack also reaches the party, and a `forever-sim` Druid has none.
 - The launch client's Shaman Enhancement tree, Holy Shield's fourth rank, the Orc racial Command
   and the Mage's Clearcasting (the notes of 2 November 2026 and the live data of 4 November,
   Forever preparation; the reference keeps its own order and rows). The Shaman reads talent

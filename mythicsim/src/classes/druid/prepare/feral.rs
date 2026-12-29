@@ -449,10 +449,20 @@ impl Druid {
         sim.add_stat(unit, Stat::Armor, armor);
     }
 
-    /// Natural Instinct: extra critical strike damage on every ability the druid uses.
+    /// Natural Instinct: extra critical strike damage on every ability the druid uses and, under
+    /// Forever's rules, healing power from Intellect, which the reference leaves out.
     fn apply_natural_instinct(&mut self, sim: &mut Sim) {
         if self.tal.natural_instinct == 0 {
             return;
+        }
+        let ladder = Ladder::talent(1223242, 2);
+        if sim.rules == Rules::Forever {
+            let share = ladder.effect_at(2).fraction_at(self.tal.natural_instinct);
+            sim.unit_mut(self.unit).sdm.add_stat_dependency(
+                Stat::Intellect,
+                Stat::HealingPower,
+                share,
+            );
         }
         sim.add_static_mod(
             self.unit,
@@ -461,7 +471,7 @@ impl Druid {
                 class_mask: masks::ALL | masks::LACERATE_HIT,
                 school: school::PHYSICAL,
                 kind: SpellModType::CritMultiplierFlat,
-                float_value: Ladder::talent(1223242, 2)
+                float_value: ladder
                     .effect(A_ADD_PCT_MODIFIER, SPELLMOD_CRIT_DAMAGE_BONUS)
                     .fraction_at(self.tal.natural_instinct),
                 ..SpellModConfig::default()

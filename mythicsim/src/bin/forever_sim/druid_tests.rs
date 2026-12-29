@@ -375,15 +375,6 @@ fn accepts_the_early_balance_talents() {
             assert!(casts.any(|cast| cast.spell_id == spell), "{spell}");
         }
     }
-    // A later Feral talent, by name.
-    let error = simulate(casting(60, "-55002300003", 9912, 1).to_string().as_bytes());
-    let error = error.err().unwrap();
-    assert_eq!(error.code, "unsupported_talents");
-    assert!(
-        error.message.contains("Predatory Strikes"),
-        "{}",
-        error.message
-    );
 }
 
 /// The later talents' two levels: Moonkin Form needs 40.
@@ -1374,8 +1365,7 @@ fn cost(result: &Value, spell: u32) -> f64 {
 }
 
 /// "Reduces the cost of your Maul, Primal Bite, Swipe, Claw, and Rake abilities by 1/2/3/4/5 Rage
-/// or Energy", and Shredding Attacks "the Energy cost of your Shred ability by 6/12/18". Primal
-/// Bite and Lacerate are later talents.
+/// or Energy", and Shredding Attacks "the Energy cost of your Shred ability by 6/12/18".
 #[test]
 fn ferocity_and_shredding_attacks_cheapen_their_abilities() {
     for b in &BEASTS {
@@ -1629,6 +1619,520 @@ fn whole_early_feral_builds_run() {
                     "L{} {spell}",
                     b.level
                 );
+            }
+        }
+    }
+}
+
+/// Two levels that have every Feral talent, with the ranks trained there.
+const LATE_BEASTS: [Beast; 2] = [
+    Beast {
+        level: 40,
+        claw: 5201,
+        rake: 1823,
+        shred: 8992,
+        maul: 8972,
+        swipe: 769,
+        bear_form: 9634,
+    },
+    Beast { ..BEASTS[1] },
+];
+
+const PREDATORY_STRIKES: usize = 10;
+const LACERATE: usize = 11;
+const PREDATORY_DISCIPLINE: usize = 12;
+const BLOOD_FRENZY: usize = 13;
+const LEADER_OF_THE_PACK: usize = 14;
+const NATURAL_INSTINCT: usize = 15;
+const REND_AND_TEAR: usize = 16;
+const NATURAL_REACTION: usize = 17;
+const PRIMAL_BITE: usize = 18;
+const SHIFTING_POWER: usize = 19;
+
+/// A Feral build with these ranks by talent, on the 15 points that open the fourth tier: Ferocity,
+/// Furor, Feral Swiftness and Feral Instinct.
+fn feral(ranks: &[(usize, u32)]) -> String {
+    let mut build = [0; 20];
+    build[..4].copy_from_slice(&[5, 5, 2, 3]);
+    for &(talent, rank) in ranks {
+        build[talent] = rank;
+    }
+    let digits: String = build.iter().map(u32::to_string).collect();
+    format!("-{digits}")
+}
+
+/// The same on the 25 points that open the sixth: Shredding Attacks, Savage Fury, Sharpened Claws
+/// and Predatory Strikes besides.
+fn late_feral(ranks: &[(usize, u32)]) -> String {
+    let mut all = vec![(6, 3), (7, 2), (9, 2), (PREDATORY_STRIKES, 3)];
+    all.extend(ranks);
+    feral(&all)
+}
+
+/// While a spell's bleed is, or isn't, on the target.
+fn bleeding(spell: u32, up: bool) -> Value {
+    let dot = json!({"dotIsActive": {"spellId": {"spellId": spell}}});
+    if up {
+        dot
+    } else {
+        json!({"not": {"val": dot}})
+    }
+}
+
+/// What all of a player's actions landed as critical strikes, ticks aside.
+fn all_crits(result: &Value) -> f64 {
+    let actions = player(result)["actions"].as_array().unwrap();
+    let targets = actions
+        .iter()
+        .flat_map(|action| action["targets"].as_array().unwrap());
+    targets.map(|target| number(&target["crits"])).sum()
+}
+
+/// The player's own swings.
+fn white(result: &Value) -> &Value {
+    let actions = player(result)["actions"].as_array().unwrap();
+    let swing = actions
+        .iter()
+        .find(|action| action["id"]["otherId"] == "OtherActionAttack");
+    &swing.unwrap()["targets"][0]
+}
+
+/// "Increases your melee Attack Power in Cat Form, Bear Form, and Dire Bear Form by 50/100/150% of
+/// your level."
+#[test]
+fn predatory_strikes_adds_attack_power_in_forms_only() {
+    for level in [30, 60] {
+        for (spec, more) in [
+            ("feral-cat", 0.5),
+            ("feral-bear", 0.5),
+            ("balance", 0.0),
+            ("restoration", 0.0),
+        ] {
+            let power = |rank: u32| {
+                let talents = feral(&[(PREDATORY_STRIKES, rank)]);
+                stats(&talented(level, spec, &talents, &[], 1))("AttackPower")
+            };
+            for rank in 1..=3 {
+                let what = format!("L{level} {spec} rank {rank}");
+                let expected = more * f64::from(rank * level);
+                assert_near(power(rank) - power(0), expected, 1e-6, &what);
+            }
+        }
+    }
+}
+
+/// "Lacerates the enemy target, making them bleed for 20 damage over 15 sec plus 20% weapon damage
+/// per existing application of Lacerate on the target [...] stacks up to 5 times", 30, 50, 60 and
+/// 75 damage at the ranks trained at 34, 42, 50 and 58. A druid without the talent has none.
+#[test]
+fn lacerate_bleeds_and_hits_by_its_stacks() {
+    const HIT: u32 = 414_647;
+    for (level, spell, bleed) in [
+        (30, 1_328_617, 20.0),
+        (36, 1_328_616, 30.0),
+        (42, 414_644, 50.0),
+        (50, 1_235_826, 60.0),
+        (60, 1_235_827, 75.0),
+    ] {
+        let run = |talents: &str, most: u32| {
+            let stacks = json!({"cmp": {"op": "OpLt",
+                "lhs": {"auraNumStacks": {
+                    "sourceUnit": {"type": "CurrentTarget"}, "auraId": {"spellId": spell}
+                }},
+                "rhs": {"const": {"val": most.to_string()}}
+            }});
+            let rotation = [cast_if(spell, stacks)];
+            let mut request = beast(level, talents, &rotation, true, 1000);
+            request["fight_length"] = json!(90);
+            fight(&request, &[])
+        };
+        let what = format!("L{level}");
+        for (most, share) in [(1, 0.2), (5, 0.6)] {
+            let result = run(&feral(&[(7, 2), (LACERATE, 1)]), most);
+            let tick = &ticking(&result, spell)["tickRange"];
+            let (small, large) = (number(&tick["min"]), number(&tick["max"]));
+            assert_near(small, bleed / 5.0, 1e-6, &what);
+            assert_near(large, bleed / 5.0 * f64::from(most), 1e-6, &what);
+            // One to five stacks average three.
+            let weapon = average(&white(&result)["hitRange"]);
+            let part = average(&action(&result, HIT)["hitRange"]) / weapon;
+            assert_near(part, share, 0.02 * share, &what);
+        }
+        assert!(action(&run(&feral(&[(7, 2)]), 5), HIT).is_null(), "{what}");
+    }
+}
+
+/// "Your Ferocious Bite ability no longer converts extra Energy into damage, but still deals extra
+/// damage based on your excess Energy."
+#[test]
+fn predatory_discipline_keeps_the_excess_energy() {
+    for (b, bite) in LATE_BEASTS.iter().zip([22827, 22829]) {
+        let run = |talents: &str| {
+            // One bite, at the first combo point a claw gives.
+            let ready = json!({"and": {"vals": [before(2), {"cmp": {
+                "op": "OpGe", "lhs": {"currentComboPoints": {}}, "rhs": {"const": {"val": "1"}}
+            }}]}});
+            let rotation = [cast_if(bite, ready), once(b.claw)];
+            let result = fight(&beast(b.level, talents, &rotation, false, 1000), &[]);
+            (hit(&result, bite), cost(&result, bite), result)
+        };
+        let (without, with) = (run(&feral(&[])), run(&feral(&[(PREDATORY_DISCIPLINE, 1)])));
+        let what = format!("L{} {bite}", b.level);
+        assert_near(with.0, without.0, 1e-6, &what);
+        // Misses pay a fifth of the cost, so a bite's 35 Energy averages a little less.
+        assert!(with.1 > 30.0 && with.1 <= 35.0, "{what} {}", with.1);
+        assert!(without.1 > with.1, "{what} {}", without.1);
+        let landed = landed(action(&without.2, bite));
+        assert!(landed > 800.0, "{what} {landed}");
+    }
+}
+
+/// "Gives you a 50/100% chance to gain an additional 5 Rage any time you get a critical strike
+/// while in Bear Form [...] your non-periodic critical strikes from Cat Form abilities that
+/// generate Combo Points have a 50/100% chance to add an additional Combo Point."
+#[test]
+fn blood_frenzy_answers_critical_strikes() {
+    const PROC: u32 = 16959;
+    for b in &BEASTS {
+        for (spell, bear, each) in [
+            (b.claw, false, 1.0),
+            (b.shred, false, 1.0),
+            (b.rake, false, 1.0),
+            (b.maul, true, 5.0),
+            (b.swipe, true, 5.0),
+        ] {
+            for rank in 0..=2 {
+                let talents = feral(&[(9, 2), (BLOOD_FRENZY, rank)]);
+                let result = fight(&beast(b.level, &talents, &[cast(spell)], bear, 1000), &[]);
+                let what = format!("L{} {spell} rank {rank}", b.level);
+                let (gained, times) = rage(&result, PROC);
+                // A swing's critical strike counts for the bear; the cat's abilities alone do.
+                let crits = if bear {
+                    all_crits(&result)
+                } else {
+                    number(&action(&result, spell)["crits"])
+                };
+                assert!(crits > 200.0, "{what} {crits}");
+                assert_near(times / crits, 0.5 * f64::from(rank), 0.05, &what);
+                assert_near(gained, each * times, 1e-6, &what);
+            }
+        }
+    }
+}
+
+/// "While in Cat Form, Bear Form, or Dire Bear Form, the Leader of the Pack increases the Critical
+/// Strike chance of all party or raid members within 45 yards by 3%."
+#[test]
+fn leader_of_the_pack_adds_crit_in_forms_only() {
+    for (b, case) in BEASTS.iter().zip(&CASES) {
+        for (spec, spell, more) in [
+            ("feral-cat", b.claw, 3.0),
+            ("feral-bear", b.maul, 3.0),
+            ("balance", case.wrath, 0.0),
+        ] {
+            let crit = |rank: u32| {
+                let talents = feral(&[(7, 2), (PREDATORY_STRIKES, 3), (LEADER_OF_THE_PACK, rank)]);
+                let request = talented(b.level, spec, &talents, &[cast(spell)], 6000);
+                crits(action(&fight(&request, &[]), spell))
+            };
+            let what = format!("L{} {spec}", b.level);
+            assert_near(crit(1) - crit(0), more, 0.8, &what);
+        }
+    }
+}
+
+/// "Increases the critical strike damage bonus of your melee abilities by 10/20% and increases your
+/// spell healing by 12/25% of your Intellect."
+#[test]
+fn natural_instinct_raises_crits_and_healing() {
+    let talents = |rank: u32| feral(&[(7, 2), (PREDATORY_STRIKES, 3), (NATURAL_INSTINCT, rank)]);
+    for b in &LATE_BEASTS {
+        for (spell, bear) in [
+            (b.claw, false),
+            (b.shred, false),
+            (b.rake, false),
+            (b.maul, true),
+            (b.swipe, true),
+        ] {
+            for rank in 0..=2 {
+                let rotation = [cast(spell)];
+                let request = beast(b.level, &talents(rank), &rotation, bear, 4000);
+                let result = fight(&request, &[]);
+                let what = format!("L{} {spell} rank {rank}", b.level);
+                let bonus =
+                    |target: &Value| average(&target["critRange"]) / average(&target["hitRange"]);
+                let expected = 2.0 + 0.1 * f64::from(rank);
+                assert_near(bonus(action(&result, spell)), expected, 0.02, &what);
+                assert_near(bonus(white(&result)), 2.0, 0.02, &what);
+            }
+        }
+        for spec in ["restoration", "balance"] {
+            let of = |rank: u32| stats(&talented(b.level, spec, &talents(rank), &[], 1));
+            for (rank, share) in [(1, 0.12), (2, 0.25)] {
+                let more = of(rank)("HealingPower") - of(0)("HealingPower");
+                let what = format!("L{} {spec} rank {rank}", b.level);
+                assert_near(more, share * of(0)("Intellect"), 1.0, &what);
+            }
+        }
+    }
+    let heal = |rank: u32| {
+        let request = talented(60, "restoration", &talents(rank), &[cast(9841)], 50);
+        average(&ticking(&fight(&request, &[]), 9841)["noncritHealingTicks"])
+    };
+    assert!(heal(0) < heal(1) && heal(1) < heal(2));
+}
+
+/// "Increases damage done by your melee abilities on Bleeding targets by 3/6/9/12/15%."
+#[test]
+fn rend_and_tear_raises_abilities_on_a_bleeding_target() {
+    const RIP: [u32; 2] = [9493, 9896];
+    const LACERATES: [u32; 2] = [1_328_616, 1_235_827];
+    for ((b, rip), lacerate) in LATE_BEASTS.iter().zip(RIP).zip(LACERATES) {
+        for (bleed, spell, bear) in [
+            (b.rake, b.claw, false),
+            (b.rake, b.shred, false),
+            (rip, b.claw, false),
+            (lacerate, b.maul, true),
+            (lacerate, b.swipe, true),
+            // Nothing bleeds.
+            (0, b.claw, false),
+            (0, b.maul, true),
+        ] {
+            let run = |rank: u32| {
+                let mut rotation = vec![cast(spell)];
+                if bleed == rip {
+                    rotation = vec![
+                        cast_if(rip, bleeding(rip, false)),
+                        cast_if(spell, bleeding(rip, true)),
+                        cast_if(b.shred, bleeding(rip, false)),
+                    ];
+                } else if bleed != 0 {
+                    rotation = vec![
+                        cast_if(bleed, bleeding(bleed, false)),
+                        cast_if(spell, bleeding(bleed, true)),
+                    ];
+                }
+                let talents = late_feral(&[(LACERATE, 1), (REND_AND_TEAR, rank)]);
+                let mut request = beast(b.level, &talents, &rotation, bear, 500);
+                request["fight_length"] = json!(40);
+                request["targets"] = json!(1);
+                let result = fight(&request, &[]);
+                let swing = average(&white(&result)["hitRange"]);
+                (hit(&result, spell), swing)
+            };
+            let (hit, swing) = run(0);
+            for rank in 1..=5 {
+                let what = format!("L{} {spell} on {bleed} rank {rank}", b.level);
+                let more = if bleed == 0 { 0.0 } else { 0.03 };
+                let raised = run(rank);
+                assert_near(raised.0 / hit, 1.0 + more * f64::from(rank), 0.012, &what);
+                assert_near(raised.1 / swing, 1.0, 0.012, &what);
+            }
+        }
+    }
+}
+
+/// "Increases your dodge chance by 2/4/6/8/10%, and gives you a 20/40/60/80/100% chance to gain 5
+/// Rage each time you dodge."
+#[test]
+fn natural_reaction_dodges_and_gives_rage() {
+    for b in &LATE_BEASTS {
+        for bear in [false, true] {
+            let run = |rank: u32| {
+                let talents = late_feral(&[(NATURAL_REACTION, rank)]);
+                let request = beast(b.level, &talents, &[], bear, 2000);
+                let mut request = swinging(request, 10.0, 1);
+                request["targets"] = json!(1);
+                let result = fight(&request, &[]);
+                let swings = taken(&result);
+                let dodges = number(&swings["dodges"]);
+                let (gained, times) = rage(&result, 417_053);
+                (dodges / number(&swings["casts"]), times / dodges, gained)
+            };
+            let (dodge, _, none) = run(0);
+            assert_eq!(none, 0.0);
+            for rank in 1..=5 {
+                let what = format!("L{} bear {bear} rank {rank}", b.level);
+                let (more, procs, gained) = run(rank);
+                assert_near(more - dodge, 0.02 * f64::from(rank), 0.007, &what);
+                // Only a bear has Rage to gain.
+                let chance = if bear { 0.2 * f64::from(rank) } else { 0.0 };
+                assert_near(procs, chance, 0.03, &what);
+                assert_eq!(gained > 0.0, bear, "{what}");
+            }
+        }
+    }
+}
+
+/// "Bite the target, dealing 100% normal damage plus 42", 62 and 77 at the ranks trained at 50 and
+/// 60, "and generating a high amount of threat": 2.1 times its damage (Blizzard, 4 December 2026).
+#[test]
+fn primal_bite_adds_its_flat_damage() {
+    for (level, spell, flat) in [
+        (40, 407_995, 42.0),
+        (50, 1_238_069, 62.0),
+        (60, 1_238_070, 77.0),
+    ] {
+        let request = |bite: u32| {
+            let earlier = [
+                (LACERATE, 1),
+                (PREDATORY_DISCIPLINE, 1),
+                (LEADER_OF_THE_PACK, 1),
+            ];
+            let mut ranks = earlier.to_vec();
+            ranks.extend([(NATURAL_INSTINCT, 2), (PRIMAL_BITE, bite)]);
+            beast(level, &late_feral(&ranks), &[cast(spell)], true, 4000)
+        };
+        // Without armor, so that what is left of the hit is the row's.
+        let result = fight_as(&request(1), |proto| {
+            for target in proto["encounter"]["targets"].as_array_mut().unwrap() {
+                target["stats"][30] = json!(0.0);
+            }
+        });
+        let what = format!("L{level}");
+        let (bite, swing) = (action(&result, spell), white(&result));
+        let more = average(&bite["hitRange"]) - average(&swing["hitRange"]);
+        assert_near(more, flat, 2.0, &what);
+        let threat = |target: &Value| number(&target["threat"]) / number(&target["damage"]);
+        assert_near(threat(bite) / threat(swing), 2.1, 1e-6, &what);
+        assert_near(cost(&result, spell), 20.0, 5.0, &what);
+        let without = fight(&request(0), &[]);
+        assert!(action(&without, spell).is_null(), "{what}");
+    }
+}
+
+/// "Instantly convert ? Mana into ? Energy", 40 of it every 8 seconds in the live client. "Shifting
+/// Power's cost is reduced by effects that reduce the cost of Shapeshifting."
+#[test]
+fn shifting_power_turns_mana_into_energy() {
+    const POWER: u32 = 1_322_605;
+    for b in &LATE_BEASTS {
+        let run = |power: u32, restoration: &str| {
+            let mut ranks = vec![(LACERATE, 1), (PREDATORY_DISCIPLINE, 1), (BLOOD_FRENZY, 1)];
+            ranks.extend([(NATURAL_INSTINCT, 2), (SHIFTING_POWER, power)]);
+            let talents = late_feral(&ranks) + restoration;
+            let request = beast(b.level, &talents, &[cast(POWER), cast(b.claw)], false, 20);
+            let result = fight(&request, &[]);
+            let resources = player(&result)["resources"].as_array().unwrap();
+            let of = |kind: &str| {
+                let found = resources.iter().find(|resource| {
+                    resource["id"]["spellId"] == POWER && resource["type"] == kind
+                });
+                found.map_or((0.0, 0.0), |r| (number(&r["gain"]), number(&r["events"])))
+            };
+            (of("ResourceTypeEnergy"), of("ResourceTypeMana"))
+        };
+        let what = format!("L{}", b.level);
+        assert_eq!(run(0, "").0 .1, 0.0, "{what}");
+        let ((energy, times), (mana, casts)) = run(1, "");
+        assert_near(energy / times, 40.0, 1e-6, &what);
+        // At 1, 9 and 17 seconds of the 20.
+        assert_near(times, 60.0, 1e-6, &what);
+        for rank in 1..=3 {
+            if b.level < 60 {
+                continue;
+            }
+            let (_, (less, fewer)) = run(1, &format!("-5000{rank}"));
+            let share = 1.0 - 0.1 * f64::from(rank);
+            assert_near(less / fewer / (mana / casts), share, 1e-6, &what);
+        }
+    }
+}
+
+/// Ferocity also takes 1 to 5 Rage off Primal Bite, and Shredding Attacks 1 to 3 off Lacerate.
+#[test]
+fn ferocity_and_shredding_attacks_cheapen_the_later_abilities() {
+    let paid = |spell: u32, ranks: &[(usize, u32)]| {
+        let request = beast(60, &late_feral(ranks), &[cast(spell)], true, 100);
+        cost(&fight(&request, &[]), spell)
+    };
+    for rank in 0..=5 {
+        // Primal Bite's own prerequisite, and enough others for its tier.
+        let ranks = [
+            (0, rank),
+            (4, 2),
+            (5, 3),
+            (LEADER_OF_THE_PACK, 1),
+            (REND_AND_TEAR, 5),
+            (NATURAL_REACTION, 5),
+        ];
+        let ranks = [&ranks[..], &[(PRIMAL_BITE, 1)]].concat();
+        let less = 20.0 - f64::from(rank);
+        assert_near(paid(1_238_070, &ranks), less, 1e-6, "Primal Bite");
+    }
+    for rank in 0..=3 {
+        let ranks = [(6, rank), (LACERATE, 1)];
+        let less = 15.0 - f64::from(rank);
+        assert_near(paid(1_235_827, &ranks), less, 1e-6, "Lacerate");
+    }
+}
+
+/// Whole legal builds: at 60 ForeverDB's best cat and bear builds and at 40 the later talents of
+/// each, with its rotations (<https://foreverdb.net/sim/druid/feral>).
+#[test]
+fn whole_feral_builds_run() {
+    const POWER: u32 = 1_322_605;
+    let ranks = [
+        (9493, 22827, 1_328_616, 407_995),
+        (9896, 22829, 1_235_827, 1_238_070),
+    ];
+    let points = |op: &str, points: u32| {
+        json!({"cmp": {
+            "op": op, "lhs": {"currentComboPoints": {}},
+            "rhs": {"const": {"val": points.to_string()}}
+        }})
+    };
+    for (b, (rip, bite, lacerate, primal_bite)) in LATE_BEASTS.iter().zip(ranks) {
+        let (cat, bear) = if b.level < 60 {
+            let shared = [
+                (BLOOD_FRENZY, 1),
+                (LEADER_OF_THE_PACK, 1),
+                (NATURAL_INSTINCT, 2),
+            ];
+            let cat = [
+                &shared[..],
+                &[(PREDATORY_DISCIPLINE, 1), (SHIFTING_POWER, 1)],
+            ]
+            .concat();
+            let bear = [&shared[..], &[(LACERATE, 1), (PRIMAL_BITE, 1)]].concat();
+            (late_feral(&cat), late_feral(&bear))
+        } else {
+            (
+                "050022-53200032123012124001-055".to_owned(),
+                "050022-50230302123110124011-055".to_owned(),
+            )
+        };
+        let low = json!({"cmp": {
+            "op": "OpLt", "lhs": {"currentEnergy": {}}, "rhs": {"const": {"val": "25"}}
+        }});
+        let both = |a: Value, b: Value| json!({"and": {"vals": [a, b]}});
+        let cat_rotation = vec![
+            cast_if(POWER, low),
+            cast_if(rip, both(bleeding(rip, false), points("OpGe", 4))),
+            cast_if(bite, both(bleeding(rip, true), points("OpGe", 5))),
+            cast_if(b.rake, both(bleeding(b.rake, false), points("OpLt", 5))),
+            cast(b.shred),
+        ];
+        let bear_rotation = vec![
+            cast_if(lacerate, before(20)),
+            cast(primal_bite),
+            cast(b.swipe),
+            cast(b.maul),
+        ];
+        let cat_spells = vec![POWER, rip, bite, b.rake, b.shred];
+        let bear_spells = vec![lacerate, primal_bite, b.swipe, b.maul];
+        for (talents, rotation, spells, bear) in [
+            (cat, cat_rotation, cat_spells, false),
+            (bear, bear_rotation, bear_spells, true),
+        ] {
+            let mut request = beast(b.level, &talents, &rotation, bear, 50);
+            request["fight_length"] = json!(60);
+            let result = simulate(request.to_string().as_bytes()).unwrap();
+            assert!(result.dps > Some(0.0));
+            for spell in spells {
+                let mut casts = result.casts.iter().filter(|cast| cast.casts > 0);
+                let cast = casts.any(|cast| cast.spell_id == spell);
+                assert!(cast, "L{} {spell}", b.level);
             }
         }
     }
