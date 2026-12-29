@@ -1316,10 +1316,23 @@ pub(crate) struct DragonbreathChili {
     pub(crate) delay: i64,
 }
 
-/// The warrior's own Sunder Armor under Forever's rules and the raid's ramp on the target, by
-/// their positions among the target's auras, when both are there and the ramp is not blocked for
-/// good.
-fn shared_sunder<A: Agent>(fight: &Fight<A>, prepared: &PreparedV2) -> Option<(usize, usize)> {
+/// The player's own debuff under Forever's rules and the raid's on the target, by their positions
+/// among the target's auras: the warrior's Sunder Armor and the raid's ramp, when both are there
+/// and the ramp is not blocked for good, or the warlock's Curse of the Elements and the raid's
+/// that blocks it.
+fn shared_debuff<A: Agent>(fight: &Fight<A>, prepared: &PreparedV2) -> Option<(usize, usize)> {
+    let tracker = &fight.trackers[Side::Target.index()];
+    let curse = prepared.effects.iter().find_map(|effect| match effect {
+        Effect::CurseOfTheElements {
+            aura,
+            blocked_by: Some(raid),
+            ..
+        } => Some((aura, raid)),
+        _ => None,
+    });
+    if let Some((own, raid)) = curse {
+        return Some((tracker.find(own)?, tracker.find(raid)?));
+    }
     let own = prepared.effects.iter().find_map(|effect| match effect {
         Effect::SunderArmor {
             aura,
@@ -1336,7 +1349,6 @@ fn shared_sunder<A: Agent>(fight: &Fight<A>, prepared: &PreparedV2) -> Option<(u
         } => Some(aura),
         _ => None,
     })?;
-    let tracker = &fight.trackers[Side::Target.index()];
     Some((tracker.find(own)?, tracker.find(raid)?))
 }
 
@@ -2035,8 +2047,9 @@ pub(crate) struct Fight<A: Agent> {
     /// auras, when the raid's ramp can land. The raid's Sunder Armor stands for other warriors'
     /// casts of the same spell, and the game has one Sunder Armor debuff on a target, which a
     /// cast at 5 stacks refreshes (1,812 refreshes in public Forever combat logs, December
-    /// 2026). So the rotation reads the raid's stacks for the warrior's spell.
-    pub(crate) shared_sunder: Option<(usize, usize)>,
+    /// 2026). So the rotation reads the raid's stacks for the warrior's spell. A warlock's Curse
+    /// of the Elements that the raid's blocks is read the same way.
+    pub(crate) shared_debuff: Option<(usize, usize)>,
     /// The fight length a raid's first member rolled, which every other member fights to.
     pub(crate) duration_override: Option<i64>,
     /// The target auras a raid shares with this fight's member, when it is one.
@@ -4535,7 +4548,7 @@ impl<A: Agent> Fight<A> {
             log: None,
             autos: melee::AutoAttacks::default(),
             sunder: None,
-            shared_sunder: None,
+            shared_debuff: None,
             duration_override: None,
             share: None,
             gifts: None,
@@ -5194,7 +5207,7 @@ impl<A: Agent> Fight<A> {
             .map(|entry| (entry.spell.clone(), entry.base_duration_ns))
             .collect();
         fight.bind_item_swap(prepared)?;
-        fight.shared_sunder = shared_sunder(&fight, prepared);
+        fight.shared_debuff = shared_debuff(&fight, prepared);
         let compilation = fight.compile_rotation(&parsed)?;
         // The rotation is fixed for the fight, so whether it moves is settled once here.
         fight.rotation_with_moves_looks_through_gcd &= compilation.has_move();

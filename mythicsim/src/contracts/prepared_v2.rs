@@ -4195,6 +4195,10 @@ pub enum Effect {
         /// proc.
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         blocked: bool,
+        /// Under Forever's rules, the label of the member that blocks it: the raid's curse, which
+        /// the rotation reads for the warlock's own.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        blocked_by: Option<String>,
     },
     /// Life Tap: (base + Spirit) times the multiplier, as health spent and mana gained.
     LifeTap {

@@ -1430,6 +1430,12 @@ the Go goldens and exporter uses. The departures:
   so the action never loops on it. The reference builds no action for a set of units, so a cleave
   rotation asking for its curse on every target cast nothing (a player's Demonology five target
   sim, 30 November 2026). `AllPlayers` is still dropped in both rule sets.
+- A Warlock leaves Curse of the Elements to a raid that supplies it (`blocked_by`, Forever
+  preparation). The raid's curse is at the top rank and never fades, so the Warlock's own never
+  takes hold, and the rotation reads the raid's for it, as it does the raid's Sunder Armor for a
+  Warrior's. The reference reads only the Warlock's copy, which is always down, so a rotation that
+  casts the curse while it is missing cast it about 75 times in a two minute fight
+  (`tests/warlock_raid_curse_20261229.rs`).
 - A multidot of a Warlock's bane leaves the Warlock's other bane alone
   (`multidot_keeps_other_bane`, Forever preparation). A target carries one bane of each Warlock,
   so casting Bane of Agony where the Warlock's Bane of Doom sits fades the Doom (`takeBaneSlot`),

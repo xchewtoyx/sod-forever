@@ -428,8 +428,8 @@ impl<A: Agent> Fight<A> {
     fn rotation_aura(&self, side: Side, id: &ActionId) -> Option<FoundAura<AuraRef>> {
         let source = if side.is_target() { Side::Target } else { side };
         let tracker = &self.trackers[source.index()];
-        // One Sunder Armor debuff in the game: the warrior's spell reads the raid's stacks.
-        let shared = |index: usize| match self.shared_sunder {
+        // One Sunder Armor or Curse of the Elements in the game: the player's spell reads the raid's.
+        let shared = |index: usize| match self.shared_debuff {
             Some((own, raid)) if source == Side::Target && index == own => raid,
             _ => index,
         };
