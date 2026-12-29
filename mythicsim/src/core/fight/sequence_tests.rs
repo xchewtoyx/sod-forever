@@ -6,17 +6,24 @@ use super::{Action, Agent, Fight, PRIORITY_DOT};
 use crate::core::time::NS_PER_MILLISECOND;
 use serde_json::{json, Value};
 
-/// A level 60 caster who runs `steps` once as one `kind` of sequence.
+/// A level 60 caster who runs `steps` once as one `kind` of sequence. A strict one also changes
+/// target after its first step.
 fn prepared(
     class: &str,
     spec: &str,
     kind: &str,
     steps: &[u32],
 ) -> crate::contracts::prepared_v2::PreparedV2 {
-    let actions: Vec<Value> = steps
+    let mut actions: Vec<Value> = steps
         .iter()
         .map(|id| json!({"castSpell": {"spellId": {"spellId": id}}}))
         .collect();
+    if kind == "strictSequence" {
+        actions.insert(
+            1,
+            json!({"changeTarget": {"newTarget": {"type": "Target", "index": 1}}}),
+        );
+    }
     let mut player = json!({
         "class": class, "race": if class == "ClassDruid" { "RaceNightElf" } else { "RaceTroll" }, "level": 60, "name": "Caster",
         "distanceFromTarget": 20, "equipment": {"items": []},
@@ -25,7 +32,7 @@ fn prepared(
     player[spec] = json!({"options": {"classOptions": {}}});
     let request = json!({
         "raid": {"parties": [{"players": [player]}]},
-        "encounter": {"duration": 20, "targets": [{"level": 60}]},
+        "encounter": {"duration": 20, "targets": [{"level": 60}, {"level": 60}]},
         "simOptions": {"iterations": 1, "randomSeed": "1"}
     });
     let bytes = serde_json::to_vec(&request).unwrap();

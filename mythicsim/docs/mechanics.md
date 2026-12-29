@@ -640,7 +640,10 @@ the Go goldens and exporter uses. The departures:
   that spell fires too early and fails, and its step counts anyway. A look at the moment the
   pushed cast ends casts the queued spell itself, and the queue still counts a later step for it.
   A strict sequence counts its next step while the pushed cast still runs, then casts it twice.
-  Under the rule a failed step stays and is cast as the pushed cast finishes. A priority list
+  Under the rule a failed step stays and is cast as the pushed cast finishes. A change of target
+  in a strict sequence counts at once, as nothing queues for it: the reference runs it again when
+  the global cooldown ends, and a look in the last 0.4 seconds before that ends the sequence
+  instead. A priority list
   looks again after a failed cast, so it is unchanged.
 - The off hand's half swing wait counts from the start of the melee attack, from swing probe logs
   on the Forever beta (16 to 17 October 2026, dual wield, 2.72 main hand and 2.33 off hand): an
