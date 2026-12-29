@@ -2,7 +2,10 @@
 //! held against ForeverDB's per-rank text (<https://foreverdb.net/data/classes.json>, read
 //! 29 December 2026).
 
-use super::warrior_tests::{action, assert_near, cast, fight, number, player, rage};
+use super::class_option_tests::gained;
+use super::warrior_tests::{
+    action, assert_near, cast, cast_if, fight, landed, number, player, procs, rage, swinging, taken,
+};
 use super::*;
 use serde_json::json;
 
@@ -155,24 +158,343 @@ fn arctic_reach_leaves_a_lower_rank_alone() {
     }
 }
 
-/// A legal build of this slice, at both levels. Cone of Cold's talent comes later, and is still
-/// refused by name.
+/// The deeper talents need 20 points above them, which 40 gives with room for the talent itself.
+struct Late {
+    level: u32,
+    frostbolt: u32,
+    ice_lance: u32,
+    cone_of_cold: u32,
+    ice_barrier: u32,
+    blizzard: u32,
+    fire_blast: u32,
+}
+
+const LATE: [Late; 2] = [
+    Late {
+        level: 40,
+        frostbolt: 8408,
+        ice_lance: 1240044,
+        cone_of_cold: 8492,
+        ice_barrier: 11426,
+        blizzard: 8427,
+        fire_blast: 8413,
+    },
+    Late {
+        level: 60,
+        frostbolt: 10181,
+        ice_lance: 1240047,
+        cone_of_cold: 10161,
+        ice_barrier: 13033,
+        blizzard: 10187,
+        fire_blast: 10199,
+    },
+];
+
+/// Twenty points in the first three rows, Ice Lance's among them and Ice Shards' not.
+const EARLY: &str = "--0530323301";
+const FINGERS: u32 = 400669;
+const CHILL: u32 = 12579;
+
+fn late(level: u32, talents: &str, rotation: &[Value], seconds: u32, iterations: u32) -> Value {
+    json!({
+        "class": "mage", "level": level, "talents_string": talents, "rotation": rotation,
+        "iterations": iterations, "fight_length": seconds
+    })
+}
+
+fn up(aura: u32) -> Value {
+    json!({"auraIsActive": {"auraId": {"spellId": aura}}})
+}
+
+fn stacks(aura: u32, op: &str, count: u32) -> Value {
+    json!({"cmp": {
+        "op": op, "lhs": {"auraNumStacks": {"auraId": {"spellId": aura}}},
+        "rhs": {"const": {"val": count.to_string()}}
+    }})
+}
+
+fn largest(result: &Value, spell: u32) -> f64 {
+    number(&action(result, spell)["hitRange"]["max"])
+}
+
+/// "Increases the Armor and resistances granted by your Frost Armor and Ice Armor spells by
+/// 15/30%", and "increases the amount absorbed by your Ice Barrier and Frost Ward by 10/20%".
 #[test]
-fn accepts_the_frost_talents_that_stand_alone() {
-    const BUILD: &str = "--053502330021";
-    for case in &CASES {
-        let spells = [case.frost_nova, case.frostbolt];
-        let request = request(case, BUILD, &spells, 60, 20);
-        assert!(simulate(request.to_string().as_bytes()).unwrap().dps > Some(0.0));
+fn frost_warding_raises_ice_armor_and_no_other() {
+    for (level, armor, resistance) in [(36, 290.0, 6.0), (60, 560.0, 15.0)] {
+        for (rank, share) in [(0, 1.0), (1, 1.15), (2, 1.3)] {
+            let with = |armor: &str, stat: &str| {
+                let options = json!({"armor": armor, "talents_string": format!("--{rank}")});
+                gained("mage", level, &options, stat)
+            };
+            let what = format!("L{level} rank {rank}");
+            assert_near(with("Ice Armor", "Armor"), share * armor, 1e-6, &what);
+            let frost = with("Ice Armor", "FrostResistance");
+            assert_near(frost, share * resistance, 1e-6, &what);
+            let other = with("Mage Armor", "FrostResistance");
+            assert_near(other, if level == 60 { 15.0 } else { 5.0 }, 1e-6, &what);
+        }
     }
-    let later = request(
-        &CASES[1],
-        &format!("{BUILD}03"),
-        &[CASES[1].frostbolt],
-        60,
-        20,
-    );
-    let error = simulate(later.to_string().as_bytes()).err().unwrap();
-    assert_eq!(error.code, "unsupported_talents");
-    assert_eq!(error.message, "unsupported talents: Improved Cone of Cold");
+}
+
+/// "Deals 26 to 30 Frost damage to an enemy target" at rank 1, every 8 seconds.
+#[test]
+fn ice_lance_hits_for_its_rank_on_its_cooldown() {
+    let spell = 1312002;
+    let request = late(20, "--0530200001", &[cast(spell)], 25, 500);
+    let lance = action(&fight(&request, &[]), spell).clone();
+    assert_near(number(&lance["hitRange"]["min"]), 26.0, 0.5, "smallest");
+    assert_near(number(&lance["hitRange"]["max"]), 30.0, 0.5, "largest");
+    assert_near(number(&lance["casts"]) / 500.0, 4.0, 1e-9, "casts");
+}
+
+/// "Gives your Chill effects a 15% chance to grant you the Fingers of Frost effect, which treats
+/// your next 1/2 spells cast as if the target were Frozen", and Ice Lance "deals 300% increased
+/// damage to Frozen targets". Shatter: "Increases the critical strike chance of all your spells
+/// against Frozen targets by 17/33/50%".
+#[test]
+fn fingers_of_frost_freezes_the_target_for_ice_lance_and_shatter() {
+    for case in &LATE {
+        let bolts = |shatter: u32, fingers: u32| {
+            let talents = format!("{EARLY}00{shatter}00{fingers}");
+            let request = late(case.level, &talents, &[cast(case.frostbolt)], 30, 4000);
+            let result = fight(&request, &[]);
+            let bolt = action(&result, case.frostbolt);
+            let landed = landed(bolt);
+            if fingers == 0 {
+                assert_eq!(procs(&result, FINGERS, 4000.0), 0.0);
+            }
+            (number(&bolt["crits"]) / landed, landed / 4000.0)
+        };
+        let plain = bolts(0, 0).0;
+        // Shatter alone does nothing: no target here is Frozen.
+        assert_near(bolts(3, 0).0, plain, 1e-9, "Shatter alone");
+        for fingers in [1, 2] {
+            for (shatter, crit) in [(0, 0.0), (1, 0.17), (2, 0.33), (3, 0.5)] {
+                let what = format!("L{} Shatter {shatter} Fingers {fingers}", case.level);
+                let (crits, cast) = bolts(shatter, fingers);
+                // The first bolt has no chill behind it, and the second only one.
+                let frozen = match fingers {
+                    1 => 0.15 * (cast - 1.0) / cast,
+                    _ => (0.15 + (1.0 - 0.85 * 0.85) * (cast - 2.0)) / cast,
+                };
+                assert_near(crits, plain + crit * frozen, 0.01, &what);
+            }
+        }
+
+        let lance = |condition: Value| {
+            let rotation = [cast_if(case.ice_lance, condition), cast(case.frostbolt)];
+            let talents = format!("{EARLY}000002");
+            let result = fight(&late(case.level, &talents, &rotation, 60, 500), &[]);
+            largest(&result, case.ice_lance)
+        };
+        let unfrozen = lance(json!({"not": {"val": up(FINGERS)}}));
+        assert_near(lance(up(FINGERS)) / unfrozen, 4.0, 0.02, "Ice Lance");
+    }
+}
+
+/// "Increases the damage dealt by your Cone of Cold spell by 12/23/35%."
+#[test]
+fn improved_cone_of_cold_raises_its_damage_alone() {
+    for case in &LATE {
+        let hits = |rank: u32| {
+            let rotation = [cast(case.cone_of_cold), cast(case.frostbolt)];
+            let talents = format!("{EARLY}000{rank}");
+            let result = fight(&late(case.level, &talents, &rotation, 30, 200), &[]);
+            [case.cone_of_cold, case.frostbolt].map(|spell| {
+                let target = action(&result, spell);
+                number(&target["hitRange"]["total"]) / number(&target["hitRange"]["count"])
+            })
+        };
+        let [cone, bolt] = hits(0);
+        for (rank, share) in [(1, 1.12), (2, 1.23), (3, 1.35)] {
+            let what = format!("L{} rank {rank}", case.level);
+            let [now, other] = hits(rank);
+            assert_near(now / cone, share, 0.005, &what);
+            assert_near(other / bolt, 1.0, 0.005, &what);
+        }
+    }
+}
+
+/// "Gives your Frostbolt and Fingers of Frost empowered Ice Lance spells a 20/40/60/80/100% chance
+/// to apply Winter's Chill, increasing the target's damage taken from your next Cone of Cold by 20%
+/// and it gains an additional 7% of your spell damage, stacking up to 5 times."
+#[test]
+fn winters_chill_builds_up_for_the_next_cone_of_cold() {
+    const RING_OF_SPELL_POWER: u32 = 19147;
+    for case in &LATE {
+        let run = |talents: &str, rotation: &[Value], gear: &[u32]| {
+            let mut request = late(case.level, talents, rotation, 120, 300);
+            request["gear"] = json!(gear);
+            fight(&request, &[])
+        };
+        // Two points of Fingers of Frost and three of Improved Cone of Cold open the row.
+        let build = |rank: u32| format!("{EARLY}000302{rank}");
+        let bolts = |rank: u32, count: u32, gear: &[u32]| {
+            let rotation = [
+                cast_if(case.cone_of_cold, stacks(CHILL, "OpGe", count)),
+                cast(case.frostbolt),
+            ];
+            run(&build(rank), &rotation, gear)
+        };
+        // Fingers of Frost gives no damage of its own, so a Cone of Cold differs by its stacks.
+        let cone = |count, gear: &[u32]| largest(&bolts(5, count, gear), case.cone_of_cold);
+        let full = cone(5, &[]);
+        let first = [cast_if(case.cone_of_cold, stacks(CHILL, "OpEq", 0))];
+        let none = largest(&run(&build(5), &first, &[]), case.cone_of_cold);
+        // Improved Cone of Cold's 35% adds to the 20% a stack.
+        assert_near(full / none, 2.35 / 1.35, 0.01, "five stacks");
+        let ring = [RING_OF_SPELL_POWER];
+        let spell_damage = cone(5, &ring) - full;
+        let without = largest(&run(&build(5), &first, &ring), case.cone_of_cold) - none;
+        // The ring's own share of the cone, raised by five stacks, and 7% a stack on top.
+        let extra = spell_damage - without * 2.35 / 1.35;
+        assert_near(extra, 33.0 * 0.35 * 2.35, 1.0, "spell damage");
+
+        // Six seconds hold one Frostbolt that lands before the next choice of a spell.
+        for rank in 0..=5 {
+            let rotation = [
+                cast_if(case.cone_of_cold, stacks(CHILL, "OpGe", 1)),
+                cast(case.frostbolt),
+            ];
+            let result = fight(&late(case.level, &build(rank), &rotation, 6, 4000), &[]);
+            let bolt = action(&result, case.frostbolt);
+            let cones = number(&action(&result, case.cone_of_cold)["casts"]) / 4000.0;
+            let hit = landed(bolt) / (landed(bolt) + number(&bolt["misses"]));
+            let what = format!("L{} rank {rank}", case.level);
+            assert_near(cones, 0.2 * f64::from(rank) * hit, 0.03, &what);
+        }
+
+        // An Ice Lance empowered by Fingers of Frost adds one too, and a plain one doesn't.
+        // Improved Blizzard's chill is what grants it here.
+        let lances = |blizzard: u32, condition: Value| {
+            let talents = format!("--05303233{blizzard}10003023");
+            let rotation = [cast_if(case.ice_lance, condition), cast(case.blizzard)];
+            let result = run(&talents, &rotation, &[]);
+            [FINGERS, CHILL].map(|aura| procs(&result, aura, 300.0))
+        };
+        let [fingers, chill] = lances(3, up(FINGERS));
+        assert!(fingers > 0.0 && chill > 0.0, "{fingers} {chill}");
+        let [fingers, chill] = lances(3, json!({"not": {"val": up(FINGERS)}}));
+        assert!(fingers > 0.0 && chill == 0.0, "{fingers} {chill}");
+        // Without Improved Blizzard nothing in this rotation chills.
+        assert_eq!(lances(0, up(FINGERS)), [0.0, 0.0]);
+    }
+}
+
+/// Ice Barrier's build: 31 points, Cold Snap and four of Winter's Chill among them.
+const SHIELDED: &str = "--053032330100031241";
+
+/// "Finishes the remaining cooldown on all your other Frost spells": Cone of Cold's 10 seconds
+/// here, and not Fire Blast's 8. The build has no Ice Lance, which shares Fire Blast's.
+#[test]
+fn cold_snap_finishes_the_cooldown_of_frost_spells_alone() {
+    const COLD_SNAP: u32 = 12472;
+    for case in &LATE {
+        let ready = json!({"spellIsReady": {"spellId": {"spellId": case.cone_of_cold}}});
+        let rotation = [
+            cast(case.cone_of_cold),
+            cast(case.fire_blast),
+            cast_if(COLD_SNAP, json!({"not": {"val": ready}})),
+        ];
+        let casts = |rotation: &[Value]| {
+            let request = late(case.level, "--053032331000001", rotation, 7, 100);
+            let result = fight(&request, &[]);
+            [case.cone_of_cold, case.fire_blast, COLD_SNAP]
+                .map(|spell| number(&action(&result, spell)["casts"]) / 100.0)
+        };
+        let what = format!("L{}", case.level);
+        assert_eq!(casts(&rotation[..2])[..2], [1.0, 1.0], "{what}");
+        assert_eq!(casts(&rotation)[..2], [2.0, 1.0], "{what}");
+    }
+}
+
+/// "Shield yourself, absorbing 517 (+10% of Frost spell power) damage and increasing your Frost
+/// damage by 15% for 1 min. While shielded, your Frost damage is increased by an additional 5%",
+/// and Frost Warding "increases the amount absorbed by your Ice Barrier and Frost Ward by 10/20%".
+#[test]
+fn ice_barrier_absorbs_and_raises_frost_damage() {
+    // One cast: Frigid Power lasts the minute that the shield does.
+    let run = |case: &Late, talents: &str, shield: bool, swing: f64, count: u32| {
+        let up = up(case.ice_barrier);
+        let used = json!({"cmp": {"op": "OpLt", "lhs": {"currentTime": {}},
+            "rhs": {"const": {"val": "1s"}}}});
+        let barrier = json!({"and": {"vals": [used, {"not": {"val": up}}]}});
+        let rotation = [cast_if(case.ice_barrier, barrier), cast(case.frostbolt)];
+        let request = late(
+            case.level,
+            talents,
+            &rotation[usize::from(!shield)..],
+            55,
+            count,
+        );
+        let request = if swing > 0.0 {
+            swinging(request, swing, 1)
+        } else {
+            request
+        };
+        fight(&request, &[])
+    };
+    let absorbed = |case: &Late, talents: &str| {
+        let damage = |shield: bool| {
+            let result = run(case, talents, shield, 60.0, 2000);
+            number(&taken(&result)["damage"]) / 2000.0
+        };
+        damage(false) - damage(true)
+    };
+    assert_near(absorbed(&LATE[0], SHIELDED), 517.0, 12.0, "rank 1");
+    let plain = absorbed(&LATE[1], SHIELDED);
+    for (rank, share) in [(1, 1.1), (2, 1.2)] {
+        let talents = SHIELDED.replacen("--0", &format!("--{rank}"), 1);
+        let shield = absorbed(&LATE[1], &talents);
+        assert_near(
+            shield / plain,
+            share,
+            0.03,
+            &format!("Frost Warding {rank}"),
+        );
+    }
+    for case in &LATE {
+        let bolt = |shield: bool, swing: f64| {
+            let result = run(case, SHIELDED, shield, swing, 500);
+            let bolt = action(&result, case.frostbolt)["hitRange"].clone();
+            number(&bolt["total"]) / number(&bolt["count"])
+        };
+        let what = format!("L{}", case.level);
+        let plain = bolt(false, 0.0);
+        assert_near(bolt(true, 0.0) / plain, 1.2, 0.006, &what);
+        // A swing breaks the shield before the first Frostbolt is done.
+        assert_near(bolt(true, 5000.0) / plain, 1.15, 0.006, &what);
+    }
+}
+
+/// Every Mage Frost talent, at the first level that reaches them and at 60. No target here can be
+/// frozen, so Frostbite does nothing, and an Arcane talent is still refused by name.
+#[test]
+fn accepts_every_frost_talent_and_refuses_arcane() {
+    for (case, build) in LATE.iter().zip([SHIELDED, "--253532333121331251"]) {
+        let rotation = [
+            cast_if(case.ice_lance, up(FINGERS)),
+            cast(case.cone_of_cold),
+            cast(case.ice_barrier),
+            cast(case.frostbolt),
+        ];
+        let run = |talents: &str| late(case.level, talents, &rotation, 60, 20).to_string();
+        assert!(simulate(run(build).as_bytes()).unwrap().dps > Some(0.0));
+        let error = simulate(run("1").as_bytes()).err().unwrap();
+        assert_eq!(error.code, "unsupported_talents");
+        assert_eq!(error.message, "unsupported talents: Wand Specialization");
+
+        let frostbite = |rank: u32| {
+            let talents = format!("--0533{rank}23301003");
+            fight(&late(case.level, &talents, &rotation[3..], 60, 50), &[])["raidMetrics"]
+                .to_string()
+        };
+        let plain = frostbite(0);
+        assert!(
+            (1..=3).all(|rank| frostbite(rank) == plain),
+            "L{}",
+            case.level
+        );
+    }
 }

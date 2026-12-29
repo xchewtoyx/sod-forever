@@ -11,6 +11,16 @@ const SUPPORTED: &[u32] = &[
     105772, // Frost Channeling
     105770, // Arctic Reach, whose range no fight tests (docs/mechanics.md)
     105769, // Ice Block, which no Mage casts (docs/mechanics.md)
+    105780, // Frost Warding, without its Frost Ward (docs/mechanics.md)
+    105774, // Frostbite, whose target can't be frozen (docs/mechanics.md)
+    105771, // Improved Blizzard, for Fingers of Frost alone (docs/mechanics.md)
+    105767, // Ice Lance
+    105768, // Shatter, for Fingers of Frost alone (docs/mechanics.md)
+    105765, // Improved Cone of Cold
+    105766, // Cold Snap
+    105764, // Fingers of Frost
+    105763, // Winter's Chill
+    105762, // Ice Barrier
     105924, // Improved Corruption
     105958, // Improved Heroic Strike
     105957, // Deflection

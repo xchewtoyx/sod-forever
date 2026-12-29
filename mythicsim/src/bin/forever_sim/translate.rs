@@ -620,16 +620,16 @@ mod tests {
     #[test]
     fn refuses_all_unsupported_talents_by_name_in_either_input() {
         for request in [
-            json!({"class": "mage", "level": 12, "talents_string": "--102"}),
+            json!({"class": "mage", "level": 12, "talents_string": "1--002"}),
             json!({"class": "mage", "level": 12, "talents": [
-                {"tree": "Frost", "talent": "Frost Warding", "id": 0, "ranks": 1},
+                {"tree": "Arcane", "talent": "Wand Specialization", "id": 0, "ranks": 1},
                 {"tree": "Frost", "talent": "Precision", "id": 105778, "ranks": 2}
             ]}),
         ] {
             let request: Request = serde_json::from_value(request).unwrap();
             let error = request.to_protojson().unwrap_err();
             assert_eq!(error.code, "unsupported_talents");
-            assert!(error.message.contains("Frost Warding"));
+            assert!(error.message.contains("Wand Specialization"));
             assert!(!error.message.contains("Precision"));
         }
         let request: Request = serde_json::from_value(json!({

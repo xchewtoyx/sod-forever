@@ -1264,6 +1264,17 @@ the Go goldens and exporter uses. The departures:
   Arctic Reach lengthens spells by 10/20%, and nothing here checks a caster's range or how many
   targets an area reaches; Permafrost slows and lengthens Chill, and nothing here moves for a Chill
   to slow; Ice Block (11958) is a spell no Mage here has.
+- The later Mage Frost talents that `forever-sim` accepts, from ForeverDB's per-rank data
+  (29 December 2026). Frost Warding (11189) also raises the armor and Frost resistance of Ice Armor
+  by 15/30% under Forever's rules; the reference has only its Ice Barrier half. No target here can
+  be frozen, so Shatter and Ice Lance's bonus pay through Fingers of Frost alone, and Improved
+  Blizzard pays through its chill granting that. These parts wait on a missing mechanic: Frostbite's
+  5/10/15% chance to freeze, so its points change nothing (CCP-1597); Frost Nova's own freeze;
+  the slow of Improved Blizzard; Frost Warding's half for Frost Ward, a spell no Mage here has; and
+  Winter's Chill's lower chance from a Frostbolt rank with a shorter base cast time, which matters
+  only to a Mage who casts a rank below the ones known from level 35, when the talent opens.
+  ForeverDB gives no number for it. Cold Snap (12472) also finishes Fire Blast's cooldown for a
+  Mage with Ice Lance, because the two share one; no source says whether the game does.
 - The first Balance talents that `forever-sim` accepts. Moon and Stars (16821) also gives Starfire
   a 50/100% chance not to lose casting time when hit (ForeverDB's talent 104931; the frozen row
   has only the Moonfire effects). Wrath and Starfire are pushed back under Forever's rules, as
