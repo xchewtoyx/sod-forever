@@ -1162,7 +1162,7 @@ fn paired(case: &Case, talents: &str, rotation: &[Value], iterations: u32) -> Va
 }
 
 /// How long one of the player's auras stayed up each time.
-pub(super) fn lasted(result: &Value, aura: u32) -> f64 {
+fn lasted(result: &Value, aura: u32) -> f64 {
     let auras = player(result)["auras"].as_array().unwrap();
     let aura = auras
         .iter()

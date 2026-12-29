@@ -512,6 +512,36 @@ fn natures_grace_quickens_casts_after_a_crit() {
     }
 }
 
+/// "All non-periodic spell criticals": a direct heal's crit too, and not a heal over time's.
+#[test]
+fn natures_grace_hears_direct_heals() {
+    for (level, healing_touch, regrowth, rejuvenation) in
+        [(40, 6778, 8940, 3627), (60, HEALING_TOUCH, 9858, 9841)]
+    {
+        let run = |spell: u32| {
+            let rotation = [cast(spell)];
+            let talents = "5532223000001";
+            let request = talented(level, "restoration", talents, &rotation, 500);
+            let result = fight(&request, &[]);
+            let target = &player(&result)["actions"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|action| action["id"]["spellId"] == spell)
+                .unwrap()["targets"][1];
+            (procs(&result, 16886, 500.0), number(&target["crits"]))
+        };
+        for spell in [healing_touch, regrowth] {
+            let (procs, crits) = run(spell);
+            assert!(
+                crits > 50.0 && procs > 0.8 * crits,
+                "L{level} {spell}: {procs} {crits}"
+            );
+        }
+        assert_near(run(rejuvenation).0, 0.0, 1e-9, "Rejuvenation");
+    }
+}
+
 /// "Increases the critical strike chance of your Wrath spell by 7/13/20%, and your Wrath spell
 /// reduces the cast time of your next 2 Starfire spells by 0.17/0.33/0.50 sec. Stores up to 4
 /// charges."

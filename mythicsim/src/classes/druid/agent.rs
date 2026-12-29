@@ -1609,7 +1609,8 @@ impl Agent for DruidAgent {
         }
     }
 
-    /// Go Omen of Clarity's trigger also hears the druid's heals, as an item's heal is.
+    /// Go Omen of Clarity's trigger also hears the druid's heals, as an item's heal is, and so does
+    /// Forever's Nature's Grace.
     fn on_heal_dealt(
         fight: &mut Fight<Self>,
         _aura: AuraRef,
@@ -1617,8 +1618,12 @@ impl Agent for DruidAgent {
         spell: SpellId,
         result: &SpellResult,
     ) {
-        if kind == DruidAura::OmenOfClarity {
-            Self::omen_hit(fight, spell, result);
+        match kind {
+            DruidAura::OmenOfClarity => Self::omen_hit(fight, spell, result),
+            DruidAura::NaturesGraceTrigger => {
+                Self::natures_grace(fight).on_spell_hit_dealt(fight, spell, result)
+            }
+            _ => {}
         }
     }
 

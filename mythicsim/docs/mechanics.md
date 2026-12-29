@@ -1255,7 +1255,9 @@ the Go goldens and exporter uses. The departures:
 - The later Balance talents that `forever-sim` accepts, from ForeverDB's per-rank data. A Balance
   Druid who starts in Moonkin Form has the form's aura up from the start under Forever's rules, so
   Omen of Clarity triggers twice as often; the reference sets the form without its aura, and
-  the chance stayed at the untalented rate. Three talents wait on a missing mechanic, so their
+  the chance stayed at the untalented rate. Nature's Grace (16880) also answers the crits of
+  Healing Touch, Regrowth's direct heal and Swiftmend, as its text covers every non-periodic
+  spell; the reference answers damaging spells alone. Three talents wait on a missing mechanic, so their
   points change nothing: Improved Starfire (104933) has an 8/15% chance to stun, and nothing here
   can be stunned; Overgrowth (110844) lets 1 or 2 more targets have Entangling Roots, which no
   Druid here has; Dreamstate (104936) returns 20 to 100% of an Innervate cast on someone else, and

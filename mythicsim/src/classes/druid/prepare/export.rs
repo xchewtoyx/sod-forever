@@ -351,7 +351,7 @@ impl Druid {
                 "gcd_reduction_ns": nanos(gcd_reduction),
                 "gcd_spells": spells_matching(sim, unit, gcd_mask),
                 "trigger_spells": proc_trigger_spells(sim, unit, &ProcTrigger {
-                    class_spell_mask: masks::DAMAGING_SPELLS,
+                    class_spell_mask: super::balance::natures_grace_spells(sim),
                     ..ProcTrigger::default()
                 }),
             }));
