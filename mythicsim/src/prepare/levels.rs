@@ -104,6 +104,8 @@ pub(crate) struct Character {
     /// The registered spells the rotation can press (the APL flag): a cast, never the tick or
     /// proc row another spell casts ([`known_rank_of_name`]).
     pub pressable: BTreeSet<i32>,
+    /// The spells of the auras the first preparation put on the player and the target.
+    pub auras: BTreeSet<i32>,
     /// The level a rank is learned at where the class states one in place of its row's
     /// ([`known_rank_at`]): a live hotfix that moved the rank, or a rank the store lacks.
     pub stated_levels: std::collections::BTreeMap<i32, i32>,
@@ -209,6 +211,7 @@ impl Character {
             known_as: std::collections::BTreeMap::new(),
             registered: std::collections::BTreeMap::new(),
             pressable: BTreeSet::new(),
+            auras: BTreeSet::new(),
             stated_levels: std::collections::BTreeMap::new(),
         }
     }
@@ -282,11 +285,9 @@ pub(crate) fn known_rank<'a>(ranks: &[&'a Spell]) -> Option<&'a Spell> {
     if ranks.len() > 1 {
         CURRENT.with(|current| {
             let mut character = current.borrow_mut();
-            if character.level != MAX_LEVEL {
-                for rank in ranks {
-                    if rank.id != known.id {
-                        character.known_as.insert(rank.id, known.id);
-                    }
+            for rank in ranks {
+                if rank.id != known.id {
+                    character.known_as.insert(rank.id, known.id);
                 }
             }
         });
@@ -321,10 +322,10 @@ fn learned_at(character: &Character, rank: &Spell) -> i32 {
         .unwrap_or_else(|| i32::from(rank.spell_level))
 }
 
-/// A levelling character's rotations, naming the rank it knows wherever a rotation names
-/// another rank of the same spell: the presets name the top rank, which a level 30 character
-/// has not trained, in casts, aura and dot checks alike. Go's `RankAliases` does this only for
-/// the ranks a spell lists.
+/// The rotations of a levelling character, or of a level 60 one with a spellbook, naming the rank
+/// it knows wherever a rotation names another rank of the same spell: the presets name the top
+/// rank, which a level 30 character has not trained, in casts, aura and dot checks alike. Go's
+/// `RankAliases` does this only for the ranks a spell lists.
 ///
 /// `character` is the first preparation's: `known_as` maps the ranks of each ladder it resolved
 /// to the rank it knows. A class that registers every rank as its own spell (a Druid's Wrath)
@@ -333,6 +334,15 @@ fn learned_at(character: &Character, rank: &Spell) -> i32 {
 pub(crate) fn rewrite_rotations(request: &mut serde_json::Value, character: &Character) {
     use serde_json::Value;
     let known = |id: i32| -> Option<i32> {
+        // At 60 a rotation can name a lower rank on purpose, or the tick of a channel, so a spell
+        // that is there and known stays as it is named.
+        if character.level == MAX_LEVEL
+            && character.registered.contains_key(&id)
+            && !character.unlearned.contains(&id)
+            && !book_withholds(character, id)
+        {
+            return None;
+        }
         if let Some(known) = character.known_as.get(&id) {
             return Some(*known);
         }
@@ -340,22 +350,39 @@ pub(crate) fn rewrite_rotations(request: &mut serde_json::Value, character: &Cha
             .or_else(|| known_family_rank(id, character))
             .filter(|known| *known != id)
     };
-    fn walk(value: &mut Value, known: &dyn Fn(i32) -> Option<i32>) {
+    // Some auras keep the top rank's ID at 60 whichever rank is cast (Sunder Armor's), so a check
+    // stays as it is named when that aura is there and the known rank's is not.
+    let keeps_aura = |id: i32| {
+        character.level == MAX_LEVEL
+            && character.auras.contains(&id)
+            && known(id).is_some_and(|rank| !character.auras.contains(&rank))
+    };
+    fn walk(
+        value: &mut Value,
+        known: &dyn Fn(i32) -> Option<i32>,
+        keeps_aura: &dyn Fn(i32) -> bool,
+    ) {
+        let spell = |id: &Value| id.as_i64().and_then(|id| i32::try_from(id).ok());
         match value {
             Value::Object(map) => {
                 for (key, field) in map.iter_mut() {
+                    if key == "auraId" && spell(&field["spellId"]).is_some_and(keeps_aura) {
+                        continue;
+                    }
                     if key == "spellId" {
-                        if let Some(id) = field.as_i64().and_then(|id| i32::try_from(id).ok()) {
+                        if let Some(id) = spell(field) {
                             if let Some(rank) = known(id) {
                                 *field = Value::from(rank);
                                 continue;
                             }
                         }
                     }
-                    walk(field, known);
+                    walk(field, known, keeps_aura);
                 }
             }
-            Value::Array(items) => items.iter_mut().for_each(|item| walk(item, known)),
+            Value::Array(items) => items
+                .iter_mut()
+                .for_each(|item| walk(item, known, keeps_aura)),
             _ => {}
         }
     }
@@ -371,7 +398,7 @@ pub(crate) fn rewrite_rotations(request: &mut serde_json::Value, character: &Cha
         };
         for player in players {
             if let Some(rotation) = player.get_mut("rotation") {
-                walk(rotation, &known);
+                walk(rotation, &known, &keeps_aura);
             }
         }
     }
@@ -758,7 +785,7 @@ pub(crate) fn is_unlearned_with_aliases(spell_id: i32, aliases: &[i32]) -> bool 
 pub(crate) fn note_known_as(from: i32, to: i32) {
     CURRENT.with(|current| {
         let mut character = current.borrow_mut();
-        if character.level != MAX_LEVEL && from != to {
+        if from != to {
             character.known_as.insert(from, to);
         }
     });
@@ -767,12 +794,7 @@ pub(crate) fn note_known_as(from: i32, to: i32) {
 /// Notes `spell_id` as unlearned: a row that follows another spell's rank (Holy Shock's heal
 /// follows the rank cast) and that no spellbook lists.
 pub(crate) fn mark_unlearned(spell_id: i32) {
-    CURRENT.with(|current| {
-        let mut character = current.borrow_mut();
-        if character.level != MAX_LEVEL {
-            character.unlearned.insert(spell_id);
-        }
-    });
+    CURRENT.with(|current| current.borrow_mut().unlearned.insert(spell_id));
 }
 
 /// Whether the character's spellbook leaves out a spell the class trainer teaches
