@@ -350,24 +350,30 @@ pub(crate) fn rewrite_rotations(request: &mut serde_json::Value, character: &Cha
             .or_else(|| known_family_rank(id, character))
             .filter(|known| *known != id)
     };
-    // Some auras keep the top rank's ID at 60 whichever rank is cast (Sunder Armor's), so a check
-    // stays as it is named when that aura is there and the known rank's is not.
-    let keeps_aura = |id: i32| {
-        character.level == MAX_LEVEL
-            && character.auras.contains(&id)
-            && known(id).is_some_and(|rank| !character.auras.contains(&rank))
+    // Some auras keep the top rank's ID at 60 whichever rank is cast (Sunder Armor's), so when the
+    // known rank has no aura, a check of any rank reads the one its cast puts up.
+    let shared_aura = |id: i32| -> Option<i32> {
+        let rank = known(id).unwrap_or(id);
+        if character.level != MAX_LEVEL || character.auras.contains(&rank) {
+            return None;
+        }
+        let mut auras = character.auras.iter().copied();
+        auras.find(|aura| *aura == id || known(*aura) == Some(rank))
     };
     fn walk(
         value: &mut Value,
         known: &dyn Fn(i32) -> Option<i32>,
-        keeps_aura: &dyn Fn(i32) -> bool,
+        shared_aura: &dyn Fn(i32) -> Option<i32>,
     ) {
         let spell = |id: &Value| id.as_i64().and_then(|id| i32::try_from(id).ok());
         match value {
             Value::Object(map) => {
                 for (key, field) in map.iter_mut() {
-                    if key == "auraId" && spell(&field["spellId"]).is_some_and(keeps_aura) {
-                        continue;
+                    if key == "auraId" {
+                        if let Some(aura) = spell(&field["spellId"]).and_then(shared_aura) {
+                            field["spellId"] = Value::from(aura);
+                            continue;
+                        }
                     }
                     if key == "spellId" {
                         if let Some(id) = spell(field) {
@@ -377,12 +383,12 @@ pub(crate) fn rewrite_rotations(request: &mut serde_json::Value, character: &Cha
                             }
                         }
                     }
-                    walk(field, known, keeps_aura);
+                    walk(field, known, shared_aura);
                 }
             }
             Value::Array(items) => items
                 .iter_mut()
-                .for_each(|item| walk(item, known, keeps_aura)),
+                .for_each(|item| walk(item, known, shared_aura)),
             _ => {}
         }
     }
@@ -398,7 +404,7 @@ pub(crate) fn rewrite_rotations(request: &mut serde_json::Value, character: &Cha
         };
         for player in players {
             if let Some(rotation) = player.get_mut("rotation") {
-                walk(rotation, &known, &keeps_aura);
+                walk(rotation, &known, &shared_aura);
             }
         }
     }

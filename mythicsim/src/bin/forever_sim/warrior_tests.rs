@@ -1495,6 +1495,44 @@ fn level_60_checks_the_aura_that_the_known_rank_puts_up() {
     }
 }
 
+/// The debuffs of Sunder Armor and Thunder Clap keep the top rank's ID, so naming any rank in the
+/// cast and the check gives the fight that naming the top rank does.
+#[test]
+fn level_60_sees_its_own_debuff_whichever_rank_is_named() {
+    let few = |aura: u32| {
+        let stacks = json!({"auraNumStacks": {
+            "sourceUnit": {"type": "CurrentTarget"}, "auraId": {"spellId": aura}
+        }});
+        json!({"cmp": {"op": "OpLt", "lhs": stacks, "rhs": {"const": {"val": "5"}}}})
+    };
+    let down = |aura: u32| {
+        json!({"not": {"val": {"auraIsActive": {
+            "sourceUnit": {"type": "CurrentTarget"}, "auraId": {"spellId": aura}
+        }}}})
+    };
+    let run = |known: u32, named: u32, check: Value| {
+        let spell =
+            json!({"action": {"castSpell": {"spellId": {"spellId": named}}, "condition": check}});
+        let mut request = late(60, DAGGERS[0], "", &[cast(BATTLE), spell], 20);
+        request["known_spells"] = json!([BATTLE, known]);
+        fight(&request, &[])
+    };
+    for (top, known, lower) in [(11597, 11596, 8380), (11581, 11580, 8205)] {
+        let check = |aura: u32| if top == 11597 { few(aura) } else { down(aura) };
+        let right = run(known, top, check(top));
+        assert!(rage(&right, known).1 > 0.0, "{known}");
+        for named in [known, lower] {
+            assert!(
+                player(&run(known, named, check(named))) == player(&right),
+                "{named}"
+            );
+        }
+        // Without the check the spell is cast far more often, which is what the fault did.
+        let always = json!({"const": {"val": "true"}});
+        assert!(rage(&run(known, known, always), known).1 > 1.2 * rage(&right, known).1);
+    }
+}
+
 /// Holy Shock's heal follows the rank of its damage, the only one a spellbook lists.
 #[test]
 fn level_60_heals_with_the_known_rank_of_holy_shock() {
