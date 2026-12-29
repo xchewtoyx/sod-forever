@@ -486,8 +486,8 @@ fn vengeance_stacks_five_times() {
 }
 
 /// "Increases your spell damage by up to 12/24/36/48/60% of your Intellect, and reduces the cast
-/// time of your Hammer of Wrath by 0.2/0.4/0.6/0.8/1.0 sec", from 1. A `forever-sim` request has no
-/// execute phase, so the test adds it.
+/// time of your Hammer of Wrath by 0.2/0.4/0.6/0.8/1.0 sec", from 1. The whole
+/// fight is the execute phase here, more than a `forever-sim` request asks for, so the test sets it.
 #[test]
 fn champion_of_the_light_adds_spell_damage_and_hastens_hammer_of_wrath() {
     for (case, level, hammer) in [(&CASES[0], 44, 24275), (&CASES[1], 60, 24239)] {
