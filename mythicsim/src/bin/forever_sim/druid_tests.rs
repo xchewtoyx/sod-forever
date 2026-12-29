@@ -87,7 +87,7 @@ fn casting(level: u32, talents: &str, spell: u32, iterations: u32) -> Value {
 }
 
 /// Casts the spell in the first second and never again, so all its ticks run.
-fn once(spell: u32) -> Value {
+pub(super) fn once(spell: u32) -> Value {
     let mut entry = cast(spell);
     entry["action"]["condition"] = json!({"cmp": {
         "op": "OpLt", "lhs": {"currentTime": {}}, "rhs": {"const": {"val": "1s"}}
