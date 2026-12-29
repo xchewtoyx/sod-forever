@@ -158,7 +158,9 @@ def causes(engine, iterations):
         print(f"| {name} | {player['dps']['avg']:.1f} | {cells} |")
 
     row("As above")
-    del party["players"][0]["rotation"]["priorityList"][0]
+    # The opening seal is still cast, but Seal of Command replaces it unjudged.
+    unjudged = cast(JUDGEMENT, every(no(up(RIGHTEOUSNESS)), no(up(CRUSADER))))
+    party["players"][0]["rotation"]["priorityList"] = [ROTATION[0], unjudged, *ROTATION[2:]]
     row("No Judgement of the Crusader")
     del party["buffs"]["windfuryTotem"]
     row("No Windfury Totem")

@@ -51,13 +51,14 @@ page, 602.1 in all.
 | Setup, each row added to the last | DPS | Melee | Seal of Command | Holy Strike | Judgement of Command | Windfury Totem | Seal of Righteousness |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | As above | 691.7 | 191.9 | 190.6 | 103.3 | 88.0 | 79.5 | 38.4 |
-| No Judgement of the Crusader | 645.2 | 191.9 | 176.0 | 90.3 | 73.4 | 80.1 | 33.4 |
-| No Windfury Totem | 541.0 | 191.7 | 156.1 | 90.2 | 73.3 | 0.0 | 29.7 |
-| Boss armor 471, not 976 | 557.2 | 207.9 | 156.1 | 90.2 | 73.3 | 0.0 | 29.7 |
+| No Judgement of the Crusader | 643.9 | 191.9 | 174.6 | 90.2 | 73.6 | 80.4 | 33.2 |
+| No Windfury Totem | 539.3 | 191.3 | 154.9 | 90.0 | 73.6 | 0.0 | 29.4 |
+| Boss armor 471, not 976 | 555.4 | 207.4 | 154.9 | 90.0 | 73.6 | 0.0 | 29.4 |
 | ForeverDB | 602.1 | 215 | 157.1 | 94.1 | 80.7 | 44.4 | 10.7 |
 
-With the first two gone and the boss's armor the same, this sim does 557.2. ForeverDB's result
-without its Windfury Totem damage is 557.7.
+With the first two gone and the boss's armor the same, this sim does 555.4. ForeverDB's result
+without its Windfury Totem damage is 557.7. The second row still casts Seal of the Crusader at the pull,
+as ForeverDB does, but doesn't judge it.
 
 - **Judgement of the Crusader.** The client's rank 6 adds up to 161 Holy damage. ForeverDB's
   [Retribution module](https://foreverdb.net/js/sim/specs/paladin.js) has amounts for ranks 1 to 4
