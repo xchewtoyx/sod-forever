@@ -643,8 +643,9 @@ the Go goldens and exporter uses. The departures:
   Under the rule a failed step stays and is cast as the pushed cast finishes. A change of target
   in a strict sequence counts at once, as nothing queues for it: the reference runs it again when
   the global cooldown ends, and a look in the last 0.4 seconds before that ends the sequence
-  instead. A priority list
-  looks again after a failed cast, so it is unchanged.
+  instead. A spell that needs no global cooldown, such as Vanish, also counts at once: the reference
+  casts it but tries the same step again later, finds it on cooldown and ends the sequence. A
+  priority list looks again after a failed cast, so it is unchanged.
 - The off hand's half swing wait counts from the start of the melee attack, from swing probe logs
   on the Forever beta (16 to 17 October 2026, dual wield, 2.72 main hand and 2.33 off hand): an
   Auto Shot turns the melee attack off, and a weave's `/startattack` turns it back on as the step
