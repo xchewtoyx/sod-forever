@@ -42,12 +42,13 @@ ForeverDB's cat gets 0.7% and 1.6% of its damage from it.
 ### Balance and the cat at 60: the raid setup
 
 ForeverDB adds raid buffs, consumables and enchants at 60, and `forever-sim` has no field for them.
-This table adds them a step at a time through `forever-engine`, with 10,000 fights a cell.
+This table adds them a step at a time through `forever-engine`, with 10,000 fights a cell. The
+second row also stands the caster 20 yards away and the cat 5, where `forever-sim` has none.
 
 | Setup, each row added to the last | Balance | Cat |
 | --- | --- | --- |
-| As forever-sim sends it | 342.1 | 343.6 |
-| Level 63 boss, raid debuffs, length ±10% | 354.8 | 396.1 |
+| As forever-sim sends it | 343.8 | 343.6 |
+| Level 63 boss, distance, raid debuffs, length ±10% | 354.8 | 396.1 |
 | Party buffs | 431.1 | 481.2 |
 | Flask, elixirs, mana potion | 647.3 | 520.5 |
 | Enchants | 710.9 | 532.0 |
