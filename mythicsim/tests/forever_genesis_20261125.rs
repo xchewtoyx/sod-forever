@@ -62,10 +62,11 @@ fn genesis_raises_hurricane_under_forevers_rules() {
 #[test]
 fn genesis_raises_tranquility_under_forevers_rules() {
     let forever = prepared(RESTORATION, Rules::Forever);
+    // The fixture has Gift of Nature 5/5 as well, another 10%.
     for id in TRANQUILITY {
         let multiplier = spell(&forever, id)["dot"]["periodic_damage_multiplier"]
             .as_f64()
             .unwrap();
-        assert!((multiplier - 1.1).abs() < 1e-12, "{id}: {multiplier}");
+        assert!((multiplier - 1.1 * 1.1).abs() < 1e-12, "{id}: {multiplier}");
     }
 }

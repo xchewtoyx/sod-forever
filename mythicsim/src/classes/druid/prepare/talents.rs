@@ -41,8 +41,8 @@ pub(super) fn naturalist(rules: Rules) -> &'static Ladder {
 }
 
 /// The talents the Druid package reads, by the proto's field names. The ones Go leaves
-/// unmodelled (Improved Entangling Roots, Overgrowth, Brutal Impact, Feral Charge, Nature's
-/// Focus and the healing talents) have no field.
+/// unmodelled (Improved Entangling Roots, Overgrowth, Brutal Impact, Feral Charge and the healing
+/// talents) have no field.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Talents {
     pub improved_wrath: i32,
@@ -78,6 +78,7 @@ pub(crate) struct Talents {
     pub rend_and_tear: i32,
     pub berserk: bool,
     pub furor: i32,
+    pub natures_focus: i32,
     pub naturalist: i32,
     pub subtlety: i32,
     pub natural_shapeshifter: i32,
@@ -129,6 +130,7 @@ impl Talents {
             rend_and_tear: m.i32("rend_and_tear"),
             berserk: m.bool("berserk"),
             furor: m.i32("furor"),
+            natures_focus: m.i32("natures_focus"),
             naturalist: m.i32("naturalist"),
             subtlety: m.i32("subtlety"),
             natural_shapeshifter: m.i32("natural_shapeshifter"),

@@ -1,11 +1,13 @@
 //! Go sim/druid/talents_restoration.go: the Restoration talents the sim models.
 
+use std::rc::Rc;
+
 use crate::contracts::prepared_v2::ActionId;
 use crate::prepare::dbcenums::{
     A_ADD_PCT_MODIFIER, A_MOD_DAMAGE_PERCENT_DONE, A_MOD_MANA_REGEN_INTERRUPT, A_MOD_THREAT,
-    A_MOD_TOTAL_STAT_PERCENTAGE, SPELLMOD_COST,
+    A_MOD_TOTAL_STAT_PERCENTAGE, SPELLMOD_COST, SPELLMOD_NOT_LOSE_CASTING_TIME,
 };
-use crate::prepare::sim::{AuraConfig, Sim};
+use crate::prepare::sim::{AuraConfig, Rules, Sim};
 use crate::prepare::spell::school;
 use crate::prepare::spell_mod::{SpellModConfig, SpellModType};
 use crate::prepare::spelldata::Ladder;
@@ -18,6 +20,7 @@ impl Druid {
     pub(super) fn register_restoration_talents(&mut self, sim: &mut Sim) {
         // Tier 1
         self.apply_furor(sim);
+        self.apply_natures_focus(sim);
 
         // Tier 2
         self.apply_naturalist(sim);
@@ -29,6 +32,31 @@ impl Druid {
 
         // Tier 5
         self.apply_living_spirit(sim);
+    }
+
+    /// Nature's Focus: "Gives your Arcane and Nature spells a 14/28/42/56/70% chance to not lose
+    /// casting time when you take damage." The reference pushes no Druid cast back.
+    fn apply_natures_focus(&mut self, sim: &mut Sim) {
+        if self.tal.natures_focus == 0 || sim.rules != Rules::Forever {
+            return;
+        }
+        let resist = Ladder::talent(17063, 5)
+            .effect(A_ADD_PCT_MODIFIER, SPELLMOD_NOT_LOSE_CASTING_TIME)
+            .fraction_at(self.tal.natures_focus);
+        sim.add_static_mod(
+            self.unit,
+            SpellModConfig {
+                school: school::ARCANE | school::NATURE,
+                kind: SpellModType::Custom,
+                apply_custom: Some(Rc::new(move |sim: &mut Sim, _, spell| {
+                    sim.spell_mut(spell).pushback_resist += resist;
+                })),
+                remove_custom: Some(Rc::new(move |sim: &mut Sim, _, spell| {
+                    sim.spell_mut(spell).pushback_resist -= resist;
+                })),
+                ..SpellModConfig::default()
+            },
+        );
     }
 
     fn apply_natural_shapeshifter(&mut self, sim: &mut Sim) {

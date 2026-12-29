@@ -1249,7 +1249,7 @@ the Go goldens and exporter uses. The departures:
 - The first Balance talents that `forever-sim` accepts. Moon and Stars (16821) also gives Starfire
   a 50/100% chance not to lose casting time when hit (ForeverDB's talent 104931; the frozen row
   has only the Moonfire effects). Wrath and Starfire are pushed back under Forever's rules, as
-  their client rows state and the reference leaves out; the other Druid casts are not yet.
+  their client rows state and the reference leaves out.
   Improved Entangling Roots waits on a missing mechanic: it raises the damage of Entangling Roots
   by 25/50/75%, and no Druid here has that spell, so its points change nothing.
 - The later Balance talents that `forever-sim` accepts, from ForeverDB's per-rank data. A Balance
@@ -1263,6 +1263,14 @@ the Go goldens and exporter uses. The departures:
   Druid here has; Dreamstate (104936) returns 20 to 100% of an Innervate cast on someone else, and
   a `forever-sim` Druid has no ally to cast it on. Insect Swarm's 2% off the target's chance to hit
   is refused with `target_swing`, not ignored.
+- The first Restoration talents that `forever-sim` accepts, from ForeverDB's per-rank data. Healing
+  Touch and Regrowth are now pushed back by hits under Forever's rules, as their client rows state,
+  and Nature's Focus (17063) gives every Arcane and Nature cast a 14/28/42/56/70% chance to keep its
+  casting time; the reference has neither. Wild Growth's row has no pushback. A hit on a channel
+  (Tranquility, Hurricane) takes no time off it here, so the talent has nothing to save there.
+  Gift of Nature (17104) raises Tranquility too, which its client row names and its text ("all your
+  healing spells") covers; the reference has no Tranquility. Bloom heals for 100% of Spirit when a
+  heal runs out, and nothing here dispels one, so its 50% is never seen.
 - The launch client's Shaman Enhancement tree, Holy Shield's fourth rank, the Orc racial Command
   and the Mage's Clearcasting (the notes of 2 November 2026 and the live data of 4 November,
   Forever preparation; the reference keeps its own order and rows). The Shaman reads talent

@@ -698,3 +698,324 @@ fn talents_without_their_mechanic_change_nothing() {
         }
     }
 }
+
+/// The ranks of the heals trained at 30 and at 60, and the Bear Form known there.
+const HEALS: [(u32, u32, u32, u32, u32); 2] = [
+    (30, 5189, 8940, 2090, 5487),
+    (60, HEALING_TOUCH, 9858, 9841, 9634),
+];
+
+/// The player's stats as the fight starts.
+fn stats(request: &Value) -> impl Fn(&str) -> f64 {
+    let request: translate::Request = serde_json::from_value(request.clone()).unwrap();
+    let (request, auto_attack) = request
+        .to_protojson()
+        .unwrap_or_else(|error| panic!("{}", error.message));
+    let bytes = serde_json::to_vec(&request).unwrap();
+    let stats = forever_engine::levelling::prepare_request(&bytes, "stats", auto_attack, false)
+        .unwrap()
+        .player
+        .stats
+        .clone();
+    move |name| stats[name]
+}
+
+/// What a spell healed, overhealing included: the healer's heals land on the second target.
+fn healed(result: &Value, spell: u32) -> f64 {
+    let target = &player(result)["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|action| action["id"]["spellId"] == spell)
+        .unwrap()["targets"][1];
+    number(&target["healing"]) + number(&target["overhealing"])
+}
+
+/// "Gives your Arcane and Nature spells a 14/28/42/56/70% chance to not lose casting time when you
+/// take damage." The fight ends 0.2 sec after the cast would, and a hit costs up to 0.5.
+#[test]
+fn natures_focus_keeps_arcane_and_nature_casts() {
+    for (case, (_, healing_touch, regrowth, ..)) in CASES.iter().zip(HEALS) {
+        for (spec, spell, seconds) in [
+            ("balance", case.wrath, 2.2),
+            ("balance", case.starfire, 3.7),
+            ("restoration", regrowth, 2.2),
+            ("restoration", healing_touch, 3.7),
+        ] {
+            // At most one swing lands in the fight.
+            let finished = |rank: u32| {
+                let talents = format!("--{rank}{}", 5 - rank);
+                let request = talented(case.level, spec, &talents, &[once(spell)], 5000);
+                let result = fight_as(&swinging(request, 10.0, 5), |proto| {
+                    proto["encounter"]["duration"] = json!(seconds);
+                });
+                let actions = player(&result)["actions"].as_array().unwrap();
+                let targets = actions
+                    .iter()
+                    .filter(|action| action["id"]["spellId"] == spell)
+                    .flat_map(|action| action["targets"].as_array().unwrap());
+                let landed: f64 = targets.map(|t| landed(t) + number(&t["misses"])).sum();
+                landed / 5000.0
+            };
+            let untalented = finished(0);
+            assert!(untalented < 0.75, "L{} {spell} {untalented}", case.level);
+            for rank in 1..=5 {
+                let kept = (finished(rank) - untalented) / (1.0 - untalented);
+                let what = format!("L{} {spell} rank {rank}", case.level);
+                assert_near(kept, 0.14 * f64::from(rank), 0.04, &what);
+            }
+        }
+    }
+}
+
+/// "Increases your Intellect by 2/4/6/8/10%. In addition, while in Bear Form or Dire Bear Form your
+/// Stamina is increased by 4/8/12/16/20% and while in Cat Form your Strength is increased by
+/// 2/4/6/8/10%." A stat is a whole number of points.
+#[test]
+fn heart_of_the_wild_raises_intellect_and_each_forms_stat() {
+    for level in [30, 60] {
+        for (spec, strength, stamina) in [
+            ("balance", 0.0, 0.0),
+            ("restoration", 0.0, 0.0),
+            ("feral-cat", 0.02, 0.0),
+            ("feral-bear", 0.0, 0.04),
+        ] {
+            let stats = |rank: u32| stats(&talented(level, spec, &format!("--0{rank}"), &[], 1));
+            let untalented = stats(0);
+            for rank in 1..=5 {
+                let talented = stats(rank);
+                for (stat, more) in [
+                    ("Intellect", 0.02),
+                    ("Strength", strength),
+                    ("Stamina", stamina),
+                ] {
+                    let more = 1.0 + more * f64::from(rank);
+                    let whole = (untalented(stat) * more + 1e-9).floor();
+                    let what = format!("L{level} {spec} {stat} rank {rank}");
+                    assert_eq!(talented(stat), whole, "{what}");
+                }
+            }
+        }
+        // The cat's Strength reaches its swings.
+        let swings = |talents: &str| {
+            let request = talented(level, "feral-cat", talents, &[cast(CAT_FORM)], 50);
+            let result = simulate(request.to_string().as_bytes()).unwrap();
+            result.dps.unwrap()
+        };
+        assert!(swings("--05") > swings(""), "L{level}");
+    }
+}
+
+/// "Reduces the cast time of your Healing Touch and Wild Growth spells by 0.1/0.2/0.3/0.4/0.5 sec
+/// and increases all damage you deal by 2/4/6/8/10%." Wild Growth is a later talent.
+#[test]
+fn naturalist_quickens_healing_touch_and_raises_all_damage() {
+    for (case, (_, healing_touch, regrowth, ..)) in CASES.iter().zip(HEALS) {
+        let time = |rank: u32, spell: u32| {
+            let rotation = [cast_if(spell, before(8))];
+            let talents = format!("--50{rank}");
+            let request = talented(case.level, "restoration", &talents, &rotation, 50);
+            let result = fight(&request, &[]);
+            let target = action(&result, spell);
+            number(&target["castTimeMs"]) / number(&target["casts"]) / 1000.0
+        };
+        let damage = |rank: u32, spec: &str, spell: u32| {
+            let request = talented(case.level, spec, &format!("--50{rank}"), &[cast(spell)], 50);
+            let result = simulate(request.to_string().as_bytes()).unwrap();
+            result.dps.unwrap()
+        };
+        for rank in 0..=5 {
+            let what = format!("L{} rank {rank}", case.level);
+            let less = 0.1 * f64::from(rank);
+            assert_near(time(rank, healing_touch), 3.5 - less, 1e-6, &what);
+            assert_near(time(rank, regrowth), 2.0, 1e-6, &what);
+            for (spec, spell) in [
+                ("balance", case.wrath),
+                ("balance", case.moonfire),
+                ("feral-cat", CAT_FORM),
+            ] {
+                let share = damage(rank, spec, spell) / damage(0, spec, spell);
+                let what = format!("{what} {spell}");
+                assert_near(share, 1.0 + 0.02 * f64::from(rank), 1e-6, &what);
+            }
+        }
+    }
+}
+
+/// "Allows 17/33/50% of your Mana regeneration to continue while casting."
+#[test]
+fn reflection_keeps_mana_regeneration_while_casting() {
+    for case in &CASES {
+        // A tick of regeneration inside the five seconds after a cast, and one outside them.
+        let tick = |rank: u32, casting: u32| {
+            let rotation = [cast_if(case.wrath, before(8))];
+            let talents = format!("--500{rank}");
+            let request = talented(case.level, "balance", &talents, &rotation, 50);
+            let result = fight(&request, &[]);
+            let regen = player(&result)["resources"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|resource| {
+                    resource["id"]["otherId"] == "OtherActionManaRegen"
+                        && resource["id"]["tag"] == casting
+                })
+                .unwrap();
+            number(&regen["gain"]) / number(&regen["events"])
+        };
+        for (rank, share) in [(0, 0.0), (1, 0.17), (2, 0.33), (3, 0.5)] {
+            let what = format!("L{} rank {rank}", case.level);
+            assert_near(tick(rank, 1), share * tick(rank, 2), 1e-6, &what);
+        }
+    }
+}
+
+/// "Reduces the mana cost of all shapeshifting by 10/20/30%."
+#[test]
+fn natural_shapeshifter_cheapens_every_form() {
+    let cost = |level: u32, spec: &str, talents: &str, form: u32| {
+        let result = fight(&talented(level, spec, talents, &[cast(form)], 10), &[]);
+        let mana = player(&result)["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|spent| spent["id"]["spellId"] == form && spent["type"] == "ResourceTypeMana")
+            .unwrap();
+        number(&mana["gain"]) / number(&mana["events"])
+    };
+    for (level, spec, balance, form) in [
+        (30, "feral-cat", "", CAT_FORM),
+        (30, "feral-bear", "", 5487),
+        (60, "feral-cat", "", CAT_FORM),
+        (60, "feral-bear", "", 9634),
+        (60, "balance", "5532223110001051", 24858),
+    ] {
+        let cost = |rank: u32| cost(level, spec, &format!("{balance}--5000{rank}"), form);
+        for rank in 0..=3 {
+            let what = format!("L{level} {form} rank {rank}");
+            assert_near(
+                cost(rank) / cost(0),
+                1.0 - 0.1 * f64::from(rank),
+                1e-6,
+                &what,
+            );
+        }
+    }
+}
+
+/// "Reduces the threat generated by your Nature and Arcane spells by 10/20/30%."
+#[test]
+fn subtlety_cuts_the_threat_of_nature_and_arcane_spells() {
+    for (case, (_, healing_touch, _, rejuvenation, _)) in CASES.iter().zip(HEALS) {
+        for (spec, spell, cut) in [
+            ("balance", case.wrath, 0.1),
+            ("balance", case.starfire, 0.1),
+            ("balance", case.moonfire, 0.1),
+            ("restoration", healing_touch, 0.1),
+            ("restoration", rejuvenation, 0.1),
+            ("feral-cat", CAT_FORM, 0.0), // The cat's own swings.
+        ] {
+            let threat = |rank: u32| {
+                let talents = format!("--55000{rank}");
+                let request = talented(case.level, spec, &talents, &[cast(spell)], 50);
+                let result = fight(&request, &[]);
+                let actions = player(&result)["actions"].as_array().unwrap();
+                let targets = actions
+                    .iter()
+                    .flat_map(|action| action["targets"].as_array().unwrap());
+                targets.map(|t| number(&t["threat"])).sum::<f64>()
+            };
+            let untalented = threat(0);
+            assert!(untalented > 0.0);
+            for rank in 1..=3 {
+                let what = format!("L{} {spell} rank {rank}", case.level);
+                let share = threat(rank) / untalented;
+                assert_near(share, 1.0 - cut * f64::from(rank), 1e-6, &what);
+            }
+        }
+    }
+}
+
+/// "Increases the effect of all your healing spells by 2/4/6/8/10%", Tranquility's too, which the
+/// talent's client row names (<https://foreverdb.net/data/simdata.json>).
+#[test]
+fn gift_of_nature_raises_every_heal() {
+    for (level, healing_touch, regrowth, rejuvenation, _) in HEALS {
+        let tranquility = if level < 60 { 740 } else { 9863 };
+        for spell in [healing_touch, regrowth, rejuvenation, tranquility] {
+            let healed = |rank: u32| {
+                let talents = format!("--550000{rank}");
+                let request = talented(level, "restoration", &talents, &[cast(spell)], 50);
+                healed(&fight(&request, &[]), spell)
+            };
+            for rank in 1..=5 {
+                let what = format!("L{level} {spell} rank {rank}");
+                let more = 1.0 + 0.02 * f64::from(rank);
+                assert_near(healed(rank) / healed(0), more, 1e-6, &what);
+            }
+        }
+    }
+}
+
+/// "When your Rejuvenation or Regrowth spell expires due to its duration, the target is instantly
+/// healed for an amount equal to 100% of your Spirit." Nothing here dispels a heal.
+#[test]
+fn bloom_heals_for_spirit_when_a_heal_over_time_ends() {
+    const BLOOM: u32 = 1_328_622;
+    for (level, healing_touch, regrowth, rejuvenation, _) in HEALS {
+        for (spell, blooms) in [(regrowth, 1.0), (rejuvenation, 1.0), (healing_touch, 0.0)] {
+            let run = |talents: &str| {
+                let mut request = talented(level, "restoration", talents, &[once(spell)], 200);
+                request["fight_length"] = json!(40);
+                let result = fight(&request, &[]);
+                let actions = player(&result)["actions"].as_array().unwrap();
+                let bloom = actions
+                    .iter()
+                    .find(|action| action["id"]["spellId"] == BLOOM)
+                    .map_or(json!({}), |action| action["targets"][1].clone());
+                let (hits, crits) = (number(&bloom["hits"]), number(&bloom["crits"]));
+                let healed = number(&bloom["healing"]) + number(&bloom["overhealing"]);
+                // A crit heals for half as much again.
+                let spirit = stats(&request)("Spirit");
+                (hits + crits, healed, spirit * (hits + 1.5 * crits))
+            };
+            let what = format!("L{level} {spell}");
+            assert_eq!(run("--55").0, 0.0, "{what}");
+            let (count, healed, expected) = run("--55000001");
+            assert_near(count / 200.0, blooms, 1e-6, &what);
+            assert_near(healed, expected, 1e-3, &what);
+        }
+    }
+}
+
+/// Whole legal builds of these talents, alone and with Balance's, run at a levelling level and at
+/// 60 as a healer, a caster, a cat and a bear.
+#[test]
+fn whole_early_restoration_builds_run() {
+    for (level, talents) in [(30, "--55533"), (60, "55302231--55533351")] {
+        let at = usize::from(level == 60);
+        let (case, (_, healing_touch, regrowth, rejuvenation, bear)) = (&CASES[at], HEALS[at]);
+        for (spec, spells) in [
+            ("restoration", vec![rejuvenation, regrowth, healing_touch]),
+            ("balance", vec![case.moonfire, case.wrath]),
+            ("feral-cat", vec![CAT_FORM]),
+            ("feral-bear", vec![bear]),
+        ] {
+            let (last, first) = spells.split_last().unwrap();
+            let mut rotation: Vec<_> = (1..)
+                .step_by(2)
+                .zip(first)
+                .map(|(second, &spell)| cast_if(spell, before(second)))
+                .collect();
+            rotation.push(cast(*last));
+            let request = talented(level, spec, talents, &rotation, 20);
+            let result = simulate(request.to_string().as_bytes()).unwrap();
+            assert!(result.dps > Some(0.0) || result.hps > Some(0.0));
+            for spell in spells {
+                let mut casts = result.casts.iter().filter(|cast| cast.casts > 0);
+                let cast = casts.any(|cast| cast.spell_id == spell);
+                assert!(cast, "L{level} {spec} {spell}");
+            }
+        }
+    }
+}
