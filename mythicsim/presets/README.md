@@ -32,6 +32,23 @@ builds and adopted when they win every case; an adopted change goes into
 MythicSim and comes back here with the next mirror, so do not hand-edit files
 that are not part of your change.
 
+## Ours
+
+[`paladin/retribution/levelling.apl.json`](paladin/retribution/levelling.apl.json) is not part of
+the mirror, so neither the index below nor `catalog.json` lists it, and a refresh must keep it. It is
+the Retribution rotation of
+[wow-forever.gg's levelling guide](https://wow-forever.gg/guides/paladin/leveling/#rotation), copied
+on 24 December 2026, without what it says to do between pulls or in an emergency. It names top ranks
+and works from level 10: a character casts the rank they know, and a line waits until its spell is
+trained.
+
+- Seal of Command, once it is known, takes over from Seal of Righteousness.
+- Consecration comes first against two targets or more. The source says "packs", so the two is ours.
+- Exorcism is cast only on Undead and Demons, and Hammer of Wrath only under 20% health. The engine
+  holds both to that. A `forever-sim` request can ask for neither.
+- Blessing of Might opens the fight in the source. The engine has no such spell to cast, so that line
+  does nothing, and `forever-sim` runs without the blessing.
+
 ## Index
 
 | Spec | Rotation | | File |

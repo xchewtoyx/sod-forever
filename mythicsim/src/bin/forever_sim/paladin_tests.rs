@@ -686,3 +686,56 @@ fn the_changed_abilities_do_what_foreverdb_lists() {
     let aura = swinging(request(case, "", &[seal(10301)], 100), 50.0, 2);
     assert_near(least(&fight(&aura, &[]), 10301), 20.0, 1e-9, "aura");
 }
+
+/// `presets/paladin/retribution/levelling.apl.json` casts each spell from its level on, and nothing
+/// else: Seal of Righteousness before 20 and Seal of Command after, Consecration only on a pack.
+/// Exorcism waits for an Undead or a Demon, and Hammer of Wrath for a target under 20% health. A
+/// `forever-sim` request has neither, so the test adds them. The engine has no Blessing of Might to
+/// cast.
+#[test]
+fn the_levelling_rotation_follows_its_levels() {
+    let preset = include_str!("../../../presets/paladin/retribution/levelling.apl.json");
+    let preset: Value = serde_json::from_str(preset).unwrap();
+    let request = |level: u32, talents: &str, targets: usize| {
+        let weapon = if level < 60 { 6975 } else { 17076 };
+        json!({
+            "class": "paladin", "spec": "retribution", "level": level, "gear": [weapon],
+            "talents_string": talents, "rotation": preset["priorityList"], "targets": targets,
+            "fight_length": 60, "iterations": 50
+        })
+    };
+    // Holy Strike, Retribution Aura, the seal and its judgement.
+    for (level, talents, spells, consecration) in [
+        (18, "--05", [678, 7294, 20288, 20281], None),
+        (30, "--452330112", [680, 10298, 20915, 20962], Some(20116)),
+        (60, "--552333212", [10333, 10301, 20920, 20968], Some(20924)),
+    ] {
+        for targets in [1, 3] {
+            let request = request(level, talents, targets).to_string();
+            let result = simulate(request.as_bytes()).unwrap();
+            let mut casts: Vec<_> = result.casts.iter().map(|cast| cast.spell_id).collect();
+            casts.sort_unstable();
+            let mut expected = vec![0];
+            expected.extend(spells);
+            expected.extend(consecration.filter(|_| targets > 1));
+            expected.sort_unstable();
+            assert_eq!(casts, expected, "L{level}, {targets} targets");
+        }
+    }
+
+    let casts = |level: u32, spell: u32, change: &dyn Fn(&mut Value)| {
+        let result = fight_as(&request(level, "--452330112", 1), change);
+        number(&action(&result, spell)["casts"])
+    };
+    let undead = |proto: &mut Value| {
+        proto["encounter"]["targets"][0]["mobType"] = json!("MobTypeUndead");
+    };
+    assert_eq!(casts(30, 5614, &|_| {}), 0.0);
+    assert!(casts(30, 5614, &undead) > 0.0);
+    let dying = |proto: &mut Value| {
+        proto["encounter"]["executeProportion90"] = json!(1);
+        proto["encounter"]["executeProportion20"] = json!(1);
+    };
+    assert_eq!(casts(44, 24275, &|_| {}), 0.0);
+    assert!(casts(44, 24275, &dying) > 0.0);
+}
