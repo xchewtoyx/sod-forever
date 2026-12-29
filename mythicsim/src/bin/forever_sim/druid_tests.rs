@@ -2153,3 +2153,103 @@ fn whole_feral_builds_run() {
         }
     }
 }
+
+/// The bleeds of a cat below 60, whose rows Blizzard raised with the last ranks'
+/// (<https://foreverdb.net/data/simdata.json>). A bleed ignores armor, so two Rips give its flat
+/// tick and what a combo point adds, and the attack power left in that must also fit Rake.
+#[test]
+fn a_cat_below_60_bleeds_for_the_live_rows() {
+    // (level, Rip, flat tick, a combo point's share, Rake, tick)
+    for (level, claw, rip, flat, per_point, rake, bleed) in [
+        (24, 1082, 1079, 4.0, 5.5, 1822, 20.0),
+        (30, 3029, 9492, 5.0, 9.0, 1822, 20.0),
+        (40, 5201, 9493, 8.0, 10.5, 1823, 26.0),
+        (44, 5201, 9752, 10.0, 15.8, 1824, 32.0),
+        (52, 9849, 9894, 14.0, 22.5, 1824, 32.0),
+    ] {
+        let tick = |spell: u32, rotation: &[Value]| {
+            let result = fight(&beast(level, "", rotation, false, 100), &[]);
+            average(&ticking(&result, spell)["tickRange"])
+        };
+        let ripped = |points: u32| {
+            let ready = json!({"cmp": {
+                "op": "OpGe", "lhs": {"currentComboPoints": {}},
+                "rhs": {"const": {"val": points.to_string()}}
+            }});
+            tick(rip, &[cast_if(rip, ready), cast(claw)])
+        };
+        let (one, three) = (ripped(1), ripped(3));
+        let point = (three - one) / 2.0;
+        assert_near(one - point, flat, 1e-4, &format!("L{level} Rip"));
+        // Rip takes 1.14% of attack power a combo point and Rake 6.5%, as a combat log measured.
+        let attack_power = (point - per_point) / 0.0114;
+        let raked = tick(rake, &[once(rake)]);
+        let what = format!("L{level} Rake");
+        assert_near(raked, bleed + 0.065 * attack_power, 1e-4, &what);
+    }
+}
+
+/// A trainer teaches the first Ferocious Bite at level 24, eight levels before the next.
+#[test]
+fn a_cat_bites_from_level_24() {
+    let bites = |level: u32| {
+        let request = beast(level, "", &[cast(1_328_618), cast(1082)], false, 20);
+        let result = simulate(request.to_string().as_bytes()).unwrap();
+        let mut casts = result.casts.iter();
+        casts.any(|cast| cast.spell_id == 1_328_618 && cast.hits > 0)
+    };
+    assert_eq!([23, 24, 31].map(bites), [false, true, true]);
+}
+
+/// The builds of `fixtures/druid_builds.py`, ForeverDB's for each role at 30, 40 and 60.
+#[test]
+fn foreverdbs_builds_run_at_every_level() {
+    for (spec, spells, talents) in [
+        (
+            "balance",
+            [8949, 8950, 9876],
+            [
+                "5032220114001",
+                "5032220115001351",
+                "5532220115001351--5253",
+            ],
+        ),
+        (
+            "feral-cat",
+            [6800, 8992, 9830],
+            [
+                "-5520000202300101",
+                "-5520000202310212501",
+                "050022-53200032123012124001-055",
+            ],
+        ),
+        (
+            "feral-bear",
+            [6809, 8972, 9881],
+            [
+                "-5520000202300101",
+                "-5520000202310212501",
+                "050022-50230302123110124011-055",
+            ],
+        ),
+        (
+            "restoration",
+            [8940, 8941, 9858],
+            [
+                "5--50530020001",
+                "503--505300500311",
+                "552022011--0553005103113051",
+            ],
+        ),
+    ] {
+        for ((level, spell), talents) in [30, 40, 60].into_iter().zip(spells).zip(talents) {
+            let mut request = talented(level, spec, talents, &[cast(spell)], 5);
+            request["behind_target"] = json!(spec == "feral-cat");
+            let result = simulate(request.to_string().as_bytes());
+            let result = result.unwrap_or_else(|error| panic!("{talents}: {}", error.message));
+            let mut casts = result.casts.iter();
+            let cast = casts.any(|cast| cast.spell_id == spell && cast.casts > 0);
+            assert!(cast, "{spec} {level}");
+        }
+    }
+}

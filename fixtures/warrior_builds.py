@@ -197,8 +197,9 @@ class Sim:
         self.binary, self.iterations = binary, iterations
 
     def __call__(self, spec, request):
-        """The mean over ten seeds (threat for Protection), its standard error, and the listed
-        spells cast under once in ten fights, which a silent rotation fault would hide."""
+        """The mean over ten seeds (threat for a tank, healing for a healer), its standard error, and
+        the listed spells cast under once in ten fights, which a silent rotation fault would hide."""
+        metric = {"Protection": "tps", "Bear": "tps", "Restoration": "hps"}.get(spec, "dps")
         means, casts = [], collections.Counter()
         # A run's fights are seeded upward from its own seed, so close seeds share their fights.
         for seed in range(1, 10 * self.iterations, self.iterations):
@@ -207,7 +208,7 @@ class Sim:
             result = json.loads(run.stdout)
             if result["error"]:
                 raise SystemExit(f"{spec} {request['talents_string']}: {result['error']}")
-            means.append(result["tps" if spec == "Protection" else "dps"])
+            means.append(result[metric])
             casts.update({row["spell_id"]: row["casts"] for row in result["casts"]})
         listed = [row["action"]["castSpell"]["spellId"]["spellId"] for row in request["rotation"]]
         never = ", ".join(str(spell) for spell in listed if casts[spell] < self.iterations)

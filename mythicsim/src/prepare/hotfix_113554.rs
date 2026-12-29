@@ -229,6 +229,24 @@ pub(crate) const RIP_LIVE_20261104: (f64, f32) = (19.0, 31.9);
 /// bleed of 42 every 3 sec (was 34, SpellEffect 687443), "76 damage plus 126 over 9 sec".
 pub(crate) const RAKE_LIVE_20261104: (f64, f64) = (76.0, 42.0);
 
+/// The lower ranks of the same change, as (spell, points of its first effect, points a combo point,
+/// points of its second effect): Rip's tick, Rake's hit and tick, and Ferocious Bite's roll and
+/// energy dummy. SpellEffect on wago.tools and ForeverDB's `simdata.json` (client 1.60.1.71619)
+/// both have them, with every roll's variance unchanged.
+pub(crate) const CAT_LOWER_RANKS_LIVE: [(i32, f64, f32, Option<f64>); 11] = [
+    (1079, 4.0, 5.5, None),
+    (9492, 5.0, 9.0, None),
+    (9493, 8.0, 10.5, None),
+    (9752, 10.0, 15.8, None),
+    (9894, 14.0, 22.5, None),
+    (1822, 27.0, 0.0, Some(20.0)),
+    (1823, 39.0, 0.0, Some(26.0)),
+    (1824, 56.0, 0.0, Some(32.0)),
+    (22568, 27.0, 45.0, Some(120.0)),
+    (22827, 40.0, 74.0, Some(180.0)),
+    (22828, 62.0, 115.0, Some(250.0)),
+];
+
 /// Ferocious Bite rank 5 (31018) as the live client states it: a roll of 102 (was 82,
 /// SpellEffect 705079) spread over 76 (the tooltip's 245 to 321 at one combo point is 102 plus 181
 /// plus or minus 38), 181 more a combo point (was 147) and 330 for the dummy that sets the damage
@@ -945,6 +963,15 @@ fn build() -> HashMap<i32, &'static Spell> {
         effect(row, 687442).base_points = RAKE_LIVE_20261104.0;
         effect(row, 687443).base_points = RAKE_LIVE_20261104.1;
     });
+    for (id, first, per_point, second) in CAT_LOWER_RANKS_LIVE {
+        patch(id, &|row| {
+            row.effects[0].base_points = first;
+            row.effects[0].points_per_resource = per_point;
+            if let Some(second) = second {
+                row.effects[1].base_points = second;
+            }
+        });
+    }
     patch(31018, &|row| {
         let bite = FEROCIOUS_BITE_LIVE_20261104;
         let roll = effect(row, 705079);
@@ -1146,6 +1173,24 @@ fn build() -> HashMap<i32, &'static Spell> {
         row.effects[0].base_points = tick;
         rows.insert(id, row);
     }
+    // Ferocious Bite's new rank 1 (1328618, level 24), which the store lacks too: 17 and 30 a combo
+    // point, and 70 for the energy dummy (SpellEffect 1367722 and 1367723 on wago.tools). The rest
+    // is 22568's.
+    let mut bite = must_find(22568).clone();
+    bite.id = 1_328_618;
+    bite.rank = "Rank 1".to_string();
+    bite.spell_level = 24;
+    bite.base_level = 24;
+    for (effect, effect_id) in bite.effects.iter_mut().zip([1_367_722, 1_367_723]) {
+        effect.id = effect_id;
+        effect.spell_id = bite.id;
+        effect.spell_level = 24;
+    }
+    bite.effects[0].base_points = 17.0;
+    bite.effects[0].variance = 0.714_285_73;
+    bite.effects[0].points_per_resource = 30.0;
+    bite.effects[1].base_points = 70.0;
+    rows.insert(bite.id, bite);
     // Druid (live hotfix push 114696): every Lacerate rank's weapon share a stack, the two low
     // ranks above included.
     for (spell, id) in LACERATE_WEAPON_SHARE_ROWS_114696 {
