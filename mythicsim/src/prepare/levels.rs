@@ -416,7 +416,10 @@ fn known_rank_of_name(id: i32, character: &Character) -> Option<i32> {
     same_name_ranks(spell)
         .iter()
         .map(|id| crate::prepare::spelldata::find(*id))
-        .filter(|rank| knows_rank(character, rank))
+        // A talent's row, registered only with points in it, is known at any level.
+        .filter(|rank| {
+            crate::prepare::spelldata::ladder::is_talent_row(rank.id) || knows_rank(character, rank)
+        })
         .filter(|rank| match (kind, character.registered.get(&rank.id)) {
             (_, None) => false,
             (Some(kind), Some(other)) => kind == other,

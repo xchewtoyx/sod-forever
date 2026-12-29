@@ -353,3 +353,22 @@ fn target_swing_takes_attack_power() {
     );
     assert_eq!(swing(Some(-1.0)).err().unwrap().code, "target_swing");
 }
+
+/// A talent head start buys Seal of Command before level 20, which its row states. The point
+/// teaches the first rank, so it casts, by whichever rank the rotation names. Without the point it
+/// does not.
+#[test]
+fn seal_of_command_casts_as_soon_as_it_is_bought() {
+    let case = &CASES[0];
+    for named in [20375, 20920] {
+        let casts = |talents: &str| {
+            let mut request = request(case, talents, &[seal(named)], 20);
+            request["level"] = json!(15);
+            request["talent_head_start"] = json!(5);
+            let result = simulate(request.to_string().as_bytes()).unwrap();
+            result.casts.iter().any(|cast| cast.spell_id == 20375)
+        };
+        assert!(casts("55000001"), "{named}");
+        assert!(!casts("55000000"), "{named}");
+    }
+}
