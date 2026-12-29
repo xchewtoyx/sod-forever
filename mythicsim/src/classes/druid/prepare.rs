@@ -690,6 +690,14 @@ impl PrepAgent for Druid {
     fn reset(&mut self, sim: &mut Sim, unit: UnitId) {
         self.st.set_form(sim, self.st.starting_form);
         match self.spec {
+            // Forever's Moonkin starts with the form's aura up, which Omen of Clarity reads; the
+            // reference sets the form alone.
+            Spec::Balance if sim.rules == Rules::Forever => {
+                if let Some(aura) = self.moonkin_form_aura {
+                    self.st.clear_form(sim, unit);
+                    sim.activate(aura);
+                }
+            }
             Spec::Balance | Spec::Restoration => {}
             Spec::FeralCat => {
                 self.st.clear_form(sim, unit);

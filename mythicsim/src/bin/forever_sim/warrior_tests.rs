@@ -47,7 +47,7 @@ pub(super) fn cast(spell: u32) -> Value {
     json!({"action": {"castSpell": {"spellId": {"spellId": spell}}}})
 }
 
-fn cast_if(spell: u32, condition: Value) -> Value {
+pub(super) fn cast_if(spell: u32, condition: Value) -> Value {
     let mut entry = cast(spell);
     entry["action"]["condition"] = condition;
     entry
@@ -369,7 +369,7 @@ fn swings(result: &Value, hand: u32) -> &Value {
 }
 
 /// How the target's swings at the player went.
-fn taken(result: &Value) -> &Value {
+pub(super) fn taken(result: &Value) -> &Value {
     result["encounterMetrics"]["targets"][0]["actions"]
         .as_array()
         .unwrap()
@@ -380,7 +380,7 @@ fn taken(result: &Value) -> &Value {
 }
 
 /// How often one of the player's auras went up, over all fights.
-fn procs(result: &Value, aura: u32, fights: f64) -> f64 {
+pub(super) fn procs(result: &Value, aura: u32, fights: f64) -> f64 {
     player(result)["auras"]
         .as_array()
         .unwrap()
@@ -1162,7 +1162,7 @@ fn paired(case: &Case, talents: &str, rotation: &[Value], iterations: u32) -> Va
 }
 
 /// How long one of the player's auras stayed up each time.
-fn lasted(result: &Value, aura: u32) -> f64 {
+pub(super) fn lasted(result: &Value, aura: u32) -> f64 {
     let auras = player(result)["auras"].as_array().unwrap();
     let aura = auras
         .iter()
