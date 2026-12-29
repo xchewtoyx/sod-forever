@@ -1,5 +1,10 @@
-//! What `forever-sim` tells a Druid.
+//! What `forever-sim` tells a Druid, and every rank of the Druid talents it accepts, fought at a
+//! levelling level and at 60 and held against ForeverDB's per-rank text
+//! (<https://foreverdb.net/data/classes.json>, read 28 December 2026).
 
+use super::warrior_tests::{
+    action, assert_near, cast, fight, fight_as, landed, number, player, rage, swinging,
+};
 use super::*;
 use serde_json::json;
 
@@ -42,4 +47,334 @@ fn healing_is_reported_only_for_a_player_that_heals() {
     assert!(healer.hps.unwrap() > 0.0);
     let cat = druid("feral-cat", &[CAT_FORM], json!({}));
     assert!(!serde_json::to_string(&cat).unwrap().contains("hps"));
+}
+
+/// A level with the ranks of the damage spells known there.
+struct Case {
+    level: u32,
+    starfire: u32,
+    wrath: u32,
+    moonfire: u32,
+}
+
+const CASES: [Case; 2] = [
+    Case {
+        level: 30,
+        starfire: 8949,
+        wrath: 5179,
+        moonfire: 8927,
+    },
+    Case {
+        level: 60,
+        starfire: 9876,
+        wrath: 9912,
+        moonfire: 9835,
+    },
+];
+
+fn talented(level: u32, spec: &str, talents: &str, rotation: &[Value], iterations: u32) -> Value {
+    json!({
+        "class": "druid", "spec": spec, "level": level, "talents_string": talents,
+        "rotation": rotation, "iterations": iterations, "fight_length": 20
+    })
+}
+
+/// A Balance Druid casting one spell.
+fn casting(level: u32, talents: &str, spell: u32, iterations: u32) -> Value {
+    talented(level, "balance", talents, &[cast(spell)], iterations)
+}
+
+/// Casts the spell in the first second and never again, so all its ticks run.
+fn once(spell: u32) -> Value {
+    let mut entry = cast(spell);
+    entry["action"]["condition"] = json!({"cmp": {
+        "op": "OpLt", "lhs": {"currentTime": {}}, "rhs": {"const": {"val": "1s"}}
+    }});
+    entry
+}
+
+/// What a spell's ticks did, which some spells report under a tag.
+fn ticking(result: &Value, spell: u32) -> &Value {
+    player(result)["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|action| action["id"]["spellId"] == spell)
+        .flat_map(|action| action["targets"].as_array().unwrap())
+        .find(|target| target["ticks"].is_number())
+        .unwrap()
+}
+
+fn average(range: &Value) -> f64 {
+    number(&range["total"]) / number(&range["count"])
+}
+
+/// A percentage of the landed hits that were critical, or of the casts that missed.
+fn crits(target: &Value) -> f64 {
+    100.0 * number(&target["crits"]) / landed(target)
+}
+
+fn misses(target: &Value) -> f64 {
+    100.0 * number(&target["misses"]) / number(&target["casts"])
+}
+
+/// "Reduces the cast time of your Wrath and Starfire spells by 0.1/0.2/0.3/0.4/0.5 sec and the
+/// Mana cost of your Wrath spell by 10/20/30/40/50%", from 2 and 3.5 sec.
+#[test]
+fn starlight_wrath_is_faster_and_cheapens_wrath_only() {
+    for case in &CASES {
+        for (spell, seconds, cheaper) in [(case.wrath, 2.0, 0.1), (case.starfire, 3.5, 0.0)] {
+            let run = |rank: u32| {
+                let result = fight(&casting(case.level, &rank.to_string(), spell, 50), &[]);
+                let target = action(&result, spell);
+                let (spent, casts) = rage(&result, spell);
+                // The time counts the cast each of the 50 fights ends in the middle of.
+                let started = number(&target["casts"]) + 50.0;
+                let time = number(&target["castTimeMs"]) / started / 1000.0;
+                (time, -spent / casts)
+            };
+            let untalented = run(0);
+            for rank in 0..=5 {
+                let what = format!("L{} {spell} rank {rank}", case.level);
+                let (time, cost) = run(rank);
+                assert_near(time, seconds - 0.1 * f64::from(rank), 1e-6, &what);
+                let share = 1.0 - cheaper * f64::from(rank);
+                assert_near(cost, untalented.1 * share, 1e-6, &what);
+            }
+        }
+    }
+}
+
+/// "Increases the damage and healing done by your periodic spells and effects by 2/4/6/8/10%",
+/// which since 25 November 2026 reaches Hurricane and Tranquility.
+#[test]
+fn genesis_raises_ticks_of_damage_and_healing() {
+    const RAKE: [(u32, u32); 2] = [(30, 1822), (60, 9904)];
+    for rank in 0..=5 {
+        let more = 1.0 + 0.02 * f64::from(rank);
+        let talents = format!("0{rank}");
+        for case in &CASES {
+            let tick = |talents: &str| {
+                let result = fight(&casting(case.level, talents, case.moonfire, 50), &[]);
+                average(&ticking(&result, case.moonfire)["tickRange"])
+            };
+            let what = format!("L{} Moonfire rank {rank}", case.level);
+            assert_near(tick(&talents) / tick(""), more, 1e-6, &what);
+
+            for heal in [774, 8936, 740] {
+                let tick = |talents: &str| {
+                    let rotation = [cast(heal)];
+                    let request = talented(case.level, "restoration", talents, &rotation, 50);
+                    average(&ticking(&fight(&request, &[]), heal)["noncritHealingTicks"])
+                };
+                let what = format!("L{} {heal} rank {rank}", case.level);
+                assert_near(tick(&talents) / tick(""), more, 1e-6, &what);
+            }
+        }
+        for (level, rake) in RAKE {
+            let run = |talents: &str| {
+                let rotation = [cast(CAT_FORM), cast(rake)];
+                fight(&talented(level, "feral-cat", talents, &rotation, 50), &[])
+            };
+            let (with, without) = (run(&talents), run(""));
+            let (with, without) = (action(&with, rake), action(&without, rake));
+            let what = format!("L{level} Rake rank {rank}");
+            let ticks = average(&with["tickRange"]) / average(&without["tickRange"]);
+            assert_near(ticks, more, 1e-6, &what);
+            let hits = average(&with["hitRange"]) / average(&without["hitRange"]);
+            assert_near(hits, 1.0, 1e-6, &what);
+        }
+        // Hurricane, whose first rank is learned at 40, and the spell each of its ticks casts.
+        for (level, hurricane, tick) in [(40, 16914, 1_278_965), (60, 17402, 1_278_759)] {
+            let hit = |talents: &str| {
+                let result = fight(&casting(level, talents, hurricane, 50), &[]);
+                average(&action(&result, tick)["hitRange"])
+            };
+            let what = format!("L{level} Hurricane rank {rank}");
+            assert_near(hit(&talents) / hit(""), more, 1e-6, &what);
+        }
+    }
+}
+
+/// "Reduces the Mana cost of your damaging spells by 8/17/25%".
+#[test]
+fn moonglow_cuts_the_cost_of_damaging_spells() {
+    for case in &CASES {
+        for spell in [case.wrath, case.starfire, case.moonfire] {
+            let cost = |rank: u32| {
+                let talents = format!("05{rank}");
+                let result = fight(&casting(case.level, &talents, spell, 10), &[]);
+                let (spent, casts) = rage(&result, spell);
+                -spent / casts
+            };
+            for (rank, cut) in [(1, 0.08), (2, 0.17), (3, 0.25)] {
+                let what = format!("L{} {spell} rank {rank}", case.level);
+                assert_near(cost(rank), cost(0) * (1.0 - cut), 1e-6, &what);
+            }
+        }
+    }
+}
+
+/// "Increases the damage and critical strike chance of your Moonfire spell by 5/10% and gives your
+/// Starfire spell a 50/100% chance not to lose casting time from taking damage."
+#[test]
+fn moon_and_stars_raises_moonfire_and_steadies_starfire() {
+    for case in &CASES {
+        let moonfire = |rank: u32| {
+            let talents = format!("500{rank}");
+            let result = fight(&casting(case.level, &talents, case.moonfire, 4000), &[]);
+            let hit = action(&result, case.moonfire);
+            let tick = average(&ticking(&result, case.moonfire)["tickRange"]);
+            (average(&hit["hitRange"]), tick, crits(hit))
+        };
+        // Casts of a target that swings every second, so every cast is hit two or three times.
+        let casts = |rank: u32, spell: u32, swings: bool| {
+            let mut request = casting(case.level, &format!("500{rank}"), spell, 1000);
+            if swings {
+                request = swinging(request, 10.0, 1);
+            }
+            number(&action(&fight(&request, &[]), spell)["casts"])
+        };
+        let untalented = moonfire(0);
+        let steady = casts(0, case.starfire, false);
+        let pushed = casts(0, case.starfire, true);
+        assert!(pushed < 0.6 * steady, "L{}", case.level);
+        for rank in 1..=2 {
+            let what = format!("L{} rank {rank}", case.level);
+            let more = 0.05 * f64::from(rank);
+            let (hit, tick, crit) = moonfire(rank);
+            assert_near(hit / untalented.0, 1.0 + more, 0.003, &what);
+            assert_near(tick / untalented.1, 1.0 + more, 1e-6, &what);
+            // About 50,000 casts a rank.
+            assert_near(crit - untalented.2, 100.0 * more, 0.6, &what);
+
+            // Half the hits still cost time at the first rank and none do at the second.
+            let kept = casts(rank, case.starfire, true);
+            match rank {
+                1 => assert!(1.3 * pushed < kept && kept < 0.9 * steady, "{what}"),
+                _ => assert_near(kept, steady, 1e-6, &what),
+            }
+            // Wrath has no such protection.
+            let wrath = casts(rank, case.wrath, true);
+            assert_near(wrath, casts(0, case.wrath, true), 1e-6, &what);
+        }
+    }
+}
+
+/// "Increases your critical strike chance with spells and melee attacks by 2/4%."
+#[test]
+fn natures_majesty_crits_more_often_with_spells_and_swings() {
+    for case in &CASES {
+        let run = |rank: u32| {
+            let talents = format!("5000{rank}");
+            let result = fight(&casting(case.level, &talents, case.wrath, 5000), &[]);
+            let spell = crits(action(&result, case.wrath));
+            let request = talented(case.level, "feral-cat", &talents, &[cast(CAT_FORM)], 5000);
+            let result = fight(&request, &[]);
+            let actions = player(&result)["actions"].as_array().unwrap();
+            let swing = actions
+                .iter()
+                .find(|action| action["id"]["otherId"] == "OtherActionAttack")
+                .map(|action| &action["targets"][0])
+                .unwrap();
+            let swing = 100.0 * number(&swing["crits"]) / number(&swing["casts"]);
+            (spell, swing)
+        };
+        let untalented = run(0);
+        for rank in 1..=2 {
+            let what = format!("L{} rank {rank}", case.level);
+            let (spell, swing) = run(rank);
+            // 50,000 Wraths and 100,000 swings a rank.
+            assert_near(spell - untalented.0, 2.0 * f64::from(rank), 0.5, &what);
+            assert_near(swing - untalented.1, 2.0 * f64::from(rank), 0.5, &what);
+        }
+    }
+}
+
+/// "Increases the range of your offensive Balance spells by 10/20% and improves your chance to hit
+/// by 2/4%." Starfire reaches 30 yards.
+#[test]
+fn natures_reach_casts_from_further_and_misses_less() {
+    for case in &CASES {
+        let run = |rank: u32, distance: u32| {
+            let mut request = casting(case.level, &format!("50000{rank}"), case.starfire, 5000);
+            request["target_level"] = json!(case.level + 2);
+            fight_as(&request, |proto| {
+                proto["raid"]["parties"][0]["players"][0]["distanceFromTarget"] = json!(distance);
+            })
+        };
+        let near = |rank| misses(action(&run(rank, 20), case.starfire));
+        for rank in 0..=2 {
+            let what = format!("L{} rank {rank}", case.level);
+            assert_near(near(0) - near(rank), 2.0 * f64::from(rank), 0.5, &what);
+            let casts = |yards| number(&action(&run(rank, yards), case.starfire)["casts"]);
+            assert!(casts(30 + 3 * rank) > 0.0, "{what}");
+            assert_near(casts(31 + 3 * rank), 0.0, 0.0, &what);
+        }
+    }
+}
+
+/// "Increases the duration of your Moonfire and Rejuvenation spells by 3 sec, your Regrowth spell
+/// by 6 sec", each ticking every 3 sec. It needs both ranks of Nature's Majesty.
+#[test]
+fn natures_splendor_adds_ticks_of_damage_and_healing() {
+    for case in &CASES {
+        for (spec, spell, ticks, longer) in [
+            ("balance", case.moonfire, 4.0, 5.0),
+            ("restoration", 774, 4.0, 5.0),
+            ("restoration", 8936, 7.0, 9.0),
+        ] {
+            for (talents, expected) in [("50302", ticks), ("50302001", longer)] {
+                let mut request = talented(case.level, spec, talents, &[once(spell)], 200);
+                request["fight_length"] = json!(40);
+                let result = fight(&request, &[]);
+                let target = action(&result, spell);
+                let landed = number(&target["casts"]) - number(&target["misses"]);
+                let what = format!("L{} {spell} {talents}", case.level);
+                let ticking = ticking(&result, spell);
+                let ticks = number(&ticking["ticks"]) + number(&ticking["critTicks"]);
+                assert_near(ticks / landed, expected, 1e-6, &what);
+            }
+        }
+    }
+}
+
+/// "Increases the damage done by your Entangling Roots by 25/50/75%." No Druid here has that
+/// spell, so the points are accepted and change nothing until it exists.
+#[test]
+fn improved_entangling_roots_changes_nothing_without_its_spell() {
+    for case in &CASES {
+        let run = |rank: u32| {
+            let talents = format!("550000{rank}");
+            simulate(
+                casting(case.level, &talents, case.wrath, 20)
+                    .to_string()
+                    .as_bytes(),
+            )
+            .unwrap()
+            .dps
+        };
+        for rank in 1..=3 {
+            assert_eq!(run(rank), run(0), "L{} rank {rank}", case.level);
+        }
+    }
+}
+
+/// Builds of these talents alone, and a build with a talent `forever-sim` does not check yet.
+#[test]
+fn accepts_the_early_balance_talents() {
+    for (case, talents) in CASES.iter().zip(["55302231", "55322231"]) {
+        let spells = [case.moonfire, case.starfire];
+        let rotation = [once(case.moonfire), cast(case.starfire)];
+        let request = talented(case.level, "balance", talents, &rotation, 20);
+        let result = simulate(request.to_string().as_bytes()).unwrap();
+        for spell in spells {
+            let mut casts = result.casts.iter().filter(|cast| cast.casts > 0);
+            assert!(casts.any(|cast| cast.spell_id == spell), "{spell}");
+        }
+    }
+    let error = simulate(casting(60, "553222311", 9912, 1).to_string().as_bytes());
+    let error = error.err().unwrap();
+    assert_eq!(error.code, "unsupported_talents");
+    assert!(error.message.contains("Insect Swarm"), "{}", error.message);
 }

@@ -2825,18 +2825,17 @@ pub(crate) fn prepared_coverage(
             // Go newHardcastAction: a tank's hardcast drops its avoidance, whose rolls the exporter
             // reads. A channel without a cast time sets no hardcast, so it keeps its avoidance.
             // Pushback of a channel with a cast time is not modeled. A cast with the pushback
-            // flag is pushed back by every damaging hit, which needs the trigger the exporter
-            // reads and a chance of one or none: no other chance has been compared with Go.
+            // flag is pushed back by damaging hits, which needs the trigger the exporter reads.
             if let Some(enemy) = &prepared.enemy {
                 if spell.default_cast.cast_time_ns > 0 {
-                    let pushback_chance = prepared.effects.iter().find_map(|effect| match effect {
-                        Effect::PushbackTrigger { chance, .. } => Some(*chance),
-                        _ => None,
-                    });
+                    let pushback_modeled = prepared
+                        .effects
+                        .iter()
+                        .any(|effect| matches!(effect, Effect::PushbackTrigger { .. }));
                     let pushes_back = spell.has_flag("SpellFlagPushback");
                     if spell.has_flag("SpellFlagChanneled")
                         || enemy.reduced_avoidance_rolls.is_empty()
-                        || (pushes_back && pushback_chance.is_none())
+                        || (pushes_back && !pushback_modeled)
                     {
                         limited.insert((
                             format!(
@@ -2845,17 +2844,6 @@ pub(crate) fn prepared_coverage(
                             ),
                             "tanking_unsupported",
                         ));
-                    } else if let Some(chance) = pushback_chance {
-                        let rolled = chance - spell.pushback_resist;
-                        if pushes_back && rolled > 0.0 && rolled < 1.0 {
-                            limited.insert((
-                                format!(
-                                    "rotation reaches {id}, a hardcast the target's swings push \
-                                     back with a chance that needs a roll"
-                                ),
-                                "tanking_unsupported",
-                            ));
-                        }
                     }
                 }
             }

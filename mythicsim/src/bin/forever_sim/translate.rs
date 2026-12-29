@@ -248,15 +248,24 @@ impl Request {
         if self.level < 60 {
             let mut sheet = sheet(class.name, self.level)?;
             // The engine takes the sheet's crit as the whole of it, talents included, and solves
-            // crit per agility from the rest. Without Cruelty here it would cancel Cruelty out.
-            if class.name == "ClassWarrior" {
-                let cruelty = talents
-                    .split('-')
-                    .nth(1)
-                    .and_then(|fury| fury.chars().nth(1)?.to_digit(10));
-                sheet["meleeCrit"] = json!(
-                    sheet["meleeCrit"].as_f64().unwrap_or(0.0) + f64::from(cruelty.unwrap_or(0))
-                );
+            // crit per agility and intellect from the rest. A crit talent left out here would
+            // cancel itself out.
+            let points = |tree: usize, talent: usize| {
+                let digits = talents.split('-').nth(tree)?;
+                Some(f64::from(digits.chars().nth(talent)?.to_digit(10)?))
+            };
+            let (melee, spell) = match class.name {
+                "ClassWarrior" => (points(1, 1).unwrap_or(0.0), 0.0), // Cruelty
+                "ClassDruid" => {
+                    let majesty = 2.0 * points(0, 4).unwrap_or(0.0); // Nature's Majesty
+                    (majesty, majesty)
+                }
+                _ => (0.0, 0.0),
+            };
+            sheet["meleeCrit"] = json!(sheet["meleeCrit"].as_f64().unwrap_or(0.0) + melee);
+            let schools = sheet["spellCrit"].as_array_mut().into_iter().flatten();
+            for crit in schools {
+                *crit = json!(crit.as_f64().unwrap_or(0.0) + spell);
             }
             player["characterSheet"] = sheet;
         }

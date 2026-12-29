@@ -59,6 +59,14 @@ const SUPPORTED: &[u32] = &[
     105961, // Focused Rage
     105962, // Bastion
     105959, // Shield Slam
+    104923, // Starlight Wrath
+    104924, // Genesis
+    104925, // Moonglow
+    104931, // Moon and Stars
+    104927, // Nature's Majesty
+    104929, // Nature's Reach
+    104926, // Improved Entangling Roots, whose spell no Druid casts (docs/mechanics.md)
+    104928, // Nature's Splendor
 ];
 
 #[derive(Deserialize)]
