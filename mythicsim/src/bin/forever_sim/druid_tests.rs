@@ -1521,6 +1521,8 @@ fn thick_hide_and_feral_swiftness_answer_a_swinging_target() {
         (60, "balance", "", 0.0),
         (60, "balance", MOONKIN, 4.6),
         (60, "restoration", "", 0.0),
+        // A healer who has learned Moonkin Form stays out of it.
+        (60, "restoration", MOONKIN, 0.0),
     ] {
         let request = |talents: &str, iterations: u32| {
             let talents = format!("{balance}{talents}");
@@ -1550,7 +1552,7 @@ fn thick_hide_and_feral_swiftness_answer_a_swinging_target() {
             let quick = fight(&request(&format!("-50{rank}"), 1000), &[]);
             let more = share(&quick, "dodges") - share(&untalented, "dodges");
             let what = format!("{what} Feral Swiftness {rank}");
-            assert_near(more, 0.02 * f64::from(rank), 0.012, &what);
+            assert_near(more, 0.02 * f64::from(rank), 0.005, &what);
         }
     }
 }
