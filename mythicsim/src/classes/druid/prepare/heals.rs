@@ -82,6 +82,10 @@ impl Druid {
                     // Hotfix push 113531 gives Wild Growth a 3 sec cast under Forever's rules.
                     let row = hotfix_113554::row(sim.rules, id);
                     let mut rank = register_heal(sim, unit, row, mask, shape, timer);
+                    // Hits push the casts back, as their client rows state.
+                    if sim.rules == Rules::Forever && row.pushed_back() {
+                        sim.spell_mut(rank.spell).flags |= SpellFlag::PUSHBACK;
+                    }
                     if sim.rules == Rules::Forever
                         && matches!(
                             mask,
@@ -289,6 +293,21 @@ impl Druid {
                 }
                 _ => apply_heal_talent(sim, self.unit, spell_id, max_ranks, rank),
             }
+        }
+        // Gift of Nature's first effect also names Tranquility, whose ticks are its only heal.
+        // The reference registers no Tranquility.
+        let gift = crate::prepare::heals::talent_rank(&self.talents, "gift_of_nature");
+        if sim.rules == Rules::Forever && gift > 0 {
+            sim.add_static_mod(
+                self.unit,
+                SpellModConfig {
+                    class_mask: masks::TRANQUILITY,
+                    spell_flag: SpellFlag::HELPFUL,
+                    kind: SpellModType::DotDamageDonePct,
+                    float_value: Ladder::talent(17104, 5).effect_at(1).fraction_at(gift),
+                    ..SpellModConfig::default()
+                },
+            );
         }
         if self.tal.natures_splendor {
             for &(mask, ticks) in NATURES_SPLENDOR_TICKS {

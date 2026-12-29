@@ -75,6 +75,14 @@ const SUPPORTED: &[u32] = &[
     104935, // Eclipse
     104936, // Dreamstate, which needs an ally to Innervate (docs/mechanics.md)
     104937, // Moonkin Form
+    104957, // Nature's Focus
+    104958, // Heart of the Wild
+    104922, // Naturalist
+    104920, // Reflection
+    104919, // Natural Shapeshifter
+    104917, // Subtlety
+    104916, // Gift of Nature
+    104918, // Bloom
 ];
 
 #[derive(Deserialize)]
