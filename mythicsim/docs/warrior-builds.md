@@ -15,31 +15,31 @@ python3 fixtures/warrior_builds.py --bin mythicsim/target/release/forever-sim \
 Every build is one ForeverDB publishes a result for: its own, Icy Veins' and Wowhead's. The gear is
 the set on ForeverDB's page for the tree and the rotation is its priority list, held to one stance.
 ForeverDB keeps Battle Shout up from the pull. Here the Warrior casts it, pays its 10 Rage and casts
-it again as it runs out.
-Arms and Fury are damage a second over 250 seconds against a level 62 target; Protection is threat a
-second over 180 seconds against a level 62 target that swings for 3,400 to 4,600 every 2 seconds.
-The error is the standard error of ten runs of 500 fights, and builds within three errors of the
-difference share a rank. "Never cast" means less than one cast in ten fights.
+it again as it runs out. Arms and Fury are damage a second over 250 seconds against a level 62
+target, with the execute phase ForeverDB has: the last fifth of the fight. Protection casts no
+Execute and is threat a second over 180 seconds against a level 62 target that swings for 3,400 to
+4,600 every 2 seconds. The error is the standard error of ten runs of 500 fights, and builds within
+three errors of the difference share a rank. "Never cast" means less than one cast in ten fights.
 
 ### Arms
 
 | Build | Talents | Here | ForeverDB | Rank here | Rank there | Never cast |
 | --- | --- | --- | --- | --- | --- | --- |
-| Icy Veins, Wowhead PvE | `30303213132215201-05050005012-1` | 305.5 ± 0.2 | 640.29 | 1 | 1 | 20662 |
-| ForeverDB | `30303213032215201-55250000012` | 304.9 ± 0.2 | 640.29 | 1 | 1 | 20662 |
-| Wowhead PvP | `03303213132215231-55000105` | 298.4 ± 0.2 | 589.8 | 3 | 3 | 1329555, 20662 |
-| Wowhead Leveling | `04323213132215201-05500105` | 297.8 ± 0.1 | 589.8 | 3 | 3 | 1329555, 20662 |
+| Icy Veins, Wowhead PvE | `30303213132215201-05050005012-1` | 303.6 ± 0.3 | 640.29 | 1 | 1 |  |
+| ForeverDB | `30303213032215201-55250000012` | 302.6 ± 0.2 | 640.29 | 1 | 1 |  |
+| Wowhead PvP | `03303213132215231-55000105` | 290.2 ± 0.2 | 589.8 | 3 | 3 | 1329555 |
+| Wowhead Leveling | `04323213132215201-05500105` | 289.9 ± 0.1 | 589.8 | 3 | 3 | 1329555 |
 
 ### Fury
 
 | Build | Talents | Here | ForeverDB | Rank here | Rank there | Never cast |
 | --- | --- | --- | --- | --- | --- | --- |
-| Icy Veins | `30303213102-050530035122100231` | 257.3 ± 0.2 | 744.61 | 1 | 1 | 20662 |
-| Wowhead Raid 1 | `30303213002-050530045122100231` | 257.3 ± 0.2 | 744.61 | 1 | 1 | 20662 |
-| Wowhead Dungeon | `30303213002-051530055120100231` | 257.3 ± 0.2 | 744.61 | 1 | 1 | 20662 |
-| ForeverDB | `3202301-550530055122100231` | 231.3 ± 0.1 | 696.65 | 4 | 4 | 20662 |
-| Wowhead Raid 2 | `30303213032-050500250122102231` | 227.7 ± 0.2 | 664.13 | 5 | 5 | 20662 |
-| Wowhead PvP | `03303213002-550011350102122231` | 226.2 ± 0.1 | 646.61 | 6 | 6 | 20662 |
+| Icy Veins | `30303213102-050530035122100231` | 296.5 ± 0.2 | 744.61 | 1 | 1 |  |
+| Wowhead Raid 1 | `30303213002-050530045122100231` | 296.5 ± 0.2 | 744.61 | 1 | 1 |  |
+| Wowhead Dungeon | `30303213002-051530055120100231` | 296.5 ± 0.2 | 744.61 | 1 | 1 |  |
+| ForeverDB | `3202301-550530055122100231` | 268.6 ± 0.2 | 696.65 | 4 | 4 |  |
+| Wowhead Raid 2 | `30303213032-050500250122102231` | 265.1 ± 0.1 | 664.13 | 5 | 5 |  |
+| Wowhead PvP | `03303213002-550011350102122231` | 250.7 ± 0.2 | 646.61 | 6 | 6 |  |
 
 ### Protection
 
@@ -57,8 +57,7 @@ difference share a rank. "Never cast" means less than one cast in ten fights.
 | Wowhead PvP | `-05050135-0530301230012013` | 615.4 ± 0.3 | 540.19 | 10 | 10 | 23925 |
 | Wowhead Dual Wield | `35303013002-050530055120100031` | 490.4 ± 0.3 | 459.3 | 11 | 11 | 23925 |
 
-No build is refused. 20662 is Execute, which needs an execute phase that `forever-sim` doesn't have.
-1329555 is Reckless Swings and 23925 Shield Slam, on builds without the talent.
+No build is refused. 1329555 is Reckless Swings and 23925 Shield Slam, on builds without the talent.
 
 Arms and Fury builds rank as they do on ForeverDB, with its ties. Protection has two swaps between
 neighbors and two ties. The near tie at ranks 8 and 9 goes the other way, and Icy Veins' raid build
@@ -68,14 +67,15 @@ here and below it on ForeverDB, which the next section explains.
 
 ## What the setup is worth
 
-`forever-sim` has no field for raid buffs, debuffs, enchants, consumables, the player's position, a
-level 63 target or an execute phase. This table adds them a row at a time through `forever-engine`,
-with 5,000 fights a cell, for ForeverDB's Arms build and Icy Veins' Fury build, the best of each
-tree on ForeverDB. The last column is what the Fury build loses without Improved Whirlwind.
+`forever-sim` has no field for raid buffs, debuffs, enchants, consumables or a level 63 target. This
+table adds them, the player's position and the execute phase a row at a time through
+`forever-engine`, with 5,000 fights a cell, for ForeverDB's Arms build and Icy Veins' Fury build,
+the best of each tree on ForeverDB. The last column is what the Fury build loses without Improved
+Whirlwind.
 
 | Setup, each row added to the last | Arms | Fury | Improved Whirlwind |
 | --- | --- | --- | --- |
-| As forever-sim sends it | 304.9 | 257.3 | 4.8% |
+| Level 62 target, from the front, nothing else | 304.9 | 257.3 | 4.8% |
 | Level 63 boss, raid armor debuffs, length ±10% | 372.1 | 299.6 | 4.9% |
 | From behind | 434.8 | 365.9 | 5.2% |
 | Execute in the last fifth | 432.0 | 424.4 | 3.3% |
@@ -84,8 +84,7 @@ tree on ForeverDB. The last column is what the Fury build loses without Improved
 | ForeverDB's result | 640.29 | 744.61 | 1.05% |
 
 With all of it, Fury reaches 91% of ForeverDB's result and Arms 112%. Fury gains far more than Arms
-from Execute, so the missing execute phase explains part of the change of order in `forever-sim`,
-but Arms still leads in the last row. What is left:
+from Execute, but Arms still leads in the last row. What is left:
 
 - **Rage.** ForeverDB uses Classic's formula, 7.5 times a hit's damage over the level's conversion
   value. MythicSim gives a landed white hit a fixed amount by weapon speed, more for a two-hander,
@@ -108,20 +107,21 @@ file read today). There are two causes:
    the main hand unless told otherwise. MythicSim strikes with both, and the 30% bonus applies to
    both. In the last row above the main hand is 5.1% of damage and the off hand 4.5%, so the bonus
    is worth 1.2% and 1.1%. That leaves about 0.4% for the shorter cooldown.
-2. Whirlwind is a larger share of the damage in `forever-sim`, which has no Execute and no raid
-   buffs. That is the difference between 4.8% and 2.7%.
+2. Whirlwind is a larger share of the damage with no Execute and no raid buffs. That is the
+   difference between 4.8% and 2.7%.
 
 MythicSim's two strikes are followed: the reference engine has them. No combat log was checked.
 
 ## Level 40
 
 One synthetic build for each tree, with ForeverDB's level 40 talents and gear. Arms and Fury fight a
-level 40 target for 60 seconds, Protection a level 42 one for 120, hit for 670 to 910 every 2 seconds.
+level 40 target for 60 seconds, Protection a level 42 one for 120, hit for 670 to 910 every 2
+seconds.
 
 | Tree | Talents | Here | ForeverDB | Never cast |
 | --- | --- | --- | --- | --- |
-| Arms | `30303213032215201` | 168.3 ± 0.4 | 124.5 |  |
-| Fury | `-350530005120100231` | 152.4 ± 0.2 | 183.5 |  |
+| Arms | `30303213032215201` | 169.3 ± 0.5 | 124.5 | 11565 |
+| Fury | `-350530005120100231` | 171.8 ± 0.2 | 183.5 |  |
 | Protection | `--250430123001001351` | 384.3 ± 0.3 | 334.1 |  |
 
 The rotations follow Icy Veins' levelling guides for
@@ -133,16 +133,17 @@ the task; the pages refused an automated read, so the wording was not checked ag
 
 - The guides say "spare Rage" without a number. Heroic Strike waits for 80 Rage (Arms), 70 (Fury)
   and 60 (Protection), Slam for 40, and Reckless Swings for 30 or less. Moving them all by 20 either
-  way changes Arms by 1.4%, Fury by 1.6% and Protection by under 1%.
-- Left out because the fight has no place for them: Charge, Victory Rush and Execute. Arms leaves
+  way changes Arms and Protection by under 1% and Fury by 2%.
+- Left out because the fight has no place for them: Charge and Victory Rush. Arms leaves
   out Sunder Armor, which the guide keeps for durable targets, and Spearing Strike, which this build
   doesn't take. Fury doesn't wait for two stacks of Gore Drinker.
-- **Arms, 35% higher.** The white damage is close (64.9 with nothing cast, 61.4 there), but the Rage
+- 11565 is Heroic Strike: Arms seldom has the 80 Rage, less so while Execute takes it all.
+- **Arms, 36% higher.** The white damage is close (64.9 with nothing cast, 61.4 there), but the Rage
   is not. A 3.5 second two-hander gives 15.75 Rage a hit here at any level, where Classic's formula
-  gives about 12 for ForeverDB's average hit. Mortal Strike is cast 7.5 times a fight here, and
-  removing it costs 34 damage a second. ForeverDB reports 12.2 for it.
-- **Fury, 17% lower.** Execute is 26.6 of ForeverDB's 183.5, and Overpower and Rend, which need
-  another stance, are 14.7. Together they are more than the gap.
+  gives about 12 for ForeverDB's average hit. Mortal Strike is cast 5.8 times a fight here, and
+  removing it costs 22 damage a second. ForeverDB reports 12.2 for it.
+- **Fury, 6% lower.** Overpower and Rend, which need another stance, are 14.7 of ForeverDB's 183.5.
+  That is more than the gap.
 - **Protection, 15% higher.** The causes weren't separated. Removing Revenge here costs about 101
   threat a second, where ForeverDB reports 48.9 for it, so Revenge is the place to look first.
 
@@ -160,11 +161,10 @@ are in neither ForeverDB's current trees nor this repository's data.
 
 ## What the fight can't show
 
-`forever-sim` has no execute phase, so Execute and Improved Execute do nothing. The target has no
-weapon to lose, casts nothing, and swings on when stunned, feared or rooted: Improved Disarm,
-Improved Shield Bash, Shield Slam's dispel, Spearing Strike's absorb, Concussion Blow, Intimidating
-Shout and Improved Hamstring's root. Nothing controls the player: Iron Will. Nobody dies and no
-healing is reported: Last Stand, Gore Drinker, Victory Rush. Nothing happens before the pull or
-between fights: Charge, Vanguard, Lingering Rage. Nobody has a position: Bloodthirst's movement
-speed, and which enemy is closest. A rotation fault can also say nothing, such as an
-ability named in the wrong stance; the "never cast" column is there to catch that kind.
+The target has no weapon to lose, casts nothing, and swings on when stunned, feared or rooted:
+Improved Disarm, Improved Shield Bash, Shield Slam's dispel, Spearing Strike's absorb, Concussion
+Blow, Intimidating Shout and Improved Hamstring's root. Nothing controls the player: Iron Will.
+Nobody dies and no healing is reported: Last Stand, Gore Drinker, Victory Rush. Nothing happens
+before the pull or between fights: Charge, Vanguard, Lingering Rage. Nobody has a position:
+Bloodthirst's movement speed, and which enemy is closest. A rotation fault can also say nothing,
+such as an ability named in the wrong stance; the "never cast" column is there to catch that kind.

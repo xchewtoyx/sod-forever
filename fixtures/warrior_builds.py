@@ -147,6 +147,7 @@ LEVELLING = {
             cast(2457),
             cast(11549),
             cast(2687),
+            cast(20660, EXECUTE_PHASE),
             cast(11554, no(debuff(11554))),
             cast(11572, no(bleeding(11572))),
             cast(7887),
@@ -165,6 +166,7 @@ LEVELLING = {
             cast(11549),
             cast(2687),
             cast(12328),
+            cast(20660, EXECUTE_PHASE),
             cast(1680, tag=1),
             cast(23881),
             cast(1329555, rage("OpLe", 30)),
@@ -225,7 +227,7 @@ class Sim:
 def level_60(sim, spec):
     request = {"level": 60, "target_level": 62, "gear": GEAR[spec], "rotation": ROTATIONS[spec]}
     tank = {"fight_length": 180, "target_swing": swing(4000)}
-    request |= tank if spec == "Protection" else {"fight_length": 250}
+    request |= tank if spec == "Protection" else {"fight_length": 250, "execute_phase": True}
     rows = [(name, talents, mean, *sim(spec, {**request, "talents_string": talents}))
             for name, talents, mean in BUILDS[spec]]
     rows.sort(key=lambda row: -row[3])
@@ -246,15 +248,17 @@ def levelling(sim):
         request |= {"talents_string": case["talents"], "rotation": case["rotation"]}
         if spec == "Protection":
             request |= {"target_level": 42, "fight_length": 120, "target_swing": swing(790)}
+        else:
+            request["execute_phase"] = True
         ours, error, never = sim(spec, request)
         print(f"| {spec} | `{case['talents']}` | {ours:.1f} ± {error:.1f} "
               f"| {case['foreverdb']} | {never} |")
 
 
 # ForeverDB's raid setup, a step at a time through forever-engine, because forever-sim has no field
-# for it. Enchants are by slot; its one-handed weapon enchant and scrolls are left out.
+# for most of it. Enchants are by slot; its one-handed weapon enchant and scrolls are left out.
 STEPS = [
-    "As forever-sim sends it",
+    "Level 62 target, from the front, nothing else",
     "Level 63 boss, raid armor debuffs, length ±10%",
     "From behind",
     "Execute in the last fifth",
