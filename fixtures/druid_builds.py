@@ -121,7 +121,7 @@ SWINGS = {30: 270, 40: 790, 60: 4000}
 # for it. Its scrolls and food, and the cat's enchants other than the weapon's are left out.
 STEPS = [
     "As forever-sim sends it",
-    "Level 63 boss, raid debuffs, length ±10%",
+    "Level 63 boss, distance, raid debuffs, length ±10%",
     "Party buffs",
     "Flask, elixirs, mana potion",
     "Enchants",
@@ -150,13 +150,14 @@ def raid_dps(binary, role, step, iterations):
     setup, items = RAID[role], [{"id": item} for item in GEAR[role][60]]
     player = {"class": "ClassDruid", "race": "RaceNightElf", "level": 60, "talentsString": talents}
     player |= {"name": "Raider", setup["spec"]: {"options": {"classOptions": {}}}}
-    player |= {"inFrontOfTarget": role != "Cat", "distanceFromTarget": 5 if role == "Cat" else 20}
+    player |= {"inFrontOfTarget": role != "Cat"}
     party = {"players": [player]}
     raid = {"parties": [party]}
     armor = [0.0] * 30 + [4391.0 if step < 1 else 3731.0]
     encounter = {"duration": 250, "targets": [{"level": 62 if step < 1 else 63, "stats": armor}]}
     if step >= 1:
         encounter["durationVariation"] = 25
+        player["distanceFromTarget"] = 5 if role == "Cat" else 20
         raid["debuffs"] = dict.fromkeys(setup["debuffs"], True)
     if step >= 2:
         party["buffs"] = setup["buffs"]
