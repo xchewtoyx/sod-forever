@@ -668,9 +668,11 @@ impl<A: Agent> Fight<A> {
             .map(|member| &self.exclusive[category].members[member]);
         let base = match active {
             Some(member) if member.per_stack.is_none() => armor[0] - member.priority,
+            // Each member's own stacks: a raid's Sunder Armor can be a higher rank than the
+            // warrior's, whose aura the table is of.
             Some(member) => {
-                let stacks = self.aura(member.aura).stacks;
-                armor[(stacks.max(0) as usize).min(armor.len() - 1)]
+                let stacks = self.aura(member.aura).stacks.max(0);
+                armor[0] - member.per_stack.unwrap_or(0.0) * f64::from(stacks)
             }
             None => armor[0],
         };
