@@ -647,7 +647,7 @@ fn curse_of_elements_effect(
     // that already holds it, as the raid's own at the same rank does, blocks the warlock's curse
     // from activating at all, which Go still counts as a proc (as sunderBlocked reads it).
     let curse = sim.aura(aura);
-    let mut held = false;
+    let mut held = None;
     for other in &sim.unit(target).auras {
         let other_aura = sim.aura(*other);
         if *other == aura || curse.tag.is_empty() || other_aura.tag != curse.tag {
@@ -659,12 +659,12 @@ fn curse_of_elements_effect(
                 other_aura.label
             ));
         } else if other_aura.active {
-            held = true;
+            held = Some(other_aura.label.clone());
         }
     }
     let label = curse.label.clone();
-    let blocked = held && sunder_blocked(env, &label);
-    if held && !blocked {
+    let blocked = held.is_some() && sunder_blocked(env, &label);
+    if held.is_some() && !blocked {
         unrepresented.push(format!("{label} activates beside a member of its category"));
     }
     if !blocked {
@@ -676,6 +676,9 @@ fn curse_of_elements_effect(
     });
     if blocked {
         effect["blocked"] = json!(true);
+        if sim.rules == Rules::Forever {
+            effect["blocked_by"] = json!(held);
+        }
     }
     effect
 }

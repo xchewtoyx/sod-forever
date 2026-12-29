@@ -1119,7 +1119,7 @@ impl WarriorAgent {
                                     .iter()
                                     .any(|member| member.aura == aura)
                         });
-                        let raid = fight.shared_sunder.map(|(_, raid)| AuraRef {
+                        let raid = fight.shared_debuff.map(|(_, raid)| AuraRef {
                             side: Side::Target,
                             index: raid,
                         });

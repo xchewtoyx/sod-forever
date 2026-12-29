@@ -3197,6 +3197,7 @@ fn flatten_groups(prepared: &PreparedV2, rotation: &Rotation) -> Result<Rotation
     let lookup = Lookup {
         aura: &aura,
         target_aura: &target_aura,
+        own_target_aura: &target_aura,
         targets: prepared.encounter.target_count.max(1) as usize,
         spell: &spell,
         dot: &dot,
@@ -3341,6 +3342,7 @@ fn moves_without_values(prepared: &PreparedV2, rotation: &Rotation) -> Vec<Strin
     let lookup = Lookup {
         aura: &aura,
         target_aura: &target_aura,
+        own_target_aura: &target_aura,
         targets: prepared.encounter.target_count.max(1) as usize,
         spell: &spell,
         dot: &dot,
@@ -3418,6 +3420,7 @@ fn prepull_pruned(prepared: &PreparedV2, prepull: &crate::rotation::Prepull) -> 
     let lookup = Lookup {
         aura: &aura,
         target_aura: &target_aura,
+        own_target_aura: &target_aura,
         targets: prepared.encounter.target_count.max(1) as usize,
         spell: &spell,
         dot: &dot,
@@ -3994,6 +3997,7 @@ fn unreachable_items(prepared: &PreparedV2, rotation: &Rotation) -> BTreeSet<usi
     let lookup = Lookup {
         aura: &aura,
         target_aura: &target_aura,
+        own_target_aura: &target_aura,
         targets: prepared.encounter.target_count.max(1) as usize,
         spell: &spell,
         dot: &dot,
