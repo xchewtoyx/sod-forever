@@ -3931,6 +3931,9 @@ pub struct Lookup<'a, R> {
     pub aura: &'a dyn Fn(&ActionId) -> Option<FoundAura<R>>,
     /// Go `GetAuraByID` on a target, by its position among the encounter's targets.
     pub target_aura: &'a dyn Fn(usize, &ActionId) -> Option<FoundAura<R>>,
+    /// The same, but never the raid's debuff in place of the player's own. The refresh rules
+    /// belong to the aura the rotation names.
+    pub own_target_aura: &'a dyn Fn(usize, &ActionId) -> Option<FoundAura<R>>,
     /// How many targets the encounter has, which resolves a unit reference.
     pub targets: usize,
     /// Go `GetAPLSpell`: the spellbook position of the spell, or `None` when unknown.
@@ -4143,7 +4146,7 @@ fn compile_value<R>(value: &Value, lookup: &Lookup<R>) -> Option<Compiled<R>> {
             max_overlap,
         } => {
             let found = match unit.resolve(lookup.targets)? {
-                Unit::Target(position) => (lookup.target_aura)(position, id),
+                Unit::Target(position) => (lookup.own_target_aura)(position, id),
                 Unit::Player => aura(id),
             }?;
             // Go gives a missing overlap a constant 0ms.
@@ -4640,6 +4643,7 @@ mod tests {
         Lookup {
             aura,
             target_aura,
+            own_target_aura: target_aura,
             targets: 1,
             spell: &no_spell,
             dot: &no_dot,
@@ -5570,6 +5574,7 @@ mod tests {
         run(&Lookup {
             aura: &player,
             target_aura: &target,
+            own_target_aura: &target,
             targets: 3,
             spell: &no_spell,
             dot: &dot,
@@ -6083,6 +6088,7 @@ mod tests {
         let lookup = Lookup {
             aura: &player,
             target_aura: &target,
+            own_target_aura: &target,
             targets: 1,
             spell: &no_spell,
             dot: &no_dot,

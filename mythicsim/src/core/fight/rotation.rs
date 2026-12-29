@@ -423,13 +423,23 @@ impl Proof {
 }
 
 impl<A: Agent> Fight<A> {
-    /// Go `GetAuraByID` on a unit, as the rotation reads it. The rotation compiles before the
-    /// targets past the first get their auras, which sit at the same positions as the first's.
+    /// Go `GetAuraByID` on a unit, as the rotation reads it.
     fn rotation_aura(&self, side: Side, id: &ActionId) -> Option<FoundAura<AuraRef>> {
+        // One Sunder Armor or Curse of the Elements in the game: the player's spell reads the raid's.
+        self.find_rotation_aura(side, id, self.shared_debuff)
+    }
+
+    /// The rotation compiles before the targets past the first get their auras, which sit at the
+    /// same positions as the first's.
+    fn find_rotation_aura(
+        &self,
+        side: Side,
+        id: &ActionId,
+        shared: Option<(usize, usize)>,
+    ) -> Option<FoundAura<AuraRef>> {
         let source = if side.is_target() { Side::Target } else { side };
         let tracker = &self.trackers[source.index()];
-        // One Sunder Armor or Curse of the Elements in the game: the player's spell reads the raid's.
-        let shared = |index: usize| match self.shared_debuff {
+        let shared = |index: usize| match shared {
             Some((own, raid)) if source == Side::Target && index == own => raid,
             _ => index,
         };
@@ -1022,6 +1032,9 @@ impl<A: Agent> Fight<A> {
         let aura = |id: &ActionId| self.rotation_aura(Side::Player, id);
         let target_aura =
             |position: usize, id: &ActionId| self.rotation_aura(Side::target(position), id);
+        let own_target_aura = |position: usize, id: &ActionId| {
+            self.find_rotation_aura(Side::target(position), id, None)
+        };
         let spell = |id: &ActionId| self.apl_spell(id);
         let dot = |id: &ActionId, unit: Unit| self.rotation_dot(id, unit);
         let dot_base_duration = |id: &ActionId| {
@@ -1040,6 +1053,7 @@ impl<A: Agent> Fight<A> {
         let lookup = Lookup {
             aura: &aura,
             target_aura: &target_aura,
+            own_target_aura: &own_target_aura,
             targets: self.targets.len(),
             spell: &spell,
             dot: &dot,
