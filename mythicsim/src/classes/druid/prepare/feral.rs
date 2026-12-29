@@ -440,8 +440,8 @@ impl Druid {
             armor *= super::forms::known_bear_form().armor_multiplier;
         } else if sim.rules == Rules::Forever && self.st.starting_form & CAT == 0 {
             // The text gives it to a Druid in a form, and Moonkin Form's multiplier raises it.
-            // The reference gives it to every Druid.
-            if !self.tal.moonkin_form {
+            // Only a Balance Druid here takes that form. The reference gives it to every Druid.
+            if self.moonkin_form.is_none() {
                 return;
             }
             armor *= super::forms::MOONKIN_FORM_ARMOR_MULTIPLIER;
@@ -493,7 +493,8 @@ impl Druid {
                 * Ladder::talent(17002, 2)
                     .effect(A_MOD_DODGE_PERCENT, 0)
                     .value_at(self.tal.feral_swiftness);
-        // Only the movement speed names Cat Form. The reference gives the dodge in forms alone.
+        // The text ties only the movement speed to Cat Form, so the dodge counts outside forms too.
+        // The reference gives it in forms alone.
         if sim.rules == Rules::Forever {
             sim.add_stats(self.unit, &bonus);
             return;
