@@ -373,8 +373,12 @@ fn winters_chill_builds_up_for_the_next_cone_of_cold() {
             let result = run(&talents, &rotation, &[]);
             [FINGERS, CHILL].map(|aura| procs(&result, aura, 300.0))
         };
-        let [fingers, chill] = lances(3, up(FINGERS));
-        assert!(fingers > 0.0 && chill > 0.0, "{fingers} {chill}");
+        // Every rank chills, and the chance to grant it is Fingers of Frost's own.
+        let ranks = [1, 2, 3].map(|blizzard| lances(blizzard, up(FINGERS)));
+        for [fingers, chill] in ranks {
+            assert!(fingers > 0.0 && chill > 0.0, "{ranks:?}");
+            assert_near(fingers / ranks[2][0], 1.0, 0.05, "Improved Blizzard");
+        }
         let [fingers, chill] = lances(3, json!({"not": {"val": up(FINGERS)}}));
         assert!(fingers > 0.0 && chill == 0.0, "{fingers} {chill}");
         // Without Improved Blizzard nothing in this rotation chills.
