@@ -105,6 +105,9 @@ struct TargetSwing {
     max_damage: f64,
     /// Seconds between swings.
     speed: f64,
+    /// Attack power: each point adds 0.052% of `min_damage` to the swing, whatever its `speed`.
+    #[serde(default)]
+    attack_power: f64,
 }
 
 /// The most targets the engine fights at once (`core::fight::MAX_TARGETS`).
@@ -260,6 +263,10 @@ impl Request {
                     let majesty = 2.0 * points(0, 4).unwrap_or(0.0); // Nature's Majesty
                     (majesty, majesty)
                 }
+                "ClassPaladin" => {
+                    let conviction = 2.0 * points(2, 3).unwrap_or(0.0); // Conviction
+                    (conviction, conviction)
+                }
                 _ => (0.0, 0.0),
             };
             sheet["meleeCrit"] = json!(sheet["meleeCrit"].as_f64().unwrap_or(0.0) + melee);
@@ -286,12 +293,19 @@ impl Request {
                     "target_swing speed must be 0.1..=60 seconds",
                 ));
             }
+            if !(swing.attack_power >= 0.0) {
+                return Err(Error::new(
+                    "target_swing",
+                    "target_swing attack_power must be no less than 0",
+                ));
+            }
             raid["tanks"] = json!([{"type": "Player", "index": 0}]);
             target["tankIndex"] = json!(0);
             target["minBaseDamage"] = json!(swing.min_damage);
             // The engine rolls from the minimum to this share above it.
             target["damageSpread"] = json!(swing.max_damage / swing.min_damage - 1.0);
             target["swingSpeed"] = json!(swing.speed);
+            target["stats"][17] = json!(swing.attack_power);
         }
         let targets = self.targets.unwrap_or(1);
         if !(1..=MAX_TARGETS).contains(&targets) {

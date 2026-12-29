@@ -356,7 +356,7 @@ pub(super) fn swinging(mut request: Value, damage: f64, speed: u32) -> Value {
 }
 
 /// The player's own swings with one hand, 1 for the main hand and 2 for the off hand.
-fn swings(result: &Value, hand: u32) -> &Value {
+pub(super) fn swings(result: &Value, hand: u32) -> &Value {
     player(result)["actions"]
         .as_array()
         .unwrap()

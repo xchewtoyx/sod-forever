@@ -286,6 +286,9 @@ mod warrior_tests;
 #[cfg(test)]
 #[path = "forever_sim/druid_tests.rs"]
 mod druid_tests;
+#[cfg(test)]
+#[path = "forever_sim/paladin_tests.rs"]
+mod paladin_tests;
 
 #[cfg(test)]
 mod tests {

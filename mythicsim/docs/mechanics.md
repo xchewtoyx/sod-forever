@@ -1311,6 +1311,17 @@ the Go goldens and exporter uses. The departures:
   Predatory Discipline (1328613) names no number for its excess Energy, so a bite deals what one
   without the talent does and keeps the Energy. Natural Reaction's and Blood Frenzy's Rage goes to
   a bear alone. Leader of the Pack also reaches the party, and a `forever-sim` Druid has none.
+- The first Retribution talents that `forever-sim` accepts, from ForeverDB's per-rank data.
+  Sanctified Judgement (1311074) returns 20/40/60% of the judged seal's cost before Benediction. The
+  reference returns 10/9 of its share, a number fitted to combat logs, and 10/9 is what 5/5
+  Benediction takes off undone, so it returned too much to a Paladin with fewer points there.
+  Conviction (20117) raises the crit of the sheet a Paladin below 60 is built from, as the crit
+  talents of the other classes do.
+  Two talents wait on a missing mechanic, so their points change nothing: Unyielding Faith (9453)
+  shortens fears and disorients by 15/30%, and no target here casts either; Pursuit of Justice
+  (26022) adds 8/15% movement speed, and a `forever-sim` player stands beside the target from the
+  start. Vindication lowers the target's attack power, so it is worth nothing against a
+  `target_swing` that names none.
 - The lower ranks of the cat's bleeds and bite, which rose with the last ranks in the change of 4
   November 2026 and still held the old rows: Rip ranks 1 to 5, Rake 1 to 3 and Ferocious Bite 22568,
   22827 and 22828 (`CAT_LOWER_RANKS_LIVE`). Ferocious Bite's new rank 1 (1328618) is learned at level

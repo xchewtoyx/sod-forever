@@ -591,10 +591,16 @@ impl Paladin {
         if sanctified > 0 {
             // talents_retribution.go applySanctifiedJudgement: the refund is the row's share times
             // sanctifiedJudgementLogScale, an unexported Go constant of 10/9 fitted to beta logs.
+            // That is 5/5 Benediction undone, so Forever's rules undo the ranks the player has.
+            let scale = if sim.rules == crate::prepare::sim::Rules::Forever {
+                1.0 / data.benediction.multiplier_at(talents.i32("benediction"))
+            } else {
+                SANCTIFIED_JUDGEMENT_LOG_SCALE
+            };
             effects.push(json!({
                 "kind": "sanctified_judgement", "trigger_aura": format!("Sanctified Judgement{label}"),
                 "proc_chance": data.sanctified_judgement.effect_at(1).fraction_at(sanctified),
-                "refund": data.sanctified_judgement.effect_at(2).fraction_at(sanctified) * SANCTIFIED_JUDGEMENT_LOG_SCALE,
+                "refund": data.sanctified_judgement.effect_at(2).fraction_at(sanctified) * scale,
                 "metrics_action_id": action_id(Some(&spell_action(data.sanctified_judgement.highest().id))),
             }));
         }
