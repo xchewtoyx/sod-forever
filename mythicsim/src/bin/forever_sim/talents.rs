@@ -5,6 +5,12 @@ use serde::Deserialize;
 const SUPPORTED: &[u32] = &[
     105779, // Improved Frostbolt
     105778, // Precision
+    105777, // Ice Shards
+    105775, // Improved Frost Nova
+    105776, // Permafrost, whose slow holds nothing (docs/mechanics.md)
+    105772, // Frost Channeling
+    105770, // Arctic Reach, whose range no fight tests (docs/mechanics.md)
+    105769, // Ice Block, which no Mage casts (docs/mechanics.md)
     105924, // Improved Corruption
     105958, // Improved Heroic Strike
     105957, // Deflection

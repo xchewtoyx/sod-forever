@@ -1258,6 +1258,12 @@ the Go goldens and exporter uses. The departures:
   silence, and no target casts a spell for it to stop. Vanguard allows Charge in Defensive Stance,
   but Charge only works before the pull and a request has no actions there, so in `forever-sim`
   the three change no damage taken and Vanguard changes nothing at all.
+- The Mage Frost talents that `forever-sim` accepts. Ice Shards, Frost Channeling and Improved Frost
+  Nova match ForeverDB's per-rank data (29 December 2026), and Improved Frost Nova pays only in a
+  rotation that casts Frost Nova. Three wait on a missing mechanic, so their points change nothing:
+  Arctic Reach lengthens spells by 10/20%, and nothing here checks a caster's range or how many
+  targets an area reaches; Permafrost slows and lengthens Chill, and nothing here moves for a Chill
+  to slow; Ice Block (11958) is a spell no Mage here has.
 - The first Balance talents that `forever-sim` accepts. Moon and Stars (16821) also gives Starfire
   a 50/100% chance not to lose casting time when hit (ForeverDB's talent 104931; the frozen row
   has only the Moonfire effects). Wrath and Starfire are pushed back under Forever's rules, as

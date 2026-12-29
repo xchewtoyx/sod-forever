@@ -206,6 +206,9 @@ impl Mage {
             return;
         }
         let data = &spell_data().frost_channeling;
+        // The client states the cut as a negative threat change (-30 at rank 3). The Go reference
+        // negates it, which raises the threat instead.
+        let threat = data.effect(dbcenums::A_MOD_THREAT, 16).fraction_at(rank);
         sim.add_static_mod(
             unit,
             SpellModConfig {
@@ -223,7 +226,10 @@ impl Mage {
             SpellModConfig {
                 class_mask: masks::ALL,
                 school: school::FROST,
-                float_value: -data.effect(dbcenums::A_MOD_THREAT, 16).fraction_at(rank),
+                float_value: match sim.rules {
+                    Rules::Forever => threat,
+                    Rules::GoReference => -threat,
+                },
                 kind: SpellModType::ThreatMultiplierPct,
                 ..SpellModConfig::default()
             },
@@ -233,7 +239,8 @@ impl Mage {
     /// Arctic Reach, new in Forever: 16757 adds 10/20% to Frostbolt and Blizzard range and to Frost
     /// Nova and Cone of Cold radius (its two class masks). The sim has no percent range mod, so the
     /// share is taken of each spell's own range here. Go walks a map of the three, whose order no
-    /// result reads.
+    /// result reads. Every rank of a spell has the same range. Asking for the known rank instead would
+    /// make a levelling rotation that names a lower rank cast the known one.
     fn register_arctic_reach(&self, sim: &mut Sim, unit: UnitId) {
         let rank = self.talents.i32("arctic_reach");
         if rank == 0 {
@@ -249,16 +256,16 @@ impl Mage {
         let mut ranges = vec![
             (
                 masks::FROSTBOLT,
-                range_share * f64::from(spell_data().frostbolt.highest().max_range),
+                range_share * f64::from(spell_data().frostbolt.rank(1).max_range),
             ),
             // The range mask holds Frostbolt's bit, which Frost Blast carries (MythicSim patch 153).
             (
                 masks::FROST_BLAST,
-                range_share * f64::from(spell_data().frost_blast.highest().max_range),
+                range_share * f64::from(spell_data().frost_blast.rank(1).max_range),
             ),
             (
                 masks::BLIZZARD,
-                range_share * f64::from(spell_data().blizzard.highest().max_range),
+                range_share * f64::from(spell_data().blizzard.rank(1).max_range),
             ),
             (
                 masks::FROST_NOVA | masks::CONE_OF_COLD,
@@ -270,7 +277,7 @@ impl Mage {
         if sim.rules == Rules::Forever {
             ranges.push((
                 masks::ICE_LANCE,
-                range_share * f64::from(spell_data().ice_lance.highest().max_range),
+                range_share * f64::from(spell_data().ice_lance.rank(1).max_range),
             ));
         }
         for (class_mask, yards) in ranges {
