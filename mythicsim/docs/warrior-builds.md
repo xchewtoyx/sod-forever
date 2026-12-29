@@ -16,25 +16,25 @@ Every build is one ForeverDB publishes a result for: its own, Icy Veins' and Wow
 the set on ForeverDB's page for the tree and the rotation is its priority list, held to one stance.
 Arms and Fury are damage a second over 250 seconds against a level 62 target; Protection is threat a
 second over 180 seconds against a level 62 target that swings for 3,400 to 4,600 every 2 seconds.
-The error is the standard error of ten runs of 500 fights. Two builds within about three errors
-of each other are a tie. A spell is "never cast" when fewer than one fight in ten casts it.
+The error is the standard error of ten runs of 500 fights, and builds within three errors of the
+difference share a rank. "Never cast" means less than one cast in ten fights.
 
 ### Arms
 
 | Build | Talents | Here | ForeverDB | Rank here | Rank there | Never cast |
 | --- | --- | --- | --- | --- | --- | --- |
 | Icy Veins, Wowhead PvE | `30303213132215201-05050005012-1` | 306.7 ± 0.2 | 640.29 | 1 | 1 | 20662 |
-| ForeverDB | `30303213032215201-55250000012` | 306.4 ± 0.2 | 640.29 | 2 | 1 | 20662 |
+| ForeverDB | `30303213032215201-55250000012` | 306.4 ± 0.2 | 640.29 | 1 | 1 | 20662 |
 | Wowhead PvP | `03303213132215231-55000105` | 300.8 ± 0.2 | 589.8 | 3 | 3 | 1329555, 20662 |
-| Wowhead Leveling | `04323213132215201-05500105` | 300.8 ± 0.2 | 589.8 | 4 | 3 | 1329555, 20662 |
+| Wowhead Leveling | `04323213132215201-05500105` | 300.8 ± 0.2 | 589.8 | 3 | 3 | 1329555, 20662 |
 
 ### Fury
 
 | Build | Talents | Here | ForeverDB | Rank here | Rank there | Never cast |
 | --- | --- | --- | --- | --- | --- | --- |
 | Icy Veins | `30303213102-050530035122100231` | 258.3 ± 0.1 | 744.61 | 1 | 1 | 20662 |
-| Wowhead Raid 1 | `30303213002-050530045122100231` | 258.3 ± 0.1 | 744.61 | 2 | 1 | 20662 |
-| Wowhead Dungeon | `30303213002-051530055120100231` | 258.3 ± 0.1 | 744.61 | 3 | 1 | 20662 |
+| Wowhead Raid 1 | `30303213002-050530045122100231` | 258.3 ± 0.1 | 744.61 | 1 | 1 | 20662 |
+| Wowhead Dungeon | `30303213002-051530055120100231` | 258.3 ± 0.1 | 744.61 | 1 | 1 | 20662 |
 | ForeverDB | `3202301-550530055122100231` | 232.2 ± 0.1 | 696.65 | 4 | 4 | 20662 |
 | Wowhead Raid 2 | `30303213032-050500250122102231` | 228.7 ± 0.2 | 664.13 | 5 | 5 | 20662 |
 | Wowhead PvP | `03303213002-550011350102122231` | 226.5 ± 0.1 | 646.61 | 6 | 6 | 20662 |
@@ -46,7 +46,7 @@ of each other are a tie. A spell is "never cast" when fewer than one fight in te
 | Icy Veins Raid | `3-0505000501-050032120331021351` | 1002.0 ± 0.6 | 1092.8 | 1 | 2 |  |
 | ForeverDB best | `3-0505300201-050032120331021351` | 972.4 ± 0.5 | 1174.66 | 2 | 1 |  |
 | Wowhead Dungeon 1 | `04-05050005-050233120301021351` | 963.8 ± 0.9 | 1044.96 | 3 | 4 |  |
-| Icy Veins Dungeon | `02-0550010501-050033120301221351` | 963.1 ± 0.6 | 1052.92 | 4 | 3 |  |
+| Icy Veins Dungeon | `02-0550010501-050033120301221351` | 963.1 ± 0.6 | 1052.92 | 3 | 3 |  |
 | Wowhead Standard | `04-05050005-050530120301021351` | 955.8 ± 0.5 | 1033.14 | 5 | 5 |  |
 | ForeverDB | `3500301--250533120330021351` | 918.6 ± 0.4 | 1029.11 | 6 | 6 |  |
 | Wowhead Impale | `35301003002-02-050530120301021351` | 916.5 ± 0.4 | 1024.38 | 7 | 7 |  |
@@ -58,28 +58,28 @@ of each other are a tie. A spell is "never cast" when fewer than one fight in te
 No build is refused. 20662 is Execute, which needs an execute phase that `forever-sim` doesn't have.
 1329555 is Reckless Swings and 23925 Shield Slam, on builds without the talent.
 
-Arms and Fury builds rank as they do on ForeverDB, with its ties. Protection has three swaps between
-neighbors. Two are near ties on one side or the other. The third puts Icy Veins' raid build above
-ForeverDB's best, probably because that build takes all of Enrage, which ForeverDB's tank model
+Arms and Fury builds rank as they do on ForeverDB, with its ties. Protection has two swaps between
+neighbors and one tie. The near tie at ranks 8 and 9 goes the other way, and Icy Veins' raid build
+passes ForeverDB's best, probably because it takes all of Enrage, which ForeverDB's tank model
 doesn't have, in place of Furious Precision. The trees themselves change places: Arms is above Fury
 here and below it on ForeverDB, which the next section explains.
 
 ## What the setup is worth
 
 `forever-sim` has no field for raid buffs, debuffs, enchants, consumables, the player's position, a
-level 63 target or an execute phase. This table adds ForeverDB's, a row at a time, through
-`forever-engine`, with ForeverDB's first Arms and Fury builds and 5,000 fights a cell. The last
-column is what the Fury build loses without Improved Whirlwind.
+level 63 target or an execute phase. This table adds them a row at a time through `forever-engine`,
+with 5,000 fights a cell, for ForeverDB's Arms build and Icy Veins' Fury build, the best of each
+tree on ForeverDB. The last column is what the Fury build loses without Improved Whirlwind.
 
 | Setup, each row added to the last | Arms | Fury | Improved Whirlwind |
 | --- | --- | --- | --- |
 | As forever-sim sends it | 306.4 | 258.3 | 4.9% |
-| Level 63 boss, raid armor debuffs | 375.0 | 300.7 | 5.0% |
-| From behind | 437.1 | 366.9 | 5.4% |
+| Level 63 boss, raid armor debuffs, length ±10% | 374.6 | 300.5 | 4.9% |
+| From behind | 437.3 | 366.7 | 5.2% |
 | Execute in the last fifth | 434.4 | 424.9 | 3.3% |
 | Totems, Leader of the Pack, elixirs, food | 671.9 | 633.2 | 2.8% |
 | Enchants, Mighty Rage Potion | 721.5 | 679.9 | 2.7% |
-| ForeverDB | 640.29 | 744.61 | 1.05% |
+| ForeverDB's result | 640.29 | 744.61 | 1.05% |
 
 With all of it, Fury reaches 91% of ForeverDB's result and Arms 113%. Fury gains far more than Arms
 from Execute, so the missing execute phase explains part of the change of order in `forever-sim`,

@@ -6,6 +6,7 @@ mythicsim/docs/warrior-builds.md. It fails only when a build is refused.
 """
 
 import argparse
+import collections
 import json
 import statistics
 import subprocess
@@ -197,8 +198,8 @@ class Sim:
 
     def __call__(self, spec, request):
         """The mean over ten seeds (threat for Protection), its standard error, and the listed
-        spells cast in under one fight in ten, which a silent rotation fault would hide."""
-        means = []
+        spells cast under once in ten fights, which a silent rotation fault would hide."""
+        means, casts = [], collections.Counter()
         # A run's fights are seeded upward from its own seed, so close seeds share their fights.
         for seed in range(1, 10 * self.iterations, self.iterations):
             body = {"class": "warrior", "iterations": self.iterations, "seed": seed, **request}
@@ -207,9 +208,9 @@ class Sim:
             if result["error"]:
                 raise SystemExit(f"{spec} {request['talents_string']}: {result['error']}")
             means.append(result["tps" if spec == "Protection" else "dps"])
-            cast_ids = {row["spell_id"] for row in result["casts"] if row["casts"] >= self.iterations / 10}
+            casts.update({row["spell_id"]: row["casts"] for row in result["casts"]})
         listed = [row["action"]["castSpell"]["spellId"]["spellId"] for row in request["rotation"]]
-        never = ", ".join(str(spell) for spell in listed if spell not in cast_ids)
+        never = ", ".join(str(spell) for spell in listed if casts[spell] < self.iterations)
         return statistics.mean(means), statistics.stdev(means) / len(means) ** 0.5, never
 
 
@@ -222,15 +223,16 @@ def level_60(sim, spec):
     rows.sort(key=lambda row: -row[3])
     ranks = sorted((row[2] for row in rows), reverse=True)
     print(f"\n### {spec}\n\n| Build | Talents | Here | ForeverDB | Rank here | Rank there | Never cast |")
-    print("| --- | --- | --- | --- | --- | --- | --- |")
-    for place, (name, talents, theirs, ours, error, never) in enumerate(rows, 1):
+    print("| --- " * 7 + "|")
+    for name, talents, theirs, ours, error, never in rows:
+        # A build within three standard errors of a better one shares its place.
+        place = 1 + sum(row[3] - ours > 3 * (row[4] ** 2 + error**2) ** 0.5 for row in rows)
         print(f"| {name} | `{talents}` | {ours:.1f} ± {error:.1f} | {theirs} | {place} "
               f"| {ranks.index(theirs) + 1} | {never} |")
 
 
 def levelling(sim):
-    print("\n### Level 40\n\n| Tree | Talents | Here | ForeverDB | Never cast |")
-    print("| --- | --- | --- | --- | --- |")
+    print("\n### Level 40\n\n| Tree | Talents | Here | ForeverDB | Never cast |\n" + "| --- " * 5 + "|")
     for spec, case in LEVELLING.items():
         request = {"level": 40, "target_level": 40, "fight_length": 60, "gear": case["gear"]}
         request |= {"talents_string": case["talents"], "rotation": case["rotation"]}
@@ -241,12 +243,11 @@ def levelling(sim):
               f"| {case['foreverdb']} | {never} |")
 
 
-# ForeverDB's raid setup, a step at a time. forever-sim has no field for any of it, so these runs
-# go to forever-engine as whole requests. Enchants are by equipment slot; its one-handed weapon
-# enchant (15 Strength) and its scrolls have no row here.
+# ForeverDB's raid setup, a step at a time through forever-engine, because forever-sim has no field
+# for it. Enchants are by slot; its one-handed weapon enchant and scrolls are left out.
 STEPS = [
     "As forever-sim sends it",
-    "Level 63 boss, raid armor debuffs",
+    "Level 63 boss, raid armor debuffs, length ±10%",
     "From behind",
     "Execute in the last fifth",
     "Totems, Leader of the Pack, elixirs, food",
@@ -266,15 +267,15 @@ def raid_request(spec, talents, step, iterations):
     armor = [0.0] * 30 + [4391.0 if step < 1 else 3731.0]
     encounter = {"duration": 250, "targets": [{"level": 62 if step < 1 else 63, "stats": armor}]}
     if step >= 1:
+        encounter["durationVariation"] = 25
         raid["debuffs"] = {"sunderArmor": True, "faerieFire": True, "curseOfRecklessness": True}
     if step >= 3:
-        encounter["durationVariation"] = 25
         encounter |= {f"executeProportion{share}": share / 100 for share in (20, 25, 35, 45, 90)}
     if step >= 4:
         totems = "strengthOfEarthTotem", "graceOfAirTotem", "windfuryTotem"
         party["buffs"] = dict.fromkeys((*totems, "leaderOfThePack"), True)
-        player["consumables"] = {"battleElixirId": 13452, "strengthBuffId": 12451}
-        player["consumables"] |= {"attackPowerBuffId": 12460, "foodId": 20452}
+        elixirs = {"battleElixirId": 13452, "strengthBuffId": 12451, "attackPowerBuffId": 12460}
+        player["consumables"] = {**elixirs, "foodId": 20452}
     if step >= 5:
         for slot, enchant in ENCHANTS.items():
             items[slot]["enchant"] = enchant
@@ -305,13 +306,12 @@ def steps(binary, iterations):
     # The same Fury build without Improved Whirlwind, its two points left unspent.
     without = fury[1].removesuffix("231") + "031"
     print("\n### ForeverDB's setup, a step at a time\n")
-    print("| Setup, each row added to the last | Arms | Fury | Improved Whirlwind |")
-    print("| --- | --- | --- | --- |")
+    print("| Setup, each row added to the last | Arms | Fury | Improved Whirlwind |\n" + "| --- " * 4 + "|")
     for step, name in enumerate(STEPS):
         whole = dps("Fury", fury[1], step)
         lost = 100 * (1 - dps("Fury", without, step) / whole)
         print(f"| {name} | {dps('Arms', arms[1], step):.1f} | {whole:.1f} | {lost:.1f}% |")
-    print(f"| ForeverDB | {arms[2]} | {fury[2]} | 1.05% |")
+    print(f"| ForeverDB's result | {arms[2]} | {fury[2]} | 1.05% |")
 
 
 def main():
