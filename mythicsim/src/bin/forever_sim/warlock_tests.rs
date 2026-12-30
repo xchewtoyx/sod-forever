@@ -1,4 +1,4 @@
-//! Warlock Affliction builds (tiers 1 to 3) at a levelling level and at 60, with every rank
+//! Warlock Affliction builds (tiers 1 to 7) at levelling levels and at 60, with every rank
 //! `forever-sim` accepts held against ForeverDB's per-rank text
 //! (<https://foreverdb.net/data/classes.json>, read 30 December 2026).
 
@@ -319,26 +319,418 @@ fn grim_reach_soul_harvest_and_fel_concentration_wait_on_missing_mechanics() {
     }
 }
 
-/// A legal build covering all ten Affliction tier 1 to 3 talents runs at a levelling level and at
-/// 60, while tier 4 talents from the next slice are still refused by name.
+/// Legal Affliction builds covering tiers 1 to 7 run at level 40 and at 60, while Destruction
+/// and Demonology talents are still refused by name.
 #[test]
-fn affliction_tiers_one_to_three_run_and_refuse_tier_four() {
-    for (c, build) in CASES.iter().zip(["2552132313", "2552232313"]) {
+fn affliction_all_seven_tiers_run_and_refuse_destruction() {
+    for (c, build) in LATE.iter().zip(["05500020135001351", "25522323135211351"]) {
         let rot = [
             cast(AMPLIFY_CURSE),
             cast_if(c.agony, dot_down(c.agony)),
             cast_if(c.corr, dot_down(c.corr)),
-            cast(c.drain),
+            cast_if(c.siphon, dot_down(c.siphon)),
+            cast(WRACK),
+            cast(c.bolt),
         ];
-        let run = |t: &str| req(c, t, &rot, 60, 20).to_string();
+        let run = |t: &str| lreq(c.level, t, &rot, 60, 20).to_string();
         assert!(simulate(run(build).as_bytes()).unwrap().dps > Some(0.0));
-        for (next, name) in [
-            ("05500020121", "Malevolence"),
-            ("055000201201", "Nightfall"),
+        for (other, name) in [
+            ("--1", "Destructive Reach"),
+            ("--01", "Improved Shadow Bolt"),
+            ("--001", "Bane"),
+            ("-1", "Improved Health Funnel"),
         ] {
-            let err = simulate(run(next).as_bytes()).err().unwrap();
+            let err = simulate(run(other).as_bytes()).err().unwrap();
             assert_eq!(err.code, "unsupported_talents");
             assert_eq!(err.message, format!("unsupported talents: {name}"));
         }
+    }
+}
+
+struct Late {
+    level: u32,
+    corr: u32,
+    agony: u32,
+    drain: u32,
+    siphon: u32,
+    tap: u32,
+    bolt: u32,
+    imm: u32,
+    lash: u32,
+    wrack_base: f64,
+}
+
+const LATE: [Late; 2] = [
+    Late {
+        level: 40,
+        corr: 7648,
+        agony: 11711,
+        drain: 7651,
+        siphon: 18879,
+        tap: 11687,
+        bolt: 7641,
+        imm: 11665,
+        lash: 7816,
+        wrack_base: 25.0,
+    },
+    Late {
+        level: 60,
+        corr: 11672,
+        agony: 11713,
+        drain: 11700,
+        siphon: 18881,
+        tap: 11689,
+        bolt: 11661,
+        imm: 11668,
+        lash: 11780,
+        wrack_base: 60.0,
+    },
+];
+
+const SHADOW_TRANCE: u32 = 17941;
+const WRACK: u32 = 1316697;
+const T4: &str = "2502200310";
+const T5: &str = "2552200310000";
+
+fn lreq(level: u32, talents: &str, rot: &[Value], secs: u32, n: u32) -> Value {
+    json!({"class": "warlock", "level": level, "talents_string": talents,
+        "rotation": rot, "iterations": n, "fight_length": secs})
+}
+
+fn dot_short(s: u32) -> Value {
+    below(
+        json!({"dotRemainingTime": {"spellId": {"spellId": s}}}),
+        "7s",
+    )
+}
+
+fn action_tag(res: &Value, spell: u32, tag: i64) -> &Value {
+    player(res)["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"]["spellId"] == spell && a["id"]["tag"].as_i64().unwrap_or(0) == tag)
+        .map_or(&Value::Null, |a| &a["targets"][0])
+}
+
+fn all_ticks(a: &Value) -> f64 {
+    number(&a["ticks"]) + number(&a["critTicks"])
+}
+
+fn dot_landed(a: &Value) -> f64 {
+    number(&a["casts"]) - number(&a["misses"])
+}
+
+fn avg_range(a: &Value, key: &str) -> f64 {
+    number(&a[key]["total"]) / number(&a[key]["count"])
+}
+
+/// "Increases the critical effect chance of your Shadow spells by 1/2/3/4/5%."
+#[test]
+fn malevolence_raises_shadow_crit_chance_only() {
+    for c in &LATE {
+        let rate = |t: &str, spell: u32, dot: bool| {
+            let rot = [if dot {
+                cast_if(spell, dot_down(spell))
+            } else {
+                cast(spell)
+            }];
+            let res = fight(&lreq(c.level, t, &rot, 30, 1500), &[]);
+            let a = action(&res, spell);
+            if dot {
+                number(&a["critTicks"]) / all_ticks(a)
+            } else {
+                number(&a["crits"]) / landed(a)
+            }
+        };
+        let b0 = format!("{T4}0");
+        let base = (
+            rate(&b0, c.bolt, false),
+            rate(&b0, c.corr, true),
+            rate(&b0, c.imm, false),
+        );
+        for rank in 0..=5 {
+            let (t, step, w) = (
+                format!("{T4}{rank}"),
+                0.01 * f64::from(rank),
+                format!("L{} r{rank}", c.level),
+            );
+            assert_near(rate(&t, c.bolt, false) - base.0, step, 0.008, &w);
+            assert_near(rate(&t, c.corr, true) - base.1, step, 0.008, &w);
+            assert_near(rate(&t, c.imm, false) - base.2, 0.0, 0.008, &w);
+        }
+        let lash = |rank: u32| {
+            let mut r = lreq(c.level, &format!("{T4}{rank}"), &[], 60, 1500);
+            r["summon"] = json!("Succubus");
+            let res = fight(&r, &[]);
+            let a = player(&res)["pets"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .flat_map(|p| p["actions"].as_array().into_iter().flatten())
+                .find(|a| a["id"]["spellId"] == c.lash)
+                .map(|a| &a["targets"][0])
+                .unwrap();
+            number(&a["crits"]) / landed(a)
+        };
+        let w = format!("L{} Lash", c.level);
+        assert_near(lash(5) - lash(0), 0.05, 0.012, &w);
+    }
+}
+
+/// "Gives your Corruption, Drain Soul, Drain Life, and Wrack spells a 2/4% chance to cause you to
+/// enter a Shadow Trance after damaging the opponent. The Shadow Trance reduces the casting time
+/// of your next Shadow Bolt spell by 100%."
+#[test]
+fn nightfall_procs_shadow_trance_and_makes_shadow_bolt_instant() {
+    let trance = json!({"auraIsActive": {"auraId": {"spellId": SHADOW_TRANCE}}});
+    for c in &LATE {
+        let build = |r: u32| format!("2552200{}105{r}11041", 2 - r);
+        for (spell, is_dot) in [(c.corr, true), (c.drain, false), (WRACK, false)] {
+            let fill = if is_dot {
+                cast_if(spell, dot_down(spell))
+            } else {
+                cast(spell)
+            };
+            let rot = [cast_if(c.bolt, trance.clone()), fill];
+            for rank in 0..=2 {
+                let res = fight(&lreq(c.level, &build(rank), &rot, 30, 1500), &[]);
+                let ticks = all_ticks(action(&res, spell));
+                let trances = procs(&res, SHADOW_TRANCE, 1500.0);
+                let bolt = action(&res, c.bolt);
+                let w = format!("L{} {spell} r{rank}", c.level);
+                assert!(ticks > 0.0, "{w}");
+                if rank == 0 {
+                    assert_eq!((trances, number(&bolt["casts"])), (0.0, 0.0), "{w}");
+                } else {
+                    assert_near(trances / ticks, 0.02 * f64::from(rank), 0.008, &w);
+                    let casts = number(&bolt["casts"]);
+                    assert!(casts > 0.0, "{w}");
+                    // Instant Shadow Bolt spends only the 1.5s GCD (1500 ms), not its 3s cast.
+                    assert_near(number(&bolt["castTimeMs"]) / casts, 1500.0, 1e-6, &w);
+                }
+            }
+        }
+        for spell in [c.agony, c.siphon] {
+            let rot = [cast_if(spell, dot_down(spell))];
+            let res = fight(&lreq(c.level, &build(2), &rot, 30, 300), &[]);
+            assert!(all_ticks(action(&res, spell)) > 0.0);
+            assert_eq!(procs(&res, SHADOW_TRANCE, 300.0), 0.0);
+        }
+    }
+}
+
+/// Curse of Exhaustion (30% slow) requires Amplify Curse and waits on missing mechanics (spell
+/// 18223 and target movement, docs/mechanics.md).
+#[test]
+fn curse_of_exhaustion_waits_on_missing_mechanics() {
+    let bad = json!({"class": "warlock", "level": 40, "talents_string": "2512200300001"});
+    let err = simulate(bad.to_string().as_bytes()).err().unwrap();
+    assert_eq!(err.code, "talents");
+    assert!(err.message.contains("Amplify Curse at rank 1"));
+    for c in &LATE {
+        let rot = [once(c.corr), cast(c.bolt)];
+        let run = |r: u32| {
+            let t = format!("{T4}00{r}");
+            fight(&lreq(c.level, &t, &rot, 20, 50), &[])["raidMetrics"].to_string()
+        };
+        assert_eq!(run(1), run(0), "L{}", c.level);
+    }
+}
+
+/// "Transfers 11 health from the target to the caster every 3 sec. Lasts 30 sec." Trainer ranks
+/// scale to 19 at level 38, 29 at 48 and 41 at 58.
+#[test]
+fn siphon_life_grants_healing_shadow_dot_by_level() {
+    let rows = [
+        (30, 18265, 1106, 11.0),
+        (40, 18879, 7641, 19.0),
+        (60, 18881, 11661, 41.0),
+    ];
+    for (lv, s, bolt, base) in rows {
+        let off = fight(&lreq(lv, T5, &[once(s), cast(bolt)], 35, 50), &[]);
+        assert_eq!(number(&action(&off, s)["casts"]), 0.0, "L{lv}");
+        let req = swinging(lreq(lv, &format!("{T5}1"), &[once(s)], 35, 400), 150.0, 2);
+        let res = fight(&req, &[]);
+        let (a, w) = (action(&res, s), format!("L{lv}"));
+        assert_near(all_ticks(a) / dot_landed(a), 10.0, 1e-6, &w);
+        assert_near(avg_tick(&res, s), base, 1e-6, &w);
+        assert!(number(&a["critTicks"]) > 0.0, "{w}");
+        let (hp, _) = resource_gain(&res, s, "ResourceTypeHealth");
+        assert_near(hp, number(&a["damage"]), 1e-3, &w);
+    }
+}
+
+/// "Increases the damage done or health drained by your Drain Life, Drain Soul, and Wrack spells
+/// by 4/8/12% per each of your Corruption, Siphon Life, and Bane of Agony effects active on the
+/// target, up to a maximum increase of 12/24/36%."
+#[test]
+fn soul_siphon_scales_drain_life_and_wrack_for_zero_to_three_effects() {
+    for c in &LATE {
+        let build = |r: u32| format!("2552200{}105011{}31", 3 - r, r);
+        let rot_for = |ch: u32, dots: &[u32]| {
+            let mut rot: Vec<Value> = dots.iter().map(|&d| cast_if(d, dot_short(d))).collect();
+            let longs: Vec<Value> = dots
+                .iter()
+                .map(|&d| json!({"not": {"val": dot_short(d)}}))
+                .collect();
+            let ch_act = if dots.is_empty() {
+                cast(ch)
+            } else {
+                cast_if(ch, json!({"and": {"vals": longs}}))
+            };
+            rot.push(ch_act);
+            rot
+        };
+        let sets: [&[u32]; 4] = [
+            &[],
+            &[c.corr],
+            &[c.corr, c.agony],
+            &[c.corr, c.agony, c.siphon],
+        ];
+        for (ch, check_hp) in [(c.drain, true), (WRACK, false)] {
+            let run = |rank: u32, dots: &[u32]| {
+                let r = lreq(c.level, &build(rank), &rot_for(ch, dots), 60, 200);
+                let res = fight(&if check_hp { swinging(r, 200.0, 2) } else { r }, &[]);
+                let (hp, n) = resource_gain(&res, ch, "ResourceTypeHealth");
+                (avg_tick(&res, ch), if n > 0.0 { hp / n } else { 0.0 })
+            };
+            let (b_dmg, b_hp) = run(0, &[]);
+            for rank in 0..=3 {
+                for (n, dots) in sets.iter().enumerate() {
+                    let want = 1.0 + 0.04 * f64::from(rank) * n as f64;
+                    let w = format!("L{} {ch} r{rank} n{n}", c.level);
+                    let (dmg, hp) = run(rank, dots);
+                    assert_near(dmg / b_dmg, want, 1e-6, &w);
+                    if check_hp {
+                        assert_near(hp / b_hp, want, 0.015, &w);
+                    }
+                }
+            }
+            let w = format!("L{} {ch} Imm", c.level);
+            assert_near(run(3, &[c.imm]).0 / b_dmg, 1.0, 1e-6, &w);
+        }
+    }
+}
+
+/// "Increases the damage dealt or life drained by your Shadow spells by 2/4/6/8/10%."
+#[test]
+fn shadow_mastery_raises_shadow_damage_and_life_drained_only() {
+    let low_mana = below(json!({"currentManaPercent": {}}), "95%");
+    for c in &LATE {
+        let run = |rank: u32, rot: &[Value], swing: bool| {
+            let r = lreq(c.level, &format!("255220031050010{rank}"), rot, 35, 300);
+            fight(&if swing { swinging(r, 200.0, 2) } else { r }, &[])
+        };
+        let tap_rot = [cast_if(c.tap, low_mana.clone()), cast(c.bolt)];
+        let measure = |rank: u32| {
+            let bolt = avg_range(
+                action(&run(rank, &[cast(c.bolt)], false), c.bolt),
+                "hitRange",
+            );
+            let corr = avg_tick(&run(rank, &[once(c.corr)], false), c.corr);
+            let siph_r = run(rank, &[once(c.siphon)], true);
+            let siph = avg_tick(&siph_r, c.siphon);
+            let (s_hp, _) = resource_gain(&siph_r, c.siphon, "ResourceTypeHealth");
+            assert_near(
+                s_hp,
+                number(&action(&siph_r, c.siphon)["damage"]),
+                1e-3,
+                "SL",
+            );
+            let dr_r = run(rank, &[cast(c.drain)], true);
+            let (dhp, dn) = resource_gain(&dr_r, c.drain, "ResourceTypeHealth");
+            let imm_r = run(rank, &[once(c.imm)], false);
+            let imm_h = avg_range(action(&imm_r, c.imm), "hitRange");
+            let imm_t = avg_range(action_tag(&imm_r, c.imm, 1), "tickRange");
+            let (tm, tn) = resource_gain(&run(rank, &tap_rot, false), c.tap, "ResourceTypeMana");
+            [
+                bolt,
+                corr,
+                siph,
+                avg_tick(&dr_r, c.drain),
+                dhp / dn,
+                imm_h,
+                imm_t,
+                tm / tn,
+            ]
+        };
+        let base = measure(0);
+        for rank in 0..=5 {
+            let (want, w) = (
+                1.0 + 0.02 * f64::from(rank),
+                format!("L{} r{rank}", c.level),
+            );
+            let got = measure(rank);
+            for (i, (exp, tol)) in [
+                (want, 0.008),
+                (want, 1e-6),
+                (want, 1e-6),
+                (want, 1e-6),
+                (want, 0.015),
+                (1.0, 0.008),
+                (1.0, 1e-6),
+                (1.0, 1e-6),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                assert_near(got[i] / base[i], exp, tol, &format!("{w} #{i}"));
+            }
+        }
+    }
+}
+
+/// "Tears the target apart from within for 6 sec, inflicting 60 Shadow damage every 1 sec. While
+/// channeling, your Siphon Life, Corruption, and Bane of Agony effects on the target deal their
+/// periodic damage 100% faster. (Numbers at level 60; they grow with your level.)"
+#[test]
+fn wrack_channels_shadow_damage_and_doubles_each_named_dot_rate() {
+    let bad = json!({"class": "warlock", "level": 60, "talents_string": "25522003105210351"});
+    let err = simulate(bad.to_string().as_bytes()).err().unwrap();
+    assert_eq!(err.code, "talents");
+    assert!(err.message.contains("Wrack requires Siphon Life at rank 1"));
+    let base = "2552200311521100";
+    let dot_up = |s: u32| json!({"dotIsActive": {"spellId": {"spellId": s}}});
+    for c in &LATE {
+        let off = fight(
+            &lreq(c.level, &format!("{base}0"), &[cast(WRACK)], 10, 50),
+            &[],
+        );
+        assert_eq!(number(&action(&off, WRACK)["casts"]), 0.0, "L{}", c.level);
+        let t = format!("{base}1");
+        let solo = fight(&lreq(c.level, &t, &[once(WRACK)], 10, 200), &[]);
+        let (w, lv) = (action(&solo, WRACK), format!("L{}", c.level));
+        assert_near(all_ticks(w) / dot_landed(w), 6.0, 1e-6, &lv);
+        assert_near(avg_tick(&solo, WRACK), c.wrack_base, 1e-6, &lv);
+        for (dot, plain, fixed) in [
+            (c.siphon, 10.0, true),
+            (c.corr, 6.0, true),
+            (c.agony, 12.0, false),
+        ] {
+            let alone = fight(&lreq(c.level, &t, &[once(dot)], 35, 200), &[]);
+            let rot = [once(dot), cast_if(WRACK, dot_up(dot))];
+            let fast = fight(&lreq(c.level, &t, &rot, 35, 200), &[]);
+            let (a0, a1, lbl) = (
+                action(&alone, dot),
+                action(&fast, dot),
+                format!("{lv} {dot}"),
+            );
+            assert_near(all_ticks(a0) / dot_landed(a0), plain, 1e-6, &lbl);
+            let got = all_ticks(a1) / dot_landed(a1);
+            assert!(got > plain * 1.5 && got <= plain * 2.0, "{lbl}: {got}");
+            if fixed {
+                assert_near(
+                    avg_tick(&fast, dot) / avg_tick(&alone, dot),
+                    1.0,
+                    1e-6,
+                    &lbl,
+                );
+            }
+        }
+        let rot = [once(c.imm), cast_if(WRACK, dot_up(c.imm))];
+        let imm = fight(&lreq(c.level, &t, &rot, 25, 200), &[]);
+        let ticks = all_ticks(action_tag(&imm, c.imm, 1)) / landed(action(&imm, c.imm));
+        assert_near(ticks, 5.0, 1e-6, &format!("{lv} Imm"));
     }
 }
