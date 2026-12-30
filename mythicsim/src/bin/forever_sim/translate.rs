@@ -398,7 +398,7 @@ impl Request {
                     "target_swing speed must be 0.1..=60 seconds",
                 ));
             }
-            if !(swing.attack_power >= 0.0) {
+            if !(0.0..).contains(&swing.attack_power) {
                 return Err(Error::new(
                     "target_swing",
                     "target_swing attack_power must be no less than 0",

@@ -1450,9 +1450,11 @@ fn savage_fury_and_feral_instinct_raise_their_abilities() {
         ] {
             let run = |talents: &str| {
                 let result = fight(&beast(b.level, talents, &[cast(spell)], bear, 100), &[]);
-                let tick = (spell == b.rake)
-                    .then(|| average(&ticking(&result, spell)["tickRange"]))
-                    .unwrap_or(1.0);
+                let tick = if spell == b.rake {
+                    average(&ticking(&result, spell)["tickRange"])
+                } else {
+                    1.0
+                };
                 (hit(&result, spell), tick)
             };
             let (hit, tick) = run("");
