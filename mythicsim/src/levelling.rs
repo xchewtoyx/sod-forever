@@ -34,7 +34,17 @@ pub fn talent_layout(class: &str) -> Option<[Vec<TalentSlot>; 3]> {
         "ClassPaladin" => from_layout!(paladin::prepare::hotfix_113554::TREES),
         "ClassHunter" => from_layout!(hunter::prepare::FOREVER_TREES),
         "ClassRogue" => from_layout!(rogue::prepare::FOREVER_TREES),
-        "ClassPriest" => proto_layout("proto.PriestTalents", priest::prepare::TALENT_TREE_SIZES),
+        "ClassPriest" => {
+            let mut trees = proto_layout("proto.PriestTalents", priest::prepare::TALENT_TREE_SIZES);
+            // Under Forever's rules push 113554 renamed Binding Heal to Holy Binding.
+            if let Some(slot) = trees[1]
+                .iter_mut()
+                .find(|slot| slot.field == "binding_heal")
+            {
+                slot.name = "Holy Binding";
+            }
+            trees
+        }
         "ClassShaman" => from_layout!(shaman::prepare::layout::FOREVER_TREES),
         "ClassMage" => from_layout!(mage::prepare::FOREVER_TREES),
         "ClassWarlock" => proto_layout("proto.WarlockTalents", warlock::prepare::TALENT_TREE_SIZES),

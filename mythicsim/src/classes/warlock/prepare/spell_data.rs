@@ -81,7 +81,7 @@ pub(crate) fn spell_data() -> &'static SpellData {
     DATA.get_or_init(|| SpellData {
         aftermath: Ladder::talent(18119, 5),
         agonizing_flames: Ladder::talent(17927, 3),
-        amplify_curse: Ladder::ranked(&[18288]),
+        amplify_curse: Ladder::talent(18288, 1),
         bane: Ladder::talent(17788, 5),
         bane_of_agony: Ladder::ranked(&[980, 1014, 6217, 11711, 11712, 11713]),
         bane_of_doom: Ladder::ranked(&[603]),

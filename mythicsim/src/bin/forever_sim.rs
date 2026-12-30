@@ -297,6 +297,9 @@ mod mage_tests;
 #[cfg(test)]
 #[path = "forever_sim/paladin_tests.rs"]
 mod paladin_tests;
+#[cfg(test)]
+#[path = "forever_sim/warlock_tests.rs"]
+mod warlock_tests;
 
 #[cfg(test)]
 mod tests {

@@ -1288,6 +1288,32 @@ the Go goldens and exporter uses. The departures:
     (11252, second effect). Mana Shield is missing, so its 17/33% mana saving is missing too.
   - Improved Counterspell would silence for 2/4 seconds. There is no Counterspell or enemy
     spellcasting to interrupt here.
+- The first three Warlock Affliction tiers in `forever-sim`, checked against
+  [ForeverDB](https://foreverdb.net/data/classes.json) on 30 December 2026. Improved Life Tap
+  raises Life Tap's mana gain (and health spent) by 10/20%. Suppression adds 1/2/3/4/5% spell hit
+  and cuts Warlock spell threat by 4/8/12/16/20%. Improved Corruption cuts Corruption's cast time
+  by 0.4/0.8/1.2/1.6/2.0 seconds and raises its damage by 2/4/6/8/10%. Improved Drains raises
+  Drain Life's damage and health drained by 7/13/20%. Improved Bane of Agony raises Bane of Agony's
+  damage by 5/10%. Amplify Curse raises the next Bane of Agony by 50% (30 second aura, 3 minute
+  cooldown); its client row (18288) states spell level 60, so Warlock spell data builds it as a
+  talent ladder so levelling Warlocks who spend the point can cast it. Pandemic raises the critical
+  strike damage bonus of Corruption, Bane of Agony, Bane of Doom, Drain Life, Siphon Life and Wrack
+  by 33/67/100%.
+  Six talents depend on missing mechanics in whole or in part:
+  - Suppression also carries a physical hit effect (18174, second effect) and a threat cut across
+    all schools; Warlock preparation applies only the spell hit and Warlock spell threat.
+  - Grim Reach adds 10/20% range to Affliction spells (18218), but preparation leaves Affliction
+    ranges unchanged and fights never check spell range.
+  - Soul Harvest grants 50/100% mana regeneration and 50/100% casting regeneration for 10 seconds
+    when killing a target afflicted by Drain Soul; the engine has no Drain Soul spell and fights do
+    not kill targets mid-fight.
+  - Fel Concentration gives Drain Life, Drain Mana, Drain Soul and Wrack a 23/47/70% chance not to
+    lose casting time when hit. All four spells are channels, the engine cannot shorten channels on
+    damage, and Drain Mana and Drain Soul are absent. A swinging target tests none of it.
+  - Improved Drains and Pandemic list Drain Soul (and Improved Drains lists Drain Mana), neither of
+    which exists in the engine.
+  - Amplify Curse also covers Curse of Weakness (50%) and Curse of Exhaustion (20%), neither of
+    which is modelled.
 - The Mage Frost talents that `forever-sim` accepts. Ice Shards, Frost Channeling and Improved Frost
   Nova match ForeverDB's per-rank data (29 December 2026), and Improved Frost Nova pays only in a
   rotation that casts Frost Nova. Three wait on a missing mechanic, so their points change nothing:

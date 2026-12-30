@@ -633,7 +633,7 @@ mod tests {
             assert!(!error.message.contains("Precision"));
         }
         let request: Request = serde_json::from_value(json!({
-            "class": "warlock", "level": 14, "talents_string": "113-1"
+            "class": "warlock", "level": 26, "talents_string": "055000201211-1"
         }))
         .unwrap();
         let error = request.to_protojson().unwrap_err();
@@ -641,12 +641,12 @@ mod tests {
         assert!(error.message.contains("budget"));
         assert!(error.message.contains("Improved Health Funnel"));
         let request: Request = serde_json::from_value(json!({
-            "class": "warlock", "level": 15, "talents_string": "113-1"
+            "class": "warlock", "level": 27, "talents_string": "055000201211-1"
         }))
         .unwrap();
         let error = request.to_protojson().unwrap_err();
         assert_eq!(error.code, "unsupported_talents");
-        for talent in ["Improved Life Tap", "Suppression", "Improved Health Funnel"] {
+        for talent in ["Malevolence", "Nightfall", "Improved Health Funnel"] {
             assert!(error.message.contains(talent), "{}", error.message);
         }
     }
