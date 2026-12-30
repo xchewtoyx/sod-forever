@@ -159,17 +159,18 @@ fn simulate(input: &[u8]) -> Result<Response, Error> {
 struct SheetResponse {
     character_sheet: Option<Value>,
     unknown_items: Vec<i64>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    unknown_modifiers: Vec<Value>,
     error: Option<Error>,
 }
 
 fn sheet_response(input: &[u8]) -> Result<SheetResponse, Error> {
-    let request: translate::Request =
-        serde_json::from_slice(input).map_err(|error| Error::new("request", error.to_string()))?;
-    let (request, _) = request.to_protojson()?;
+    let (request, unknown_modifiers) = sheet::translate(input)?;
     let (character_sheet, unknown_items) = sheet::build(request)?;
     Ok(SheetResponse {
         character_sheet: Some(character_sheet),
         unknown_items,
+        unknown_modifiers,
         error: None,
     })
 }
@@ -268,6 +269,7 @@ fn main() -> ExitCode {
             |error| SheetResponse {
                 character_sheet: None,
                 unknown_items: Vec::new(),
+                unknown_modifiers: Vec::new(),
                 error: Some(error),
             },
             |response| response.error.is_some(),
