@@ -1274,6 +1274,18 @@ the Go goldens and exporter uses. The departures:
     on a full resist (1/2% of maximum mana, once per second) is missing.
   - Arcane Geometry adds 3/6 yards to Arcane spells. Preparation covers Blast and Missiles
     only, and fights never check their range.
+- Mage Arcane tiers 4 to 7 in `forever-sim`, checked against
+  [ForeverDB](https://foreverdb.net/data/classes.json) on 30 December 2026. Arcane Meditation
+  keeps 17/33/50% of Spirit regeneration while casting. Arcane Wrath at level 25 rolls around 142.8
+  (tooltip 129 to 157) before adding 5% of maximum mana and can trigger Missile Barrage. Presence of Mind makes
+  the next eligible cast instant. Arcane Mind adds 2% Intellect and 20% to the Arcane critical
+  damage bonus per rank. Arcane Instability adds 1% damage and one point of spell crit per
+  rank. Arcane Power raises spell damage and mana costs by 30% for 15 seconds.
+  Two talents depend on missing mechanics:
+  - Arcane Shielding raises Mage Armor's five resistances by 25/50% under Forever's rules
+    (11252, second effect). Mana Shield is missing, so its 17/33% mana saving is missing too.
+  - Improved Counterspell would silence for 2/4 seconds. There is no Counterspell or enemy
+    spellcasting to interrupt here.
 - The Mage Frost talents that `forever-sim` accepts. Ice Shards, Frost Channeling and Improved Frost
   Nova match ForeverDB's per-rank data (29 December 2026), and Improved Frost Nova pays only in a
   rotation that casts Frost Nova. Three wait on a missing mechanic, so their points change nothing:

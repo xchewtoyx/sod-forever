@@ -125,8 +125,8 @@ def improved_corruption(sim):
 
 def named_refusals(sim):
     cases = [
-        ("mage", 36, 8407, "25322522211", "Arcane Shielding"),
-        ("mage", 36, 8407, "253225222101", "Improved Counterspell"),
+        ("mage", 36, 8407, "-1", "Incineration"),
+        ("mage", 36, 8407, "-01", "Accelerant"),
         ("warlock", 14, 6222, "014", "Suppression"),
         ("warlock", 14, 6222, "104", "Improved Life Tap"),
         ("warlock", 14, 6222, "-1", "Improved Health Funnel"),
@@ -241,7 +241,7 @@ FIXTURES = [
     ("2. Level scaling", "29.584 → 29.653 DPS; trainer 149.182", level_scaling),
     ("3. Precision (105778)", "+0/2/4/6 pp spell hit; physical unchanged; same-level miss floor 1%", precision),
     ("4. Improved Corruption (105924)", "1.993333 → 2.192667 DPS (1.10×)", improved_corruption),
-    ("5. Named unsupported refusals", "Arcane Shielding, Improved Counterspell, Suppression, Improved Life Tap, Improved Health Funnel refused", named_refusals),
+    ("5. Named unsupported refusals", "Incineration, Accelerant, Suppression, Improved Life Tap, Improved Health Funnel refused", named_refusals),
     ("6. Synthetic Slot A L20/L40", "No public Slot A numeric oracle", slot_a),
     ("7. Levelling target", "L20 target, 852 armor, 30s, trained Frostbolt book", levelling_target),
     ("8. Illegal builds", "Budget, tier, prerequisite, rank and Priest Discipline gate enforced", illegal_builds),

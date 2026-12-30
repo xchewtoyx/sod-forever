@@ -18,6 +18,7 @@ pub(super) struct SpellData {
     pub arcane_impact: Ladder,
     pub arcane_instability: Ladder,
     pub arcane_meditation: Ladder,
+    pub arcane_shielding: Ladder,
     pub arcane_mind: Ladder,
     pub arcane_missiles: Ladder,
     pub arcane_missiles_triggered: Ladder,
@@ -114,6 +115,7 @@ pub(super) fn spell_data() -> &'static SpellData {
             arcane_impact: Ladder::talent(11242, 3),
             arcane_instability: Ladder::talent(15058, 3),
             arcane_meditation: Ladder::talent(18462, 3),
+            arcane_shielding: Ladder::talent(11252, 2),
             arcane_mind: Ladder::talent(11232, 5),
             arcane_missiles: Ladder::ranked(&[5143, 5144, 5145, 8416, 8417, 10211, 10212, 25345]),
             arcane_missiles_triggered: Ladder::ranked(&[
