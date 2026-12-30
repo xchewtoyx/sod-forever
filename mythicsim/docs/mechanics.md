@@ -1314,6 +1314,27 @@ the Go goldens and exporter uses. The departures:
     which exists in the engine.
   - Amplify Curse also covers Curse of Weakness (50%) and Curse of Exhaustion (20%), neither of
     which is modelled.
+- Warlock Affliction tiers 4 to 7 in `forever-sim`, checked against
+  [ForeverDB](https://foreverdb.net/data/classes.json) on 30 December 2026. Malevolence adds
+  1/2/3/4/5% critical strike chance to Shadow spells (and under Forever's rules to the Succubus'
+  Lash of Pain, whose SpellClassMask bit sits in 1310949). Nightfall gives Corruption, Drain Life
+  and Wrack periodic ticks a 2/4% chance to grant Shadow Trance (17941, 10 seconds), making the
+  next Shadow Bolt instant. Siphon Life grants the 30 second healing Shadow DoT (ranks 1 to 4:
+  11/19/29/41 base health transferred every 3 seconds, learned at levels 30/38/48/58). Soul Siphon
+  raises Drain Life (damage and health drained) and Wrack damage by 4/8/12% per active Corruption,
+  Siphon Life and Bane of Agony on the target, up to 12/24/36%. Shadow Mastery raises Shadow spell
+  damage and life drained by 2/4/6/8/10%. Wrack grants the 6 second Shadow channel (25 base per
+  second at level 40 growing 1.75 a level to 60 at 60, 0.2002 spell power per tick) that makes
+  active Siphon Life, Corruption and Bane of Agony tick 100% faster on the half grid while
+  channeling without shortening their duration.
+  Five of these talents depend on missing mechanics in whole or in part:
+  - Curse of Exhaustion (18223, 30% movement slow for 12 seconds) is not registered as a spell and
+    stationary targets do not move for a slow to act on, nor can Amplify Curse boost it; spending
+    the point changes nothing in a fight.
+  - Nightfall, Soul Siphon, Malevolence and Shadow Mastery also cover Drain Soul, which does not
+    exist in the engine.
+  - Shadow Mastery's client mask (18271) also covers Drain Mana, which does not exist in the
+    engine.
 - The Mage Frost talents that `forever-sim` accepts. Ice Shards, Frost Channeling and Improved Frost
   Nova match ForeverDB's per-rank data (29 December 2026), and Improved Frost Nova pays only in a
   rotation that casts Frost Nova. Three wait on a missing mechanic, so their points change nothing:
@@ -2193,13 +2214,13 @@ the Go goldens and exporter uses. The departures:
   was 86 with 0.286) and no longer raises the damage of the warlock's other Shadow dots by 10%.
   Instead, "While channeling, your Siphon Life, Corruption, and Bane of Agony effects on the
   target deal their periodic damage 100% faster", a dummy effect of 100 with a server-side
-  script. **Provisional reading:** a dot under the channel ticks twice as often and lasts as
-  long, so it deals twice the ticks while the channel is on it (`dot_rate` on `wrack`,
-  `Fight::set_dot_tick_rate`); Bane of Agony's ramp ends with its own twelve ticks. The other
-  reading, a dot that runs out in half the time with the ticks it had (as Creeping Death and
-  Exsanguinate do in the modern client), costs Affliction about 14% on its best rotation, where
-  Blizzard's post says the change comes "without affecting Affliction Warlocks' total damage
-  output"; this one stays within a few percent. Combat logs of a dot under the channel settle it.
+  script. Forever combat logs settle how (`forever.warcraftlogs.com` reports `GbPa1DmnMKT7fqY9`
+  and `jnm1dPFg7avAJ3tQ`; 31 fights, 9,816 dot ticks): each dot keeps the tick grid it landed on,
+  and while Wrack is on its target the half points between its ticks tick too, each a full tick,
+  with the expiry unchanged (`dot_rate` on `wrack`, `Fight::set_dot_tick_rate`). Every tick after
+  a channel started sat on the dot's half grid (3 of 4,422 off by more than 0.08 s), all 1,916
+  half-point ticks fell while Wrack was on the target, and Bane of Agony's ramp follows the third
+  of its duration each tick lands in.
   Summon Hawk
   and Arcane Shot cost 11% of base mana at every rank (Summon Hawk rank 4's spell page; Arcane
   Shot's pages still showed the old flat cost that morning, so its cost follows Wowhead's news

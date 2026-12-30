@@ -49,6 +49,13 @@ const SUPPORTED: &[u32] = &[
     105918, // Fel Concentration, without channel pushback (docs/mechanics.md)
     105916, // Amplify Curse, Bane of Agony only (docs/mechanics.md)
     105917, // Pandemic, without Drain Soul (docs/mechanics.md)
+    110876, // Malevolence, without Drain Soul (docs/mechanics.md)
+    105914, // Nightfall, without Drain Soul (docs/mechanics.md)
+    105913, // Curse of Exhaustion, without the spell or target movement (docs/mechanics.md)
+    105912, // Siphon Life
+    105911, // Soul Siphon, without Drain Soul (docs/mechanics.md)
+    105910, // Shadow Mastery, without Drain Soul or Drain Mana (docs/mechanics.md)
+    105909, // Wrack
     105958, // Improved Heroic Strike
     105957, // Deflection
     105956, // Improved Rend
