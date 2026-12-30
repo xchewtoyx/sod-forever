@@ -187,6 +187,26 @@ mod tests {
     }
 
     #[test]
+    fn sheet_checks_extra_slots_and_weapon_restrictions() {
+        // One valid and one invalid placement per effect.
+        for (effect, valid, invalid) in [
+            (1503, 9407, 15171), // arcanum on legs, not feet
+            (15, 15171, 12640),  // armor kit on feet, not head
+            (723, 35, 25),       // two-handed weapon
+            (255, 1200, 7555),   // shield
+            (7659, 7555, 1200),  // held in off hand
+            (30, 2504, 11287),   // bow, not wand
+        ] {
+            let check = |id| forever_engine::levelling::sheet_item(id, 0, effect).1;
+            assert_eq!(check(valid), None, "effect {effect}");
+            assert_eq!(
+                check(invalid),
+                Some(json!({"id":invalid, "enchant":effect}))
+            );
+        }
+    }
+
+    #[test]
     fn unresolved_modifiers_leave_the_rest_of_the_item_intact() {
         let check = |item, missing, kept| {
             let request = json!({"class":"warrior", "level":20, "gear":[item]});
@@ -201,6 +221,11 @@ mod tests {
         check(
             json!({"id":15171, "random_suffix":12745, "enchant":999999}),
             json!({"id":15171,"enchant":999999}),
+            json!({"id":15171,"randomSuffix":12745}),
+        );
+        check(
+            json!({"id":15171, "randomSuffix":12745, "enchant":1503}),
+            json!({"id":15171,"enchant":1503}),
             json!({"id":15171,"randomSuffix":12745}),
         );
         // This roll exists, but the helmet cannot roll it.

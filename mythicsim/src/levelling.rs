@@ -71,9 +71,28 @@ pub struct LevelRow {
     pub crit_per_intellect: f64,
 }
 
-fn has_slot(id: i32) -> bool {
+fn sheet_equipment_item(id: i32) -> Option<items::Item> {
     items::database_item_under(id, Rules::Forever)
-        .is_some_and(|item| item.item_type != "ItemTypeUnknown")
+        .filter(|item| item.item_type != "ItemTypeUnknown")
+}
+
+/// Slot and weapon restrictions from ui/core/proto_utils/utils.ts enchantAppliesToItem.
+/// An effect can cover several slots (for example, an arcanum on a head or legs).
+fn enchant_fits(item: &items::Item, effect: &items::Enchant) -> bool {
+    if item.item_type != effect.item_type && !effect.extra_types.contains(&item.item_type) {
+        return false;
+    }
+    if item.item_type == "ItemTypeRanged" {
+        return matches!(
+            item.ranged_weapon_type.as_str(),
+            "RangedWeaponTypeBow" | "RangedWeaponTypeCrossbow" | "RangedWeaponTypeGun"
+        );
+    }
+    let kind = effect.enchant_type.as_str();
+    (kind == "EnchantTypeShield") == (item.weapon_type == "WeaponTypeShield")
+        && (kind == "EnchantTypeOffHand") == (item.weapon_type == "WeaponTypeOffHand")
+        && (kind != "EnchantTypeTwoHand" || item.hand_type == "HandTypeTwoHand")
+        && (kind != "EnchantTypeStaff" || item.weapon_type == "WeaponTypeStaff")
 }
 
 /// Split a sheet item into its usable ItemSpec and any modifiers that could not be
@@ -81,16 +100,22 @@ fn has_slot(id: i32) -> bool {
 pub fn sheet_item(id: u32, suffix: i32, enchant: i32) -> (Value, Option<Value>) {
     let mut item = json!({"id": id});
     let mut unknown = json!({"id": id});
-    let equipped = i32::try_from(id).ok().filter(|&id| has_slot(id));
+    let equipped = i32::try_from(id).ok().and_then(sheet_equipment_item);
     if suffix != 0 {
-        if equipped.is_some_and(|id| items::resolve_suffix(id, suffix, Rules::Forever).is_ok()) {
+        if equipped
+            .as_ref()
+            .is_some_and(|gear| items::resolve_suffix(gear.id, suffix, Rules::Forever).is_ok())
+        {
             item["randomSuffix"] = json!(suffix);
         } else {
             unknown["randomSuffix"] = json!(suffix);
         }
     }
     if enchant != 0 {
-        if equipped.is_some() && items::enchant(enchant).is_some() {
+        if equipped
+            .zip(items::enchant(enchant))
+            .is_some_and(|(gear, effect)| enchant_fits(&gear, &effect))
+        {
             item["enchant"] = json!(enchant);
         } else {
             unknown["enchant"] = json!(enchant);
@@ -131,7 +156,7 @@ pub fn character_sheet(
         .into_iter()
         .partition(|item| {
             let id = item["id"].as_i64().unwrap_or_default();
-            id == 0 || i32::try_from(id).is_ok_and(has_slot)
+            id == 0 || i32::try_from(id).is_ok_and(|id| sheet_equipment_item(id).is_some())
         });
     let unknown = unknown
         .iter()
