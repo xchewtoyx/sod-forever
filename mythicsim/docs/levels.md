@@ -32,8 +32,7 @@ outside the client table. It applies the same enchant rows and hotfixes as in a 
 Items missing from the database or without a slot (shirts) count as empty and
 appear in `unknownItems`. When a modifier cannot be resolved, `unknownModifiers`
 lists the item id with just the unapplied fields. This includes a client roll
-unavailable on that item, an enchant incompatible with the slot or weapon type,
-and modifiers on an unknown item. The sheet keeps the
+unavailable on that item and modifiers on an unknown item. The sheet keeps the
 known parts in `characterSheet.equipment` for calibration. For example, an unknown
 enchant on the boots above leaves the suffix's 7 Stamina and 12 Intellect intact.
 The response omits `unknownModifiers` when all modifiers resolve. The sim command
