@@ -1335,6 +1335,26 @@ the Go goldens and exporter uses. The departures:
     exist in the engine.
   - Shadow Mastery's client mask (18271) also covers Drain Mana, which does not exist in the
     engine.
+- Warlock Destruction tiers 1 to 3 in `forever-sim`, checked against
+  [ForeverDB](https://foreverdb.net/data/classes.json) (30 December 2026). Bane cuts the cast time
+  of Shadow Bolt, Immolate and Incinerate by 0.1/0.2/0.3/0.4/0.5 seconds and Soul Fire by
+  0.4/0.8/1.2/1.6/2 seconds. Improved Shadow Bolt makes Shadow Bolt crits apply a 12 second
+  debuff (17794) that increases the caster's Shadow damage to that target by 4/8/12/16/20%,
+  without charges. Molten Skin reduces all damage taken by 2/4/6/8/10%, and Cataclysm reduces
+  Destruction mana costs by 3/6/10%. Aftermath raises Immolate's initial damage, not its ticks,
+  by 10/20/30/40/50%. Ruin increases the critical strike damage bonus of Destruction spells by
+  20/40/60/80/100% (a normal 150% crit becomes 160/170/180/190/200%). Shadowburn grants the
+  instant Shadow hit (17877, 62 to 70 base damage); higher ranks train at 24/32/40/48/56.
+  Destructive Reach extends the range of spells in the client mask by 10/20%; the mask also
+  includes Affliction spells despite the Destruction-only wording on the tooltip.
+  Missing mechanics and inputs:
+  - The compact `forever-sim` request does not expose a starting distance. The engine does check
+    Destructive Reach against cast distance when a fight sets one, but does not model its radius
+    bonus on any registered Warlock spell.
+  - Aftermath does not model Conflagrate's 20/40/60/80/100% chance to daze: a 50% movement slow
+    for 5 seconds. The simulated enemy does not move in response to slows.
+  - Shadowburn has no Soul Shard inventory or cost, and cannot award a shard when a non-trivial
+    target dies within 8 seconds of the hit. Fights do not kill targets mid-fight.
 - The Mage Frost talents that `forever-sim` accepts. Ice Shards, Frost Channeling and Improved Frost
   Nova match ForeverDB's per-rank data (29 December 2026), and Improved Frost Nova pays only in a
   rotation that casts Frost Nova. Three wait on a missing mechanic, so their points change nothing:
