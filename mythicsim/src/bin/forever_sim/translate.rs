@@ -156,7 +156,10 @@ pub(super) struct Request {
     #[serde(default)]
     talent_head_start: i64,
     pub(super) known_spells: Option<Vec<u32>>,
-    gear: Option<Vec<u32>>,
+    pub(super) gear: Option<Vec<u32>>,
+    /// The sheet `forever-sim sheet` returned for this class, race, level and talents.
+    #[serde(rename = "characterSheet", alias = "character_sheet")]
+    pub(super) character_sheet: Option<Value>,
     target_level: Option<u32>,
     fight_length: Option<u32>,
     iterations: Option<u32>,

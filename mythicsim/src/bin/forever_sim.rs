@@ -119,14 +119,19 @@ fn simulate(input: &[u8]) -> Result<Response, Error> {
         serde_json::from_slice(input).map_err(|error| Error::new("request", error.to_string()))?;
     let explicit_spellbook = request.known_spells.is_some();
     let describes_targets = request.describes_targets();
-    let (request, auto_attack) = request.to_protojson()?;
+    let sheet = request.character_sheet.as_ref();
+    let (mut proto, auto_attack) = request.to_protojson()?;
+    if let Some(sheet) = sheet {
+        sheet::wear(&mut proto, sheet, request.gear.as_deref())?;
+    }
     let bytes =
-        serde_json::to_vec(&request).map_err(|error| Error::new("request", error.to_string()))?;
-    let prepared = forever_engine::levelling::prepare_request(
+        serde_json::to_vec(&proto).map_err(|error| Error::new("request", error.to_string()))?;
+    let prepared = forever_engine::levelling::prepare_with_sheet(
         &bytes,
         "forever-sim",
         auto_attack,
         explicit_spellbook,
+        sheet.is_some(),
     )?;
     match simulate_prepared_gated(&prepared)
         .map_err(|error| Error::new("simulation", error.to_string()))?
