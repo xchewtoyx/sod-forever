@@ -145,6 +145,19 @@ fn random_suffix(id: i32) -> Option<RandomSuffix> {
     })
 }
 
+pub(crate) fn resolve_suffix(id: i32, suffix: i32, rules: Rules) -> Result<RandomSuffix, Refusal> {
+    // Forever's rules read a client item bonus list before the reference's suffixes.
+    let client = (rules == Rules::Forever)
+        .then(|| super::forever_random_enchantments::random_enchantment(id, suffix))
+        .flatten();
+    match client {
+        Some(found) => found,
+        None => random_suffix(suffix).ok_or_else(|| {
+            Refusal::new("unknown_item", format!("no random suffix with id {suffix}"))
+        }),
+    }
+}
+
 /// A database item's scaling option at key 0, which `NewItem` reads.
 pub(crate) fn scaling_option(row: &Message) -> Option<&Message> {
     row.get("scaling_options").and_then(|value| match value {
@@ -270,16 +283,7 @@ pub(crate) fn new_item(spec: &Message, rules: Rules) -> Result<Item, Refusal> {
     item.rand_prop_points = scaling.i32("rand_prop_points");
     let suffix = spec.i32("random_suffix");
     if suffix != 0 {
-        // Forever's rules read a client item bonus list before the reference's suffixes.
-        let client = (rules == Rules::Forever)
-            .then(|| super::forever_random_enchantments::random_enchantment(id, suffix))
-            .flatten();
-        item.random_suffix = match client {
-            Some(found) => found?,
-            None => random_suffix(suffix).ok_or_else(|| {
-                Refusal::new("unknown_item", format!("no random suffix with id {suffix}"))
-            })?,
-        };
+        item.random_suffix = resolve_suffix(id, suffix, rules)?;
     }
     let enchant_id = spec.i32("enchant");
     if enchant_id != 0 {

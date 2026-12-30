@@ -12,7 +12,31 @@ A request for a character below level 60 sets three Forever-only player fields (
 
 A level 60 request without these fields prepares exactly as before.
 
-Without an export, `forever-sim sheet` builds the sheet from a `forever-sim` request's class, race, level, gear and talents. A `forever-sim` sim below 60 still builds its own simpler sheet from the level table alone. Level rows come from the fork's `sim/core/level_stats.go`, with the measured rows of `base_stats.go` at 25, 40, 50 and 60; race, racials, gear and talents are applied by preparation, with no buffs up, the class's own included, so it differs from the fork's stats wherever Forever's rules do. Health is 15 a point of stamina. Gear is read by item id alone (no random suffix or enchant); ids the database lacks or gives no slot (shirts) are listed as `unknownItems` and count as empty.
+Without an export, `forever-sim sheet` builds the sheet from a `forever-sim` request's class, race, level, gear and talents. A `forever-sim` sim below 60 still builds its own simpler sheet from the level table alone. Level rows come from the fork's `sim/core/level_stats.go`, with the measured rows of `base_stats.go` at 25, 40, 50 and 60; race, racials, gear and talents are applied by preparation, with no buffs up, the class's own included, so it differs from the fork's stats wherever Forever's rules do. Health is 15 a point of stamina.
+
+The level table uses one race per class and fixed race offsets (see
+[the fork's sources](../../FOREVER.md)). That can differ by a point from a
+race-specific row. At level 20, ClassicDB 1.12.1 z2815 gives a Dwarf Warrior 21
+Intellect. Removing the Dwarf offset (-1) and adding the Gnome offset (+3)
+gives 25, while ClassicDB's Gnome Warrior row has 26. A direct race row may
+include a racial bonus. Compare unbuffed base attributes before changing the
+offsets from a difference in geared totals.
+
+For `sheet`, each entry in `gear` can be an item id or an object such as
+`{"id":15171,"randomSuffix":12745}`. Use the Forever item bonus list id for
+`randomSuffix` (also accepted as `random_suffix`) and the permanent enchant effect
+id for `enchant`. Both fields are optional and zero means absent. The engine
+checks the item's client rolls first and uses the reference suffix table for ids
+outside the client table. It applies the same enchant rows and hotfixes as in a sim.
+
+Items missing from the database or without a slot (shirts) count as empty and
+appear in `unknownItems`. When a modifier cannot be resolved, `unknownModifiers`
+lists the item id with just the unapplied fields. This includes a client roll
+unavailable on that item and modifiers on an unknown item. The sheet keeps the
+known parts in `characterSheet.equipment` for calibration. For example, an unknown
+enchant on the boots above leaves the suffix's 7 Stamina and 12 Intellect intact.
+The response omits `unknownModifiers` when all modifiers resolve. The sim command
+still accepts numeric gear ids only.
 
 A `forever-sim` request can also set up its targets, at any level. `targets` is how many copies of the target the player fights, 1 to 5. `target_swing` makes each of them swing at the player: `{"min_damage": 20, "max_damage": 30, "speed": 2}`, damage before the player's armor, avoidance and block, and seconds between swings. All three are required, because the engine holds no mob damage to fall back on. With either field the response adds `tps` and `dtps`, threat and damage taken a second; without them it reads as before. An optional `attack_power` (0 without it) raises the swing, so a talent that lowers the target's attack power shows in `dtps`: each point adds 0.052% of the minimum damage, the engine's rule for a raid boss, whatever the swing speed. The swing carries no crushing blows or parry haste. Classes the engine does not fight several swinging targets with are refused by name.
 

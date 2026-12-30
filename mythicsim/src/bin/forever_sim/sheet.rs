@@ -3,7 +3,53 @@
 use super::translate::{number_at, LEVEL_STATS};
 use super::Error;
 use forever_engine::levelling::{character_sheet, LevelRow};
-use serde_json::Value;
+use serde::Deserialize;
+use serde_json::{json, Value};
+
+#[derive(Deserialize)]
+#[serde(untagged, deny_unknown_fields)]
+enum Gear {
+    Id(u32),
+    Item {
+        id: u32,
+        #[serde(default, rename = "randomSuffix", alias = "random_suffix")]
+        suffix: i32,
+        #[serde(default)]
+        enchant: i32,
+    },
+}
+
+/// Only the sheet command accepts modifier objects. The sim keeps its ID-only input.
+#[derive(Deserialize)]
+struct SheetRequest {
+    gear: Option<Vec<Gear>>,
+    #[serde(flatten)]
+    request: super::translate::Request,
+}
+
+pub(super) fn translate(input: &[u8]) -> Result<(Value, Vec<Value>), Error> {
+    let SheetRequest { gear, request } =
+        serde_json::from_slice(input).map_err(|error| Error::new("request", error.to_string()))?;
+    let (mut proto, _) = request.to_protojson()?;
+    let mut unknown = Vec::new();
+    let mut items = Vec::new();
+    for gear in gear.unwrap_or_default() {
+        match gear {
+            Gear::Id(id) => items.push(json!({"id": id})),
+            Gear::Item {
+                id,
+                suffix,
+                enchant,
+            } => {
+                let (item, missing) = forever_engine::levelling::sheet_item(id, suffix, enchant);
+                items.push(item);
+                unknown.extend(missing);
+            }
+        }
+    }
+    proto["raid"]["parties"][0]["players"][0]["equipment"]["items"] = Value::Array(items);
+    Ok((proto, unknown))
+}
 
 const BASE_STATS: &str = include_str!("../../../../sim/core/base_stats.go");
 
@@ -89,7 +135,91 @@ pub(super) fn build(request: Value) -> Result<(Value, Vec<i64>), Error> {
 mod tests {
     use super::super::translate::Request;
     use super::*;
-    use serde_json::json;
+
+    #[test]
+    fn sheet_preserves_numeric_gear_and_rejects_unrecognized_fields() {
+        let mut request = json!({"class":"warrior", "level":20, "gear":[2037]});
+        let expected = sheet(request.clone()).0;
+        let response =
+            super::super::sheet_response(&serde_json::to_vec(&request).unwrap()).unwrap();
+        assert_eq!(
+            serde_json::to_value(response).unwrap(),
+            json!({
+                "characterSheet":expected, "unknownItems":[], "error":null
+            })
+        );
+        request["gear"][0] = json!({"id":2037, "enchnt":1503});
+        assert!(translate(&serde_json::to_vec(&request).unwrap()).is_err());
+    }
+
+    fn with_item(item: Value) -> Value {
+        let request = json!({"class":"warrior", "race":"Orc", "level":60, "gear":[item]});
+        super::super::sheet_response(&serde_json::to_vec(&request).unwrap())
+            .unwrap()
+            .character_sheet
+            .unwrap()
+    }
+
+    #[test]
+    fn sheet_counts_the_client_suffix() {
+        // Potent Boots of the Sorcerer, as in forever_random_enchantments.
+        let plain = with_item(json!(15171));
+        let rolled = with_item(json!({"id":15171, "randomSuffix":12745}));
+        for (index, gain) in [(2usize, 7.0), (3, 12.0)] {
+            assert_eq!(
+                rolled["attributes"][index],
+                plain["attributes"][index].as_f64().unwrap() + gain
+            );
+        }
+        assert_eq!(rolled["equipment"]["items"][0]["randomSuffix"], 12745);
+    }
+
+    #[test]
+    fn sheet_counts_the_hotfixed_enchant() {
+        // Lesser Arcanum of Constitution, client 1.60.1.71427.
+        let plain = with_item(json!(12640));
+        let enchanted = with_item(json!({"id":12640, "enchant":1503}));
+        assert_eq!(
+            enchanted["health"],
+            plain["health"].as_f64().unwrap() + 150.0
+        );
+        assert_eq!(enchanted["equipment"]["items"][0]["enchant"], 1503);
+    }
+
+    #[test]
+    fn unresolved_modifiers_leave_the_rest_of_the_item_intact() {
+        let check = |item, missing, kept| {
+            let request = json!({"class":"warrior", "level":20, "gear":[item]});
+            let result =
+                super::super::sheet_response(&serde_json::to_vec(&request).unwrap()).unwrap();
+            assert_eq!(result.unknown_modifiers, [missing]);
+            assert_eq!(
+                result.character_sheet.unwrap()["equipment"]["items"][0],
+                kept
+            );
+        };
+        check(
+            json!({"id":15171, "random_suffix":12745, "enchant":999999}),
+            json!({"id":15171,"enchant":999999}),
+            json!({"id":15171,"randomSuffix":12745}),
+        );
+        // This roll exists, but the helmet cannot roll it.
+        check(
+            json!({"id":12640, "randomSuffix":12745, "enchant":1503}),
+            json!({"id":12640,"randomSuffix":12745}),
+            json!({"id":12640,"enchant":1503}),
+        );
+        check(
+            json!({"id":15171, "randomSuffix":999999}),
+            json!({"id":15171,"randomSuffix":999999}),
+            json!({"id":15171}),
+        );
+        check(
+            json!({"id":999999, "enchant":1503}),
+            json!({"id":999999,"enchant":1503}),
+            Value::Null,
+        );
+    }
 
     fn sheet(request: Value) -> (Value, Vec<i64>) {
         let request: Request = serde_json::from_value(request).unwrap();

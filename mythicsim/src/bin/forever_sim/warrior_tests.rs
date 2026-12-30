@@ -2080,7 +2080,8 @@ const SLAMMER: &str = "--250533121330001101";
 const CONCUSSION_BLOW: u32 = 12809;
 /// Each rank of Shield Slam: the level it is trained at, its spell, the damage ForeverDB states,
 /// the threat over it (docs/mechanics.md), and what Strength adds to a shield's block value there.
-const SHIELD_SLAM: [(i64, u32, (f64, f64), f64, f64); 4] = [
+type ShieldSlamRank = (i64, u32, (f64, f64), f64, f64);
+const SHIELD_SLAM: [ShieldSlamRank; 4] = [
     (40, 23922, (421.0, 439.0), 178.0, 2.0),
     (48, 23923, (494.0, 516.0), 203.0, 3.0),
     (54, 23924, (567.0, 593.0), 229.0, 4.0),

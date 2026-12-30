@@ -71,6 +71,35 @@ pub struct LevelRow {
     pub crit_per_intellect: f64,
 }
 
+fn has_slot(id: i32) -> bool {
+    items::database_item_under(id, Rules::Forever)
+        .is_some_and(|item| item.item_type != "ItemTypeUnknown")
+}
+
+/// Split a sheet item into its usable ItemSpec and any modifiers that could not be
+/// applied. Keep strict preparation unchanged for callers with an exported sheet.
+pub fn sheet_item(id: u32, suffix: i32, enchant: i32) -> (Value, Option<Value>) {
+    let mut item = json!({"id": id});
+    let mut unknown = json!({"id": id});
+    let equipped = i32::try_from(id).ok().filter(|&id| has_slot(id));
+    if suffix != 0 {
+        if equipped.is_some_and(|id| items::resolve_suffix(id, suffix, Rules::Forever).is_ok()) {
+            item["randomSuffix"] = json!(suffix);
+        } else {
+            unknown["randomSuffix"] = json!(suffix);
+        }
+    }
+    if enchant != 0 {
+        if equipped.is_some() && items::enchant(enchant).is_some() {
+            item["enchant"] = json!(enchant);
+        } else {
+            unknown["enchant"] = json!(enchant);
+        }
+    }
+    let unresolved = unknown.get("randomSuffix").is_some() || unknown.get("enchant").is_some();
+    (item, unresolved.then_some(unknown))
+}
+
 /// The `characterSheet` of the request's first player from its level's `row`, race, gear and
 /// talents, with no buffs up, and the item ids the database lacks or gives no slot (shirts),
 /// which count as empty slots.
@@ -102,11 +131,7 @@ pub fn character_sheet(
         .into_iter()
         .partition(|item| {
             let id = item["id"].as_i64().unwrap_or_default();
-            id == 0
-                || i32::try_from(id).is_ok_and(|id| {
-                    items::database_item_under(id, Rules::Forever)
-                        .is_some_and(|item| item.item_type != "ItemTypeUnknown")
-                })
+            id == 0 || i32::try_from(id).is_ok_and(has_slot)
         });
     let unknown = unknown
         .iter()
