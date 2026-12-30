@@ -1,11 +1,11 @@
-//! Warlock Affliction builds (tiers 1 to 7) at levelling levels and at 60, with every rank
-//! `forever-sim` accepts held against ForeverDB's per-rank text
+//! Warlock Affliction (tiers 1 to 7) and Destruction (tiers 1 to 3) at levelling levels and
+//! at 60, with every rank `forever-sim` accepts held against ForeverDB's per-rank text
 //! (<https://foreverdb.net/data/classes.json>, read 30 December 2026).
 
 use super::druid_tests::{once, stats};
 use super::warrior_tests::{
-    action, assert_near, cast, cast_if, fight, landed, number, player, prepare_as, procs, swinging,
-    taken,
+    action, assert_near, cast, cast_if, fight, fight_as, landed, number, player, prepare_as, procs,
+    swinging, taken,
 };
 use super::*;
 use forever_engine::contracts::prepared_v2::Effect;
@@ -44,6 +44,12 @@ const CASES: [Case; 2] = [
 
 const AMPLIFY_CURSE: u32 = 18288;
 const BANE_OF_DOOM: u32 = 603;
+
+const NEXT_DESTRUCTION: [(&str, &str); 3] = [
+    ("--055005001", "Intensity"),
+    ("--0550050001", "Agonizing Flames"),
+    ("--05500500001", "Conflagrate"),
+];
 
 fn req(c: &Case, talents: &str, rot: &[Value], secs: u32, n: u32) -> Value {
     json!({
@@ -334,12 +340,10 @@ fn affliction_all_seven_tiers_run_and_refuse_destruction() {
         ];
         let run = |t: &str| lreq(c.level, t, &rot, 60, 20).to_string();
         assert!(simulate(run(build).as_bytes()).unwrap().dps > Some(0.0));
-        for (other, name) in [
-            ("--1", "Destructive Reach"),
-            ("--01", "Improved Shadow Bolt"),
-            ("--001", "Bane"),
-            ("-1", "Improved Health Funnel"),
-        ] {
+        for (other, name) in NEXT_DESTRUCTION
+            .into_iter()
+            .chain([("-1", "Improved Health Funnel")])
+        {
             let err = simulate(run(other).as_bytes()).err().unwrap();
             assert_eq!(err.code, "unsupported_talents");
             assert_eq!(err.message, format!("unsupported talents: {name}"));
@@ -423,6 +427,304 @@ fn dot_landed(a: &Value) -> f64 {
 
 fn avg_range(a: &Value, key: &str) -> f64 {
     number(&a[key]["total"]) / number(&a[key]["count"])
+}
+
+/// "Increases the range of your Destruction spells by 10/20%."
+#[test]
+fn destructive_reach_extends_cast_range_at_each_rank() {
+    for c in &CASES {
+        let rot = [cast(c.bolt)];
+        let spell = |p: &forever_engine::contracts::prepared_v2::PreparedV2| {
+            p.player
+                .spells
+                .iter()
+                .find_map(|s| {
+                    (s.action_id.as_ref()?.spell_id == c.bolt as i32).then_some(s.max_range)
+                })
+                .unwrap()
+        };
+        let range = spell(&prepare_as(&req(c, "--0", &rot, 10, 1), |_| {}));
+        assert!(range > 0.0);
+        for rank in 0..=2 {
+            let r = req(c, &format!("--{rank}"), &rot, 10, 1);
+            let label = format!("L{} r{rank}", c.level);
+            assert_near(
+                spell(&prepare_as(&r, |_| {})),
+                range * (1.0 + 0.1 * f64::from(rank)),
+                1e-9,
+                &label,
+            );
+            for (step, multiple) in [1.0, 1.05, 1.15, 1.25].into_iter().enumerate() {
+                let res = fight_as(&r, |proto| {
+                    proto["raid"]["parties"][0]["players"][0]["distanceFromTarget"] =
+                        json!(range * multiple);
+                });
+                assert_eq!(
+                    number(&action(&res, c.bolt)["casts"]) > 0.0,
+                    step <= rank as usize,
+                    "{label} at {multiple} times base range"
+                );
+            }
+        }
+    }
+}
+
+/// A Shadow Bolt crit grants 4/8/12/16/20% more of the caster's Shadow damage for 12 seconds.
+#[test]
+fn improved_shadow_bolt_boosts_shadow_damage_after_a_crit() {
+    const FOLLOWUP: u32 = 686;
+    const ITERATIONS: u32 = 300;
+    for c in &CASES {
+        let run = |rank: u32, crit: bool| {
+            let rot = [
+                once(c.bolt),
+                cast_if(FOLLOWUP, below(json!({"currentTime": {}}), "4s")),
+            ];
+            let r = req(c, &format!("--0{rank}"), &rot, 7, ITERATIONS);
+            let mut p = prepare_as(&r, |_| {});
+            let first = p
+                .player
+                .spells
+                .iter_mut()
+                .find(|s| {
+                    s.action_id
+                        .as_ref()
+                        .is_some_and(|id| id.spell_id == c.bolt as i32)
+                })
+                .unwrap();
+            first.bonus_crit_percent = if crit { 200.0 } else { -200.0 };
+            first.bonus_hit_percent = 200.0;
+            p.player.attack_table.spell_miss_floor = 0.0;
+            let debuff = p
+                .target
+                .auras
+                .iter()
+                .find(|a| a.action_id.as_ref().is_some_and(|id| id.spell_id == 17794));
+            assert_eq!(
+                debuff.map(|a| a.duration_ns),
+                (rank > 0).then_some(12_000_000_000)
+            );
+            let Gated::Simulated(report) = simulate_prepared_gated(&p).unwrap() else {
+                panic!("L{} r{rank} refused", c.level);
+            };
+            let initial = action(&report.result, c.bolt);
+            assert_eq!(
+                number(&initial["crits"]),
+                if crit { f64::from(ITERATIONS) } else { 0.0 }
+            );
+            let a = action(&report.result, FOLLOWUP);
+            assert_eq!(number(&a["casts"]), f64::from(ITERATIONS));
+            number(&a["damage"])
+        };
+        let base = run(0, true);
+        for rank in 0..=5 {
+            assert_near(
+                run(rank, true) / base,
+                1.0 + 0.04 * f64::from(rank),
+                1e-6,
+                &format!("L{} r{rank}", c.level),
+            );
+        }
+        assert_near(run(5, false) / run(0, false), 1.0, 1e-6, "without a crit");
+    }
+}
+
+/// Bane cuts 0.1 seconds per rank from Shadow Bolt, Immolate and Incinerate, and 0.4 from Soul Fire.
+#[test]
+fn bane_shortens_casts_at_each_rank() {
+    for c in &CASES {
+        let times = |rank: u32| {
+            let r = req(c, &format!("--00{rank}"), &[cast(c.bolt)], 15, 1);
+            let prepared = prepare_as(&r, |proto| {
+                // Incinerate is registered by the next slice; check its cast time in the engine.
+                proto["raid"]["parties"][0]["players"][0]["talentsString"] =
+                    json!(format!("--00{rank}0000000001001"));
+            });
+            let cast_time = |name| {
+                prepared
+                    .player
+                    .spells
+                    .iter()
+                    .find(|s| s.class_spell.as_deref() == Some(name))
+                    .unwrap()
+                    .default_cast
+                    .cast_time_ns
+            };
+            let mut times = vec![
+                cast_time("shadow_bolt"),
+                cast_time("immolate"),
+                cast_time("incinerate"),
+            ];
+            if c.level == 60 {
+                times.push(cast_time("soul_fire"));
+            }
+            times
+        };
+        let base = times(0);
+        for rank in 0..=5 {
+            for (index, (got, plain)) in times(rank).into_iter().zip(&base).enumerate() {
+                let step = if index == 3 { 400_000_000 } else { 100_000_000 };
+                assert_eq!(
+                    got,
+                    plain - step * i64::from(rank),
+                    "L{} r{rank} spell {index}",
+                    c.level
+                );
+            }
+        }
+    }
+}
+
+/// "Reduces all damage taken by 2/4/6/8/10%."
+#[test]
+fn molten_skin_reduces_damage_from_a_swinging_target() {
+    for c in &CASES {
+        let run = |rank| {
+            let r = req(c, &format!("--005{rank}"), &[cast(c.bolt)], 20, 100);
+            let res = fight(&swinging(r, 100.0, 1), &[]);
+            number(&taken(&res)["damage"])
+        };
+        let base = run(0);
+        assert!(base > 0.0);
+        for rank in 0..=5 {
+            assert_near(
+                run(rank) / base,
+                1.0 - 0.02 * f64::from(rank),
+                1e-6,
+                &format!("L{} r{rank}", c.level),
+            );
+        }
+    }
+}
+
+/// "Reduces the Mana cost of your Destruction spells by 3/6/10%."
+#[test]
+fn cataclysm_saves_mana_and_raises_damage_when_mana_limited() {
+    for c in &CASES {
+        let mut previous = 0.0;
+        let mut base = 0.0;
+        let mut base_damage = 0.0;
+        for (rank, cost) in [1.0, 0.97, 0.94, 0.90].into_iter().enumerate() {
+            let r = req(c, &format!("--0050{rank}"), &[cast(c.bolt)], 600, 200);
+            let res = fight(&r, &[]);
+            let (gain, events) = resource_gain(&res, c.bolt, "ResourceTypeMana");
+            assert!(gain < 0.0 && events > 0.0);
+            let per_cast = -gain / events;
+            if rank == 0 {
+                base = per_cast;
+            }
+            let label = format!("L{} r{rank}", c.level);
+            assert_near(per_cast / base, cost, 1e-6, &label);
+            let damage = number(&action(&res, c.bolt)["damage"]);
+            if rank == 0 {
+                base_damage = damage;
+            }
+            assert!(damage >= previous, "{label}: {damage} < {previous}");
+            previous = damage;
+        }
+        assert!(previous > base_damage && base_damage > 0.0, "L{}", c.level);
+    }
+}
+
+/// Aftermath raises only Immolate's initial damage by 10/20/30/40/50%. Daze is missing.
+#[test]
+fn aftermath_raises_immolate_impact_but_not_ticks() {
+    for c in &CASES {
+        let run = |rank| {
+            let res = fight(
+                &req(c, &format!("--00500{rank}"), &[once(c.imm)], 20, 300),
+                &[],
+            );
+            (
+                avg_range(action(&res, c.imm), "hitRange"),
+                avg_range(action_tag(&res, c.imm, 1), "tickRange"),
+            )
+        };
+        let (hit, tick) = run(0);
+        for rank in 0..=5 {
+            let (impact, periodic) = run(rank);
+            let label = format!("L{} r{rank}", c.level);
+            assert_near(impact / hit, 1.0 + 0.10 * f64::from(rank), 1e-6, &label);
+            assert_near(periodic / tick, 1.0, 1e-6, &label);
+        }
+    }
+}
+
+/// Ruin increases the Destruction crit damage bonus by 20/40/60/80/100%, not the whole hit.
+#[test]
+fn ruin_scales_destruction_crit_bonus() {
+    for c in &CASES {
+        for rank in 0..=5 {
+            let r = req(c, &format!("--055000{rank}"), &[cast(c.bolt)], 30, 1000);
+            let res = fight(&r, &[]);
+            let bolt = action(&res, c.bolt);
+            let ratio = number(&bolt["critRange"]["max"]) / number(&bolt["hitRange"]["max"]);
+            assert_near(
+                ratio,
+                1.5 + 0.10 * f64::from(rank),
+                0.01,
+                &format!("L{} r{rank}", c.level),
+            );
+        }
+    }
+}
+
+/// The talent grants the instant Shadowburn spell; training raises its damage, not its talent rank.
+#[test]
+fn shadowburn_unlocks_an_instant_shadow_hit() {
+    for (level, spell) in [(20, 17877), (36, 18868), (60, 18871)] {
+        for rank in 0..=1 {
+            let r = lreq(level, &format!("--0550000{rank}"), &[once(spell)], 5, 300);
+            let p = prepare_as(&r, |_| {});
+            let registered = p.player.spells.iter().find(|s| {
+                s.action_id
+                    .as_ref()
+                    .is_some_and(|id| id.spell_id == spell as i32)
+            });
+            assert_eq!(
+                registered.map(|s| (s.school, s.default_cast.cast_time_ns)),
+                (rank > 0).then_some((32, 0)),
+                "L{level} r{rank}"
+            );
+            let res = fight(&r, &[]);
+            let a = action(&res, spell);
+            assert_eq!(
+                number(&a["casts"]),
+                f64::from(rank) * 300.0,
+                "L{level} r{rank}"
+            );
+            assert_eq!(number(&a["damage"]) > 0.0, rank > 0, "L{level} r{rank}");
+            if level == 20 && rank > 0 {
+                let avg = avg_range(a, "hitRange");
+                assert!(
+                    (62.0..=70.0).contains(&avg),
+                    "rank 1 Shadowburn hit for {avg}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn destruction_first_three_tiers_run_at_36_and_60() {
+    for (c, shadowburn) in CASES.iter().zip([18868, 18871]) {
+        let rot = [
+            once(shadowburn),
+            cast_if(c.imm, dot_down(c.imm)),
+            cast(c.bolt),
+        ];
+        let build = if c.level == 60 {
+            "--25553551"
+        } else {
+            "--25513551"
+        };
+        let res = simulate(req(c, build, &rot, 30, 20).to_string().as_bytes()).unwrap();
+        assert!(res.dps > Some(0.0));
+        assert!(res
+            .casts
+            .iter()
+            .any(|cast| cast.spell_id == shadowburn && cast.casts > 0));
+    }
 }
 
 /// "Increases the critical effect chance of your Shadow spells by 1/2/3/4/5%."

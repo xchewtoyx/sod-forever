@@ -56,6 +56,14 @@ const SUPPORTED: &[u32] = &[
     105911, // Soul Siphon, without Drain Soul (docs/mechanics.md)
     105910, // Shadow Mastery, without Drain Soul or Drain Mana (docs/mechanics.md)
     105909, // Wrack
+    105881, // Destructive Reach, without radius and a starting distance input (docs/mechanics.md)
+    105889, // Improved Shadow Bolt
+    105888, // Bane
+    105885, // Molten Skin
+    105887, // Cataclysm
+    105886, // Aftermath, without Conflagrate's daze (docs/mechanics.md)
+    105883, // Ruin
+    105884, // Shadowburn, without Soul Shards (docs/mechanics.md)
     105958, // Improved Heroic Strike
     105957, // Deflection
     105956, // Improved Rend
