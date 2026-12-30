@@ -39,7 +39,16 @@ const SUPPORTED: &[u32] = &[
     105764, // Fingers of Frost
     105763, // Winter's Chill
     105762, // Ice Barrier
+    105921, // Improved Life Tap
+    105925, // Suppression
     105924, // Improved Corruption
+    105923, // Grim Reach, without range checks (docs/mechanics.md)
+    105922, // Soul Harvest, without Drain Soul or kills (docs/mechanics.md)
+    105920, // Improved Drains, Drain Life only (docs/mechanics.md)
+    105919, // Improved Bane of Agony
+    105918, // Fel Concentration, without channel pushback (docs/mechanics.md)
+    105916, // Amplify Curse, Bane of Agony only (docs/mechanics.md)
+    105917, // Pandemic, without Drain Soul (docs/mechanics.md)
     105958, // Improved Heroic Strike
     105957, // Deflection
     105956, // Improved Rend
@@ -476,9 +485,13 @@ fn encode_for_engine(
     for (index, (tree, ranks)) in data.iter().zip(build).enumerate() {
         for (talent, rank) in allocated(tree, ranks) {
             let field = key(&talent.field_name);
+            let name = key(&talent.name);
             let slot = layout[index]
                 .iter()
-                .position(|slot| key(&slot.field) == field || key(slot.name) == key(&talent.name))
+                .position(|slot| {
+                    let engine_field = key(&slot.field);
+                    engine_field == field || engine_field == name || key(slot.name) == name
+                })
                 .ok_or_else(|| {
                     Error::new("talents", format!("no engine position for {}", talent.name))
                 })?;
@@ -681,5 +694,48 @@ mod tests {
                 .unwrap();
         assert_eq!(error.code, "unsupported_talents");
         assert!(error.message.contains("Mental Agility"));
+    }
+
+    #[test]
+    fn every_talent_of_every_class_has_an_engine_position() {
+        let classes = [
+            "ClassWarrior",
+            "ClassPaladin",
+            "ClassHunter",
+            "ClassRogue",
+            "ClassPriest",
+            "ClassShaman",
+            "ClassMage",
+            "ClassWarlock",
+            "ClassDruid",
+        ];
+        let mut missing = Vec::new();
+        for class in classes {
+            let data = trees(class).unwrap();
+            let mut seen = std::collections::HashSet::new();
+            for (tree_index, tree) in data.iter().enumerate() {
+                for (slot_index, talent) in tree.talents.iter().enumerate() {
+                    let mut build = empty_build(&data);
+                    build[tree_index][slot_index] = Some(1);
+                    match encode_for_engine(class, &data, &build) {
+                        Ok(encoded) => {
+                            assert!(
+                                seen.insert(encoded.clone()),
+                                "{class} {} collides on engine encoding {encoded:?}",
+                                talent.name
+                            );
+                        }
+                        Err(error) => {
+                            missing.push(format!("{class}: {}", error.message));
+                        }
+                    }
+                }
+            }
+        }
+        assert!(
+            missing.is_empty(),
+            "missing engine positions:\n{}",
+            missing.join("\n")
+        );
     }
 }
