@@ -1258,6 +1258,22 @@ the Go goldens and exporter uses. The departures:
   silence, and no target casts a spell for it to stop. Vanguard allows Charge in Defensive Stance,
   but Charge only works before the pull and a request has no actions there, so in `forever-sim`
   the three change no damage taken and Vanguard changes nothing at all.
+- The first three Mage Arcane tiers in `forever-sim`, checked against
+  [ForeverDB](https://foreverdb.net/data/classes.json) on 29 December 2026. Arcane Resilience adds
+  25/50/75% of Intellect as armor. Arcane Subtlety cuts resistance by 8/15 and Arcane threat by
+  15/30%. Arcane Concentration gives a 2/4/6/8/10% Clearcasting chance on a damaging hit.
+  Missile Barrage gives Blast a 20/40% chance and qualifying bolts a 10/20% chance to make the
+  next Missiles free and twice as fast. Arcane Impact adds 2/4/6 percentage points of Arcane
+  crit. Arcane Blast grants the spell and its four-stack buff described above.
+  Four talents depend on missing mechanics:
+  - Wand Specialization adds 13/25% wand damage, but the Mage has no wand attack.
+  - Improved Channeling protects Missiles at 20/40/60/80/100% and Blast and Wrath at
+    14/28/42/56/70%. The engine can delay flagged hardcasts on damage, but Mage casts lack
+    that flag and it cannot shorten channels. A swinging target tests neither protection.
+  - Magic Absorption adds 5/10 to all five resistances. Targets only swing. The mana refund
+    on a full resist (1/2% of maximum mana, once per second) is missing.
+  - Arcane Geometry adds 3/6 yards to Arcane spells. Preparation covers Blast and Missiles
+    only, and fights never check their range.
 - The Mage Frost talents that `forever-sim` accepts. Ice Shards, Frost Channeling and Improved Frost
   Nova match ForeverDB's per-rank data (29 December 2026), and Improved Frost Nova pays only in a
   rotation that casts Frost Nova. Three wait on a missing mechanic, so their points change nothing:

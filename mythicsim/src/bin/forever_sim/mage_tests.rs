@@ -1,10 +1,12 @@
-//! Every rank of the Mage talents `forever-sim` accepts, fought at a levelling level and at 60 and
+//! Mage builds at a levelling level and at 60, with the ranks `forever-sim` accepts
 //! held against ForeverDB's per-rank text (<https://foreverdb.net/data/classes.json>, read
 //! 29 December 2026).
 
 use super::class_option_tests::gained;
+use super::druid_tests::{once, stats};
 use super::warrior_tests::{
-    action, assert_near, cast, cast_if, fight, landed, number, player, procs, rage, swinging, taken,
+    action, assert_near, cast, cast_if, fight, landed, number, player, prepare_as, procs, rage,
+    swinging, taken,
 };
 use super::*;
 use serde_json::json;
@@ -498,9 +500,9 @@ fn ice_barrier_absorbs_and_raises_frost_damage() {
 }
 
 /// Every Mage Frost talent, at the first level that reaches them and at 60. No target here can be
-/// frozen, so Frostbite does nothing, and an Arcane talent is still refused by name.
+/// frozen, so Frostbite does nothing.
 #[test]
-fn accepts_every_frost_talent_and_refuses_arcane() {
+fn accepts_every_frost_talent() {
     for (case, build) in LATE.iter().zip([SHIELDED, "--253532333121331251"]) {
         let rotation = [
             cast_if(case.ice_lance, up(FINGERS)),
@@ -510,9 +512,6 @@ fn accepts_every_frost_talent_and_refuses_arcane() {
         ];
         let run = |talents: &str| late(case.level, talents, &rotation, 60, 20).to_string();
         assert!(simulate(run(build).as_bytes()).unwrap().dps > Some(0.0));
-        let error = simulate(run("1").as_bytes()).err().unwrap();
-        assert_eq!(error.code, "unsupported_talents");
-        assert_eq!(error.message, "unsupported talents: Wand Specialization");
 
         let frostbite = |rank: u32| {
             let talents = format!("--0533{rank}23301003");
@@ -524,6 +523,269 @@ fn accepts_every_frost_talent_and_refuses_arcane() {
             (1..=3).all(|rank| frostbite(rank) == plain),
             "L{}",
             case.level
+        );
+    }
+}
+
+const BLAST: u32 = 1239700;
+const MISSILES: u32 = 10212;
+const EXPLOSION: u32 = 10202;
+
+#[test]
+fn arcane_resilience_adds_armor_from_intellect_against_swings() {
+    let base = stats(&request(&CASES[1], "", &[10181], 30, 1));
+    let mut previous = f64::INFINITY;
+    for rank in 0..=3 {
+        let req = swinging(
+            request(&CASES[1], &format!("00{rank}"), &[10181], 30, 100),
+            250.0,
+            2,
+        );
+        let current = stats(&req);
+        assert_near(
+            current("Armor") - base("Armor"),
+            current("Intellect") * 0.25 * f64::from(rank),
+            1e-6,
+            "armor",
+        );
+        let damage = number(&taken(&fight(&req, &[]))["damage"]);
+        assert!(damage > 0.0 && damage < previous);
+        previous = damage;
+    }
+}
+
+#[test]
+fn arcane_subtlety_pierces_resistance_and_lowers_arcane_threat() {
+    for (rank, piercing) in [(0, 0.0), (1, 8.0), (2, 15.0)] {
+        let req = request(&CASES[1], &format!("050{rank}"), &[EXPLOSION], 15, 200);
+        assert_eq!(stats(&req)("SpellPiercing"), piercing);
+        let result = fight(&req, &[]);
+        let hit = action(&result, EXPLOSION);
+        assert_near(
+            number(&hit["threat"]) / number(&hit["damage"]),
+            1.0 - 0.15 * f64::from(rank),
+            1e-6,
+            "Arcane threat",
+        );
+    }
+}
+
+#[test]
+fn arcane_impact_adds_two_crit_points_per_rank() {
+    let chance = |rank: u32| {
+        let result = fight(
+            &request(
+                &CASES[1],
+                &format!("25300000{rank}"),
+                &[EXPLOSION],
+                12,
+                3000,
+            ),
+            &[],
+        );
+        let hit = action(&result, EXPLOSION);
+        number(&hit["crits"]) / landed(hit)
+    };
+    let plain = chance(0);
+    for rank in 1..=3 {
+        assert_near(
+            chance(rank) - plain,
+            0.02 * f64::from(rank),
+            0.005,
+            "Arcane crit",
+        );
+    }
+}
+
+#[test]
+fn arcane_concentration_makes_casts_free_and_sustains_damage() {
+    let mut previous = 0.0;
+    for rank in 0..=5 {
+        let result = fight(
+            &request(&CASES[1], &format!("05000{rank}"), &[10181], 600, 500),
+            &[],
+        );
+        let hit = action(&result, 10181);
+        let chance = 0.02 * f64::from(rank);
+        let clears = procs(&result, 12536, 500.0);
+        assert_near(clears / landed(hit), chance, 0.007, "Clearcasting");
+        let (mana, paid) = rage(&result, 10181);
+        let casts = number(&hit["casts"]);
+        // Frostbolt costs 260 mana. Each Clearcasting replaces one paid cast.
+        assert_eq!(-mana, 260.0 * paid);
+        assert_eq!(casts - paid, clears);
+        let dps = number(&player(&result)["dps"]["avg"]);
+        assert!(dps > previous);
+        previous = dps;
+    }
+}
+
+#[test]
+fn missile_barrage_makes_missiles_free_and_twice_as_fast() {
+    let plain = fight(&late(60, "2530000001", &[once(MISSILES)], 6, 100), &[]);
+    assert!(rage(&plain, MISSILES).0 < 0.0);
+    let channel = action(&plain, MISSILES);
+    assert_eq!(
+        number(&channel["castTimeMs"]) / number(&channel["casts"]),
+        5000.0
+    );
+    for rank in 0..=2 {
+        for (trigger, chance) in [(10181, 0.1), (BLAST, 0.2)] {
+            let rotation = [cast_if(MISSILES, up(44404)), cast(trigger)];
+            let req = late(60, &format!("253000{rank}001"), &rotation, 30, 3000);
+            let result = fight(&req, &[]);
+            let opportunities = landed(action(&result, trigger));
+            let count = procs(&result, 44404, 3000.0);
+            assert_near(
+                count / opportunities,
+                chance * f64::from(rank),
+                0.012,
+                "Barrage",
+            );
+            let channel = action(&result, MISSILES);
+            let casts = number(&channel["casts"]);
+            if rank > 0 {
+                // The last channel may be cut short by the end of the fight.
+                let ms = number(&channel["castTimeMs"]) / casts;
+                assert!((2000.0..=2500.0).contains(&ms), "{trigger}: {ms}");
+                let prepared = prepare_as(&req, |_| {});
+                assert!(prepared.effects.iter().any(|e| matches!(
+                    e,
+                    forever_engine::contracts::prepared_v2::Effect::MissileBarrage {
+                        tick_length_delta_ns: -500_000_000,
+                        cost_percent_add: -1.0,
+                        ..
+                    }
+                )));
+            }
+            assert_eq!(rage(&result, MISSILES).0, 0.0);
+            assert_eq!(casts > 0.0, rank > 0);
+        }
+    }
+}
+
+#[test]
+fn arcane_blast_grants_the_spell_and_stacking_buff() {
+    for rank in 0..=1 {
+        let req = request(
+            &CASES[1],
+            &format!("253000000{rank}"),
+            &[BLAST, 10181],
+            20,
+            50,
+        );
+        let result = fight(&req, &[]);
+        let prepared = prepare_as(&req, |_| {});
+        let buff = prepared
+            .player
+            .auras
+            .iter()
+            .find(|a| a.label == "Arcane Blast");
+        let effect = prepared.effects.iter().find_map(|e| match e {
+            forever_engine::contracts::prepared_v2::Effect::ArcaneBlast {
+                intellect_per_stack,
+                cost_per_stack,
+                ..
+            } => Some((*intellect_per_stack, *cost_per_stack)),
+            _ => None,
+        });
+        assert_eq!(effect, (rank == 1).then_some((0.12, 1.0)));
+        assert_eq!(
+            buff.map(|a| (a.max_stacks, a.duration_ns)),
+            (rank == 1).then_some((4, 18_000_000_000))
+        );
+        let casts = number(&action(&result, BLAST)["casts"]);
+        assert_eq!(casts > 0.0, rank == 1);
+        assert_eq!(procs(&result, 400573, 50.0) > 0.0, rank == 1);
+    }
+}
+
+#[test]
+fn magic_absorption_adds_five_resistance_per_rank() {
+    for rank in 0..=2 {
+        let req = request(&CASES[1], &format!("0500{rank}"), &[10181], 10, 1);
+        let current = stats(&req);
+        for school in ["Fire", "Frost", "Arcane", "Shadow", "Nature"] {
+            let key = format!("{school}Resistance");
+            assert_eq!(current(&key), 5.0 * f64::from(rank));
+        }
+    }
+}
+
+// No wand attack or range check. Swings do damage but neither interrupt the channel nor
+// delay Blast, even before learning Improved Channeling.
+#[test]
+fn arcane_missing_mechanics_leave_casts_unchanged() {
+    for spell in [BLAST, MISSILES] {
+        let run = |talents: &str, swings: bool| {
+            let mut req = request(&CASES[1], talents, &[spell], 15, 50);
+            if swings {
+                req = swinging(req, 100.0, 1);
+            }
+            let result = fight(&req, &[]);
+            if swings {
+                assert!(number(&taken(&result)["damage"]) > 0.0);
+            }
+            let hit = action(&result, spell);
+            assert!(number(&hit["casts"]) > 0.0);
+            (number(&hit["casts"]), number(&hit["castTimeMs"]))
+        };
+        let plain = run("2032201001", false);
+        for rank in 0..=5 {
+            assert_eq!(run(&format!("2{rank}32201001"), true), plain);
+        }
+        for rank in 0..=2 {
+            assert_eq!(run(&format!("{rank}532201001"), true), plain);
+            assert_eq!(run(&format!("2532201{rank}01"), true), plain);
+        }
+    }
+}
+
+#[test]
+fn arcane_accepts_three_tiers_and_refuses_the_fourth() {
+    let preset: Value =
+        serde_json::from_str(include_str!("../../../presets/mage/dps/arcane.apl.json")).unwrap();
+    for level in [36, 60] {
+        let rotation = preset["priorityList"].as_array().unwrap();
+        let run = |talents| late(level, talents, rotation, 60, 20).to_string();
+        let result = simulate(run("2532252231").as_bytes()).unwrap();
+        assert!(result.dps > Some(0.0), "L{level}");
+        let error = simulate(run("25322522211").as_bytes()).err().unwrap();
+        assert_eq!(error.code, "unsupported_talents");
+        assert_eq!(error.message, "unsupported talents: Arcane Shielding");
+    }
+}
+
+#[test]
+fn arcane_geometry_adds_three_yards_per_rank() {
+    let ranges = |rank: u32| {
+        let req = request(
+            &CASES[1],
+            &format!("2530000{rank}01"),
+            &[BLAST, MISSILES],
+            10,
+            1,
+        );
+        let prepared = prepare_as(&req, |_| {});
+        [BLAST, MISSILES].map(|spell| {
+            prepared
+                .player
+                .spells
+                .iter()
+                .find(|s| {
+                    s.action_id
+                        .as_ref()
+                        .is_some_and(|id| id.spell_id == spell as i32)
+                })
+                .unwrap()
+                .max_range
+        })
+    };
+    let base = ranges(0);
+    for rank in 1..=2 {
+        assert_eq!(
+            ranges(rank),
+            base.map(|yards| yards + 3.0 * f64::from(rank))
         );
     }
 }

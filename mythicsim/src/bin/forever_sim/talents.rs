@@ -3,6 +3,16 @@ use forever_engine::levelling::talent_layout;
 use serde::Deserialize;
 
 const SUPPORTED: &[u32] = &[
+    105815, // Wand Specialization, without wand attacks (docs/mechanics.md)
+    105813, // Improved Channeling, without Mage pushback (docs/mechanics.md)
+    105802, // Arcane Resilience
+    105812, // Arcane Subtlety
+    105811, // Magic Absorption, resistances only (docs/mechanics.md)
+    105810, // Arcane Concentration
+    105809, // Missile Barrage
+    105808, // Arcane Geometry, without range checks (docs/mechanics.md)
+    105807, // Arcane Impact
+    105806, // Arcane Blast
     105779, // Improved Frostbolt
     105778, // Precision
     105777, // Ice Shards
