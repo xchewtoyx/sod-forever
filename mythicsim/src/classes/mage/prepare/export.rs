@@ -437,7 +437,7 @@ pub(super) fn effects(talents: &Message, sim: &Sim, unit: UnitId) -> Vec<Value> 
     // arcane_power.go
     if talents.bool("arcane_power") {
         let rank = data.arcane_power.highest();
-        effects.push(json!({
+        let mut effect = json!({
             "kind": "arcane_power", "spell_id": rank.id, "aura": "Arcane Power",
             "damage": rank
                 .effect(dbcenums::A_ADD_PCT_MODIFIER, dbcenums::SPELLMOD_DAMAGE)
@@ -447,7 +447,11 @@ pub(super) fn effects(talents: &Message, sim: &Sim, unit: UnitId) -> Vec<Value> 
                 .effect(dbcenums::A_ADD_PCT_MODIFIER, dbcenums::SPELLMOD_COST)
                 .average(character_level())
                 / 100.0,
-        }));
+        });
+        if sim.rules == Rules::Forever && missile_barrage > 0 {
+            effect["multiply_missiles_cost"] = json!(true);
+        }
+        effects.push(effect);
     }
     // presence_of_mind.go
     if talents.bool("presence_of_mind") {

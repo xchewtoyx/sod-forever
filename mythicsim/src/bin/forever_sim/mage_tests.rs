@@ -1007,3 +1007,24 @@ fn first_arcane_wrath_rank_matches_the_level_25_tooltip() {
     assert_eq!(roll.average.round() - half_width.round(), 129.0);
     assert_eq!(roll.average.round() + half_width.round(), 157.0);
 }
+
+#[test]
+fn arcane_power_charges_only_ordinary_missiles() {
+    // No Arcane Concentration, so Clearcasting cannot pay for a channel.
+    for power in 0..=1 {
+        let build = format!("25322022012201150{power}");
+        let run = |rotation: &[Value]| fight(&late(60, &build, rotation, 12, 500), &[]);
+        let ordinary = run(&[cast(12042), cast(MISSILES)]);
+        let (mana, paid) = rage(&ordinary, MISSILES);
+        assert_near(
+            -mana / paid,
+            595.0 * (1.0 + 0.3 * f64::from(power)),
+            1e-6,
+            "ordinary Missiles",
+        );
+
+        let barrage = run(&[cast(12042), cast_if(MISSILES, up(44404)), cast(BLAST)]);
+        assert!(number(&action(&barrage, MISSILES)["casts"]) > 0.0);
+        assert_eq!(rage(&barrage, MISSILES).0, 0.0);
+    }
+}

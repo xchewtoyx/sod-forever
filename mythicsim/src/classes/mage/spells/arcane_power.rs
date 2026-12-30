@@ -10,7 +10,7 @@ use crate::{
 #[derive(Clone, Debug)]
 pub(crate) struct ArcanePower {
     pub(crate) aura: AuraRef,
-    mods: [ModId; 3],
+    mods: Vec<ModId>,
 }
 
 pub(crate) fn bind<A: Agent>(
@@ -18,6 +18,7 @@ pub(crate) fn bind<A: Agent>(
     aura: &str,
     damage: f64,
     cost_percent_add: f64,
+    multiply_missiles_cost: bool,
 ) -> Result<ArcanePower, String> {
     let aura = fight.player_aura(aura)?;
     // Go AttachSpellMod order.
@@ -25,23 +26,30 @@ pub(crate) fn bind<A: Agent>(
     let damage_mod = fight.register_mod(ModKind::DamageDoneFlat, damage, 0, others);
     let frostfire = fight.spells_with_class(&["frostfire_bolt"]);
     let direct_mod = fight.register_mod(ModKind::DirectDamageDoneFlat, damage, 0, frostfire);
-    let all = fight.spells_with_class(ALL);
-    let cost_mod = fight.register_mod(ModKind::PowerCostPercentAdd, cost_percent_add, 0, all);
-    Ok(ArcanePower {
-        aura,
-        mods: [damage_mod, direct_mod, cost_mod],
-    })
+    let mut mods = vec![damage_mod, direct_mod];
+    let additive = if multiply_missiles_cost {
+        // Barrage takes 100% off Missiles. Adding Power's surcharge to that
+        // discount would charge for a free channel, even at the mana check.
+        let channels = ["arcane_missiles_cast"];
+        let missiles = fight.spells_with_class(&channels);
+        mods.push(fight.register_mod(ModKind::PowerCostPercent, cost_percent_add, 0, missiles));
+        fight.spells_with_class(&except(ALL, &channels))
+    } else {
+        fight.spells_with_class(ALL)
+    };
+    mods.push(fight.register_mod(ModKind::PowerCostPercentAdd, cost_percent_add, 0, additive));
+    Ok(ArcanePower { aura, mods })
 }
 
 impl ArcanePower {
     pub(crate) fn on_gain<A: Agent>(&self, fight: &mut Fight<A>) {
-        for modifier in self.mods {
+        for &modifier in &self.mods {
             fight.activate_mod(modifier);
         }
     }
 
     pub(crate) fn on_expire<A: Agent>(&self, fight: &mut Fight<A>) {
-        for modifier in self.mods {
+        for &modifier in &self.mods {
             fight.deactivate_mod(modifier);
         }
     }

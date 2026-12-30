@@ -1280,7 +1280,9 @@ the Go goldens and exporter uses. The departures:
   (tooltip 129 to 157) before adding 5% of maximum mana and can trigger Missile Barrage. Presence of Mind makes
   the next eligible cast instant. Arcane Mind adds 2% Intellect and 20% to the Arcane critical
   damage bonus per rank. Arcane Instability adds 1% damage and one point of spell crit per
-  rank. Arcane Power raises spell damage and mana costs by 30% for 15 seconds.
+  rank. Arcane Power raises spell damage and mana costs by 30% for 15 seconds. Under Forever
+  rules the surcharge applies to the discounted Arcane Missiles cost, so a Missile Barrage
+  channel stays free even without Clearcasting.
   Two talents depend on missing mechanics:
   - Arcane Shielding raises Mage Armor's five resistances by 25/50% under Forever's rules
     (11252, second effect). Mana Shield is missing, so its 17/33% mana saving is missing too.
