@@ -13,6 +13,14 @@ const SUPPORTED: &[u32] = &[
     105808, // Arcane Geometry, without range checks (docs/mechanics.md)
     105807, // Arcane Impact
     105806, // Arcane Blast
+    105805, // Arcane Shielding, Mage Armor only (docs/mechanics.md)
+    105804, // Improved Counterspell, without silence (docs/mechanics.md)
+    105803, // Arcane Meditation
+    113627, // Arcane Wrath
+    105801, // Presence of Mind
+    105800, // Arcane Mind
+    105799, // Arcane Instability
+    105798, // Arcane Power
     105779, // Improved Frostbolt
     105778, // Precision
     105777, // Ice Shards

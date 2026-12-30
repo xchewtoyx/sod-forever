@@ -489,9 +489,16 @@ impl MageAgent {
                     aura,
                     damage,
                     cost_percent_add,
+                    multiply_missiles_cost,
                     ..
                 } => {
-                    let bound = arcane_power::bind(&mut fight, aura, *damage, *cost_percent_add)?;
+                    let bound = arcane_power::bind(
+                        &mut fight,
+                        aura,
+                        *damage,
+                        *cost_percent_add,
+                        *multiply_missiles_cost,
+                    )?;
                     fight.agent.arcane_power = Some(Rc::new(bound));
                 }
                 Effect::IceBarrier {

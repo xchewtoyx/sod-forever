@@ -1,6 +1,6 @@
 //! Mage builds at a levelling level and at 60, with the ranks `forever-sim` accepts
 //! held against ForeverDB's per-rank text (<https://foreverdb.net/data/classes.json>, read
-//! 29 December 2026).
+//! 29 and 30 December 2026).
 
 use super::class_option_tests::gained;
 use super::druid_tests::{once, stats};
@@ -742,17 +742,21 @@ fn arcane_missing_mechanics_leave_casts_unchanged() {
 }
 
 #[test]
-fn arcane_accepts_three_tiers_and_refuses_the_fourth() {
+fn arcane_accepts_all_seven_tiers_and_refuses_fire() {
     let preset: Value =
         serde_json::from_str(include_str!("../../../presets/mage/dps/arcane.apl.json")).unwrap();
-    for level in [36, 60] {
+    for (level, build) in [
+        (36, "2532252231"),
+        (54, "253225223122311531"),
+        (60, "253225223122311531"),
+    ] {
         let rotation = preset["priorityList"].as_array().unwrap();
         let run = |talents| late(level, talents, rotation, 60, 20).to_string();
-        let result = simulate(run("2532252231").as_bytes()).unwrap();
+        let result = simulate(run(build).as_bytes()).unwrap();
         assert!(result.dps > Some(0.0), "L{level}");
-        let error = simulate(run("25322522211").as_bytes()).err().unwrap();
+        let error = simulate(run("-1").as_bytes()).err().unwrap();
         assert_eq!(error.code, "unsupported_talents");
-        assert_eq!(error.message, "unsupported talents: Arcane Shielding");
+        assert_eq!(error.message, "unsupported talents: Incineration");
     }
 }
 
@@ -787,5 +791,240 @@ fn arcane_geometry_adds_three_yards_per_rank() {
             ranges(rank),
             base.map(|yards| yards + 3.0 * f64::from(rank))
         );
+    }
+}
+
+#[test]
+fn arcane_shielding_scales_only_mage_armor_resistances() {
+    for (level, base) in [(36, 5.0), (60, 15.0)] {
+        for rank in 0..=2 {
+            let with = |armor: &str, stat: &str| {
+                let options =
+                    json!({"armor": armor, "talents_string": format!("2532000201{rank}")});
+                gained("mage", level, &options, stat)
+            };
+            for school in ["Arcane", "Fire", "Frost", "Nature", "Shadow"] {
+                assert_eq!(
+                    with("Mage Armor", &format!("{school}Resistance")),
+                    base * (1.0 + 0.25 * f64::from(rank))
+                );
+            }
+            assert_eq!(
+                with("Ice Armor", "FrostResistance"),
+                if level == 60 { 15.0 } else { 6.0 }
+            );
+        }
+    }
+}
+
+#[test]
+fn improved_counterspell_lacks_a_silence_target() {
+    let run = |rank: u32| {
+        let req = request(&CASES[1], &format!("25320002010{rank}"), &[10181], 30, 20);
+        fight(&req, &[])["raidMetrics"].clone()
+    };
+    let plain = run(0);
+    assert_eq!(run(1), plain);
+    assert_eq!(run(2), plain);
+}
+
+#[test]
+fn arcane_meditation_keeps_spirit_regen_while_casting() {
+    let mut previous = 0.0;
+    for (rank, share) in [0.0, 0.17, 0.33, 0.50].into_iter().enumerate() {
+        let req = request(
+            &CASES[1],
+            &format!("253005000000{rank}"),
+            &[10181],
+            600,
+            200,
+        );
+        let prepared = prepare_as(&req, |_| {});
+        let mana = &prepared.player.mana;
+        assert_near(
+            mana.regen_per_second_casting,
+            share * mana.spirit_regen_per_second,
+            1e-6,
+            "casting regen",
+        );
+        let casts = number(&action(&fight(&req, &[]), 10181)["casts"]);
+        assert!(casts > previous);
+        previous = casts;
+    }
+}
+
+#[test]
+fn arcane_wrath_adds_max_mana_damage_and_triggers_barrage() {
+    let wrath = 1326082;
+    for rank in 0..=1 {
+        let req = request(
+            &CASES[1],
+            &format!("2530002201000{rank}"),
+            &[wrath],
+            15,
+            4000,
+        );
+        let result = fight(&req, &[]);
+        let hit = action(&result, wrath);
+        assert_eq!(number(&hit["casts"]) > 0.0, rank == 1);
+        let triggers = procs(&result, 44404, 4000.0);
+        if rank == 0 {
+            assert_eq!(triggers, 0.0);
+        } else {
+            // Spell rank 4 has a base roll of 451 +/- 10.05% at 60.
+            let bonus = stats(&req)("Mana") * 0.05;
+            assert_near(largest(&result, wrath), 496.33 * 1.19 + bonus, 1.0, "Wrath");
+            assert_near(triggers / landed(hit), 0.2, 0.015, "Wrath Barrage");
+        }
+    }
+}
+
+#[test]
+fn arcane_mind_raises_intellect_and_arcane_crit_damage() {
+    for (level, explosion) in [(40, 8439), (60, EXPLOSION)] {
+        let build = |rank: u32| {
+            late(
+                level,
+                &format!("253020220122000{rank}"),
+                &[cast(explosion)],
+                15,
+                1000,
+            )
+        };
+        let base = stats(&build(0));
+        for rank in 0..=5 {
+            let req = build(rank);
+            let current = stats(&req);
+            // The game floors primary stats before deriving mana.
+            let extra = (base("Intellect") * 0.02 * f64::from(rank)).floor();
+            assert_near(
+                current("Intellect") - base("Intellect"),
+                extra,
+                1e-6,
+                "Intellect",
+            );
+            assert_near(current("Mana") - base("Mana"), 15.0 * extra, 1e-6, "Mana");
+            let result = fight(&req, &[]);
+            let crit = number(&action(&result, explosion)["critRange"]["max"]);
+            assert_near(
+                crit / largest(&result, explosion),
+                1.5 + 0.1 * f64::from(rank),
+                0.01,
+                "Arcane crit",
+            );
+        }
+    }
+}
+
+#[test]
+fn arcane_instability_raises_spell_damage_and_crit_chance() {
+    for (level, bolt) in [(40, 8407), (60, 10181)] {
+        let run = |rank: u32| {
+            let req = late(
+                level,
+                &format!("2530202201220005{rank}"),
+                &[cast(bolt)],
+                20,
+                4000,
+            );
+            let result = fight(&req, &[]);
+            let hit = action(&result, bolt);
+            (largest(&result, bolt), number(&hit["crits"]) / landed(hit))
+        };
+        let (base, crit) = run(0);
+        assert!(base > 0.0 && crit > 0.0);
+        for rank in 1..=3 {
+            let (damage, chance) = run(rank);
+            let bonus = 0.01 * f64::from(rank);
+            assert_near(damage / base, 1.0 + bonus, 1e-5, "spell damage");
+            assert_near(chance - crit, bonus, 0.004, "spell crit");
+        }
+    }
+}
+
+#[test]
+fn presence_of_mind_makes_only_the_next_frostbolt_instant() {
+    for rank in 0..=1 {
+        let rotation = [cast(12043), cast(10181)];
+        let req = late(60, &format!("25322002012200{rank}"), &rotation, 5, 100);
+        let result = fight(&req, &[]);
+        // In five seconds a three-second bolt finishes once. With Presence the
+        // instant bolt spends a 1.5 second global cooldown, then a normal bolt lands.
+        assert_eq!(procs(&result, 12043, 100.0), 100.0 * f64::from(rank));
+        assert_eq!(
+            number(&action(&result, 10181)["casts"]),
+            100.0 * (1.0 + f64::from(rank))
+        );
+    }
+}
+
+#[test]
+fn arcane_power_raises_damage_and_mana_cost_for_fifteen_seconds() {
+    let run = |rank: u32| {
+        let rotation = [cast(12042), cast(10181)];
+        let req = late(60, &format!("25322022012201150{rank}"), &rotation, 10, 500);
+        let prepared = prepare_as(&req, |_| {});
+        let aura = prepared
+            .player
+            .auras
+            .iter()
+            .find(|a| a.label == "Arcane Power");
+        assert_eq!(
+            aura.map(|a| a.duration_ns),
+            (rank == 1).then_some(15_000_000_000)
+        );
+        let result = fight(&req, &[]);
+        let (mana, paid) = rage(&result, 10181);
+        (largest(&result, 10181), -mana / paid)
+    };
+    let (damage, cost) = run(0);
+    let (powered, price) = run(1);
+    assert_near(powered / damage, 1.3, 1e-6, "damage");
+    assert_near(price / cost, 1.3, 1e-6, "mana cost");
+}
+
+#[test]
+fn first_arcane_wrath_rank_matches_the_level_25_tooltip() {
+    let req = late(25, "25320002010001", &[cast(1326079)], 10, 1);
+    let prepared = prepare_as(&req, |_| {});
+    let roll = prepared
+        .player
+        .spells
+        .iter()
+        .find(|s| {
+            s.action_id
+                .as_ref()
+                .is_some_and(|id| id.spell_id == 1326079)
+        })
+        .unwrap()
+        .damage_effect
+        .as_ref()
+        .unwrap();
+    // The tooltip gives whole numbers. The engine rolls a continuous range
+    // around 120 * 1.19, with a half-width of 10.05% of that average.
+    assert_near(roll.average, 120.0 * 1.19, 1e-6, "Wrath base");
+    let half_width = roll.average * roll.variance / 2.0;
+    assert_eq!(roll.average.round() - half_width.round(), 129.0);
+    assert_eq!(roll.average.round() + half_width.round(), 157.0);
+}
+
+#[test]
+fn arcane_power_charges_only_ordinary_missiles() {
+    // No Arcane Concentration, so Clearcasting cannot pay for a channel.
+    for power in 0..=1 {
+        let build = format!("25322022012201150{power}");
+        let run = |rotation: &[Value]| fight(&late(60, &build, rotation, 12, 500), &[]);
+        let ordinary = run(&[cast(12042), cast(MISSILES)]);
+        let (mana, paid) = rage(&ordinary, MISSILES);
+        assert_near(
+            -mana / paid,
+            595.0 * (1.0 + 0.3 * f64::from(power)),
+            1e-6,
+            "ordinary Missiles",
+        );
+
+        let barrage = run(&[cast(12042), cast_if(MISSILES, up(44404)), cast(BLAST)]);
+        assert!(number(&action(&barrage, MISSILES)["casts"]) > 0.0);
+        assert_eq!(rage(&barrage, MISSILES).0, 0.0);
     }
 }

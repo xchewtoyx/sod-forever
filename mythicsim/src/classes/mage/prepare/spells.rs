@@ -1155,9 +1155,18 @@ impl Mage {
             }
             "MageArmorMageArmor" => {
                 let rank = spell_data().mage_armor.highest();
+                // Arcane Shielding modifies Mage Armor's first effect only.
+                let shielding = match rules {
+                    Rules::Forever => spell_data()
+                        .arcane_shielding
+                        .effect(dbcenums::A_ADD_PCT_MODIFIER, dbcenums::SPELLMOD_EFFECT1)
+                        .multiplier_at(self.talents.i32("arcane_shielding")),
+                    Rules::GoReference => 1.0,
+                };
                 let resist = rank
                     .effect(dbcenums::A_MOD_RESISTANCE, 126)
-                    .average(character_level());
+                    .average(character_level())
+                    * shielding;
                 Some(ArmorBuff {
                     label: "Mage Armor",
                     action: rank.id,

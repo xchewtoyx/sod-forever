@@ -33,7 +33,7 @@ impl Mage {
         self.register_arcane_impact(sim, unit);
         // Arcane Blast: arcane_blast.go and arcane_charge.go
 
-        // Tier 4: Arcane Shielding and Improved Counterspell model nothing in Go either.
+        // Tier 4: Arcane Shielding applies in armor_buff. Counterspell has no silence target.
         self.register_arcane_meditation(sim, unit);
         self.register_missile_barrage(sim, unit);
 

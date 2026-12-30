@@ -3755,6 +3755,9 @@ pub enum Effect {
         aura: String,
         damage: f64,
         cost_percent_add: f64,
+        /// Forever: apply the surcharge to the discounted Missiles cost.
+        #[serde(default, skip_serializing_if = "is_false")]
+        multiply_missiles_cost: bool,
     },
     /// Presence of Mind's major cooldown and aura.
     PresenceOfMind {
