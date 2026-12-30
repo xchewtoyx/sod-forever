@@ -1,4 +1,4 @@
-//! Warlock Affliction (tiers 1 to 7) and Destruction (tiers 1 to 3) at levelling levels and
+//! Warlock Affliction and Destruction (tiers 1 to 7) at levelling levels and
 //! at 60, with every rank `forever-sim` accepts held against ForeverDB's per-rank text
 //! (<https://foreverdb.net/data/classes.json>, read 30 December 2026).
 
@@ -44,12 +44,6 @@ const CASES: [Case; 2] = [
 
 const AMPLIFY_CURSE: u32 = 18288;
 const BANE_OF_DOOM: u32 = 603;
-
-const NEXT_DESTRUCTION: [(&str, &str); 3] = [
-    ("--055005001", "Intensity"),
-    ("--0550050001", "Agonizing Flames"),
-    ("--05500500001", "Conflagrate"),
-];
 
 fn req(c: &Case, talents: &str, rot: &[Value], secs: u32, n: u32) -> Value {
     json!({
@@ -325,10 +319,10 @@ fn grim_reach_soul_harvest_and_fel_concentration_wait_on_missing_mechanics() {
     }
 }
 
-/// Legal Affliction builds covering tiers 1 to 7 run at level 40 and at 60, while Destruction
-/// and Demonology talents are still refused by name.
+/// Legal Affliction builds covering tiers 1 to 7 run at level 40 and at 60, while Demonology
+/// talents are still refused by name.
 #[test]
-fn affliction_all_seven_tiers_run_and_refuse_destruction() {
+fn affliction_all_seven_tiers_run_and_refuse_demonology() {
     for (c, build) in LATE.iter().zip(["05500020135001351", "25522323135211351"]) {
         let rot = [
             cast(AMPLIFY_CURSE),
@@ -340,10 +334,11 @@ fn affliction_all_seven_tiers_run_and_refuse_destruction() {
         ];
         let run = |t: &str| lreq(c.level, t, &rot, 60, 20).to_string();
         assert!(simulate(run(build).as_bytes()).unwrap().dps > Some(0.0));
-        for (other, name) in NEXT_DESTRUCTION
-            .into_iter()
-            .chain([("-1", "Improved Health Funnel")])
-        {
+        for (other, name) in [
+            ("-1", "Improved Health Funnel"),
+            ("-01", "Improved Imp"),
+            ("-001", "Demonic Embrace"),
+        ] {
             let err = simulate(run(other).as_bytes()).err().unwrap();
             assert_eq!(err.code, "unsupported_talents");
             assert_eq!(err.message, format!("unsupported talents: {name}"));
@@ -536,7 +531,7 @@ fn bane_shortens_casts_at_each_rank() {
         let times = |rank: u32| {
             let r = req(c, &format!("--00{rank}"), &[cast(c.bolt)], 15, 1);
             let prepared = prepare_as(&r, |proto| {
-                // Incinerate is registered by the next slice; check its cast time in the engine.
+                // Check Incinerate's cast time even below the level where it can be bought.
                 proto["raid"]["parties"][0]["players"][0]["talentsString"] =
                     json!(format!("--00{rank}0000000001001"));
             });
@@ -724,6 +719,241 @@ fn destruction_first_three_tiers_run_at_36_and_60() {
             .casts
             .iter()
             .any(|cast| cast.spell_id == shadowburn && cast.casts > 0));
+    }
+}
+
+const CONFLAGRATE: u32 = 18932;
+const INCINERATE: u32 = 1293813;
+const HAVOC: u32 = 1225228;
+const SEARING_PAIN: u32 = 17923;
+const SHADOWBURN: u32 = 18871;
+const SAMPLES: u32 = 2_000;
+
+fn late_destruction(talents: &str, rot: &[Value], secs: u32, sample: usize) -> Value {
+    let mut r = req(&CASES[1], talents, rot, secs, SAMPLES);
+    r["seed"] = json!(42 + sample as u32 * SAMPLES);
+    r
+}
+
+#[test]
+fn agonizing_flames_raises_destruction_damage_and_searing_pain_crit() {
+    let imm = CASES[1].imm;
+    let run = |rank| {
+        let r = late_destruction(
+            &format!("--055500510{rank}"),
+            &[once(imm), cast(SEARING_PAIN)],
+            18,
+            rank,
+        );
+        let res = fight(&r, &[]);
+        let pain = action(&res, SEARING_PAIN);
+        (
+            avg_range(pain, "hitRange"),
+            avg_range(action(&res, imm), "hitRange"),
+            avg_range(action_tag(&res, imm, 1), "tickRange"),
+            number(&pain["crits"]) / landed(pain),
+        )
+    };
+    let (pain, impact, tick, crit) = run(0);
+    for (rank, bonus) in [0.0, 0.03, 0.07, 0.10].into_iter().enumerate() {
+        let (p, i, t, c) = run(rank);
+        let label = format!("r{rank}");
+        assert_near(p / pain, 1.0 + bonus, 0.005, &label);
+        assert_near(i / impact, 1.0 + bonus, 0.005, &label);
+        assert_near(t / tick, 1.0 + bonus, 1e-6, &label);
+        assert_near(c - crit, bonus, 0.01, &label);
+    }
+}
+
+#[test]
+fn conflagrate_requires_and_consumes_immolate() {
+    const LOW_CONFLAGRATE: u32 = 1293817;
+    const LOW_IMMOLATE: u32 = 1094;
+    for (rank, ignite) in [(0, true), (1, false), (1, true)] {
+        let mut rot = vec![cast(LOW_CONFLAGRATE)];
+        if ignite {
+            rot.push(once(LOW_IMMOLATE));
+        }
+        let mut r = lreq(25, &format!("--0550050000{rank}"), &rot, 18, SAMPLES);
+        r["seed"] = json!(42 + rank * SAMPLES);
+        let res = fight(&r, &[]);
+        let a = action(&res, LOW_CONFLAGRATE);
+        assert_eq!(number(&a["damage"]) > 0.0, rank == 1 && ignite);
+        if rank == 1 && ignite {
+            assert!((84.0..=106.0).contains(&avg_range(a, "hitRange")));
+        }
+        if ignite {
+            let ticks = all_ticks(action_tag(&res, LOW_IMMOLATE, 1));
+            assert_eq!(ticks > 0.0, rank == 0);
+        }
+    }
+}
+
+#[test]
+fn fire_and_brimstone_raises_conflagrate_crit_at_each_rank() {
+    let imm = CASES[1].imm;
+    let rate = |rank| {
+        let r = late_destruction(
+            &format!("--0550055100100{rank}"),
+            &[once(imm), cast(CONFLAGRATE)],
+            8,
+            rank,
+        );
+        let res = fight(&r, &[]);
+        let a = action(&res, CONFLAGRATE);
+        number(&a["crits"]) / landed(a)
+    };
+    let plain = rate(0);
+    for (rank, bonus) in [0.0, 0.08, 0.17, 0.25].into_iter().enumerate() {
+        assert_near(rate(rank) - plain, bonus, 0.025, &format!("r{rank}"));
+    }
+}
+
+#[test]
+fn shadow_and_flame_boosts_the_other_school_and_can_spare_immolate() {
+    let c = &CASES[1];
+    for (trigger, follow, buff) in [
+        (CONFLAGRATE, c.bolt, 1293816),
+        (SHADOWBURN, SEARING_PAIN, 426311),
+    ] {
+        let run = |rank| {
+            let mut rot = vec![once(c.imm)];
+            rot.push(cast_if(trigger, below(json!({"currentTime": {}}), "3s")));
+            rot.push(cast_if(follow, below(json!({"currentTime": {}}), "5s")));
+            let r = late_destruction(&format!("--05500551031000{rank}"), &rot, 19, rank);
+            let mut p = prepare_as(&r, |_| {});
+            p.player.attack_table.spell_miss_floor = 0.0;
+            for spell in &mut p.player.spells {
+                spell.bonus_hit_percent = 200.0;
+                spell.bonus_crit_percent = -200.0;
+            }
+            assert_eq!(
+                p.player.auras.iter().find_map(|a| {
+                    (a.action_id.as_ref()?.spell_id == buff).then_some(a.duration_ns)
+                }),
+                (rank > 0).then_some(20_000_000_000)
+            );
+            let Gated::Simulated(report) = simulate_prepared_gated(&p).unwrap() else {
+                panic!("trigger {trigger}, rank {rank} refused");
+            };
+            let res = &report.result;
+            assert_eq!(landed(action(res, trigger)), f64::from(SAMPLES));
+            (
+                avg_range(action(res, follow), "hitRange"),
+                all_ticks(action_tag(res, c.imm, 1)) / (5.0 * f64::from(SAMPLES)),
+            )
+        };
+        let (base, _) = run(0);
+        for rank in 0..=5 {
+            let (hit, kept) = run(rank);
+            let label = format!("trigger {trigger}, r{rank}");
+            assert_near(hit / base, 1.0 + 0.04 * rank as f64, 0.006, &label);
+            let expected = if trigger == CONFLAGRATE {
+                0.2 * rank as f64
+            } else {
+                1.0
+            };
+            let tolerance = if expected == 0.0 || expected == 1.0 {
+                1e-6
+            } else {
+                0.04
+            };
+            assert_near(kept, expected, tolerance, &label);
+        }
+    }
+}
+
+#[test]
+fn bane_of_havoc_copies_only_other_targets_damage() {
+    const RAIN_OF_FIRE: u32 = 11678;
+    const RAIN_TICK: u32 = 1282385;
+    let havoc_down = json!({"not": {"val": {"auraIsActive": {
+        "auraId": {"spellId": HAVOC}, "sourceUnit": {"type": "CurrentTarget"}
+    }}}});
+    for rank in 0..=1 {
+        let mut r = late_destruction(
+            &format!("--055005510000{rank}"),
+            &[cast_if(HAVOC, havoc_down.clone()), once(RAIN_OF_FIRE)],
+            10,
+            rank,
+        );
+        r["targets"] = json!(2);
+        let res = fight(&r, &[]);
+        let rain = player(&res)["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["id"]["spellId"] == RAIN_TICK)
+            .unwrap();
+        let other = number(&rain["targets"][1]["damage"]);
+        assert!(other > 0.0);
+        assert_near(
+            number(&action_tag(&res, HAVOC, 1)["damage"]) / other,
+            0.15 * rank as f64,
+            1e-6,
+            &format!("r{rank}"),
+        );
+    }
+}
+
+#[test]
+fn incinerate_needs_its_point_and_hits_immolated_targets_harder() {
+    let imm = CASES[1].imm;
+    let run = |rank, ignite| {
+        let mut rot = vec![cast(INCINERATE)];
+        if ignite {
+            rot.insert(0, once(imm));
+        }
+        let r = late_destruction(&format!("--055005510310131{rank}"), &rot, 8, rank);
+        fight(&r, &[])
+    };
+    assert_eq!(number(&action(&run(0, true), INCINERATE)["casts"]), 0.0);
+    let plain = run(1, false);
+    let boosted = run(1, true);
+    let hit = |r| avg_range(action(r, INCINERATE), "hitRange");
+    // Immolate can miss, so allow for the small share of unboosted hits.
+    assert_near(hit(&boosted) / hit(&plain), 1.25, 0.015, "Incinerate");
+}
+
+#[test]
+fn intensity_and_pyroclasm_are_accepted_without_the_missing_mechanics() {
+    const RAIN_TICK: u32 = 1282385;
+    const SOUL_FIRE: u32 = 17924;
+    let rot = [once(11678), cast(SOUL_FIRE)];
+    let run = |intensity, pyroclasm| {
+        let r = late_destruction(&format!("--05500551{intensity}00{pyroclasm}"), &rot, 15, 0);
+        let res = fight(&swinging(r, 100.0, 1), &[]);
+        let swings = taken(&res);
+        assert!(number(&swings["damage"]) > 0.0);
+        assert!(number(&action(&res, RAIN_TICK)["damage"]) > 0.0);
+        assert!(number(&action(&res, SOUL_FIRE)["damage"]) > 0.0);
+        (
+            number(&swings["damage"]),
+            number(&player(&res)["dps"]["avg"]),
+        )
+    };
+    let plain = run(0, 0);
+    for intensity in 0..=3 {
+        assert_eq!(run(intensity, 0), plain);
+    }
+    for pyroclasm in 0..=2 {
+        assert_eq!(run(3, pyroclasm), plain);
+    }
+}
+
+#[test]
+fn destruction_late_tiers_run_at_40_and_60() {
+    for (level, build, imm, conflagrate, incinerate) in [
+        (40, "--0550055103101311", 11665, 17962, 412758),
+        (60, "05--2551355133121351", 11668, CONFLAGRATE, INCINERATE),
+    ] {
+        let rot = [once(imm), cast(conflagrate), cast(incinerate)];
+        let r = lreq(level, build, &rot, 15, 40);
+        let res = simulate(r.to_string().as_bytes()).unwrap();
+        assert!(res.dps > Some(0.0));
+        for spell in [imm, conflagrate, incinerate] {
+            assert!(res.casts.iter().any(|c| c.spell_id == spell && c.casts > 0));
+        }
     }
 }
 

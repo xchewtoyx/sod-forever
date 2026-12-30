@@ -1355,6 +1355,26 @@ the Go goldens and exporter uses. The departures:
     for 5 seconds. The simulated enemy does not move in response to slows.
   - Shadowburn has no Soul Shard inventory or cost, and cannot award a shard when a non-trivial
     target dies within 8 seconds of the hit. Fights do not kill targets mid-fight.
+- Warlock Destruction tiers 4 to 7 in `forever-sim`, checked against
+  [ForeverDB's rank data](https://foreverdb.net/data/classes.json). Agonizing Flames adds
+  3/7/10% damage to the Destruction spells in its client masks and 3/7/10 percentage points
+  of Searing Pain crit. Immolate's impact and ticks each receive the damage bonus once.
+  Conflagrate unlocks an instant Fire hit (84 to 106 base damage at spell rank 1); it
+  requires and consumes the caster's Immolate. Fire and Brimstone adds 8/17/25 percentage
+  points of Conflagrate crit. Shadow and Flame makes a landed Conflagrate raise Shadow damage
+  and a landed Shadowburn raise Fire damage by 4/8/12/16/20% for 20 seconds. Conflagrate has a
+  20/40/60/80/100% chance to spare Immolate. Bane of Havoc lasts five minutes and copies 15%
+  of the caster's damage to other targets onto the baned one; it shares the bane slot and
+  can be active on only one target. Incinerate unlocks a Fire cast (90 to 104 base damage at
+  spell rank 1) that deals 25% more damage against a target afflicted by the caster's Immolate.
+  Missing mechanics:
+  - Intensity grants 23/47/70% pushback protection. As with Mage Improved Channeling, the
+    engine can delay flagged hardcasts when hit, but these Warlock casts lack the flag
+    and the engine cannot shorten channels.
+  - Pyroclasm grants a 13/26% chance for a three-second stun on Soul Fire, or over the
+    duration of Rain of Fire and Hellfire. The stun is missing.
+  - The 20/40/60/80/100% instant Soul Shard refund from Shadow and Flame's Shadowburn
+    does not have a Soul Shard inventory or cost to work with.
 - The Mage Frost talents that `forever-sim` accepts. Ice Shards, Frost Channeling and Improved Frost
   Nova match ForeverDB's per-rank data (29 December 2026), and Improved Frost Nova pays only in a
   rotation that casts Frost Nova. Three wait on a missing mechanic, so their points change nothing:

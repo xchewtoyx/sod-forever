@@ -64,6 +64,14 @@ const SUPPORTED: &[u32] = &[
     105886, // Aftermath, without Conflagrate's daze (docs/mechanics.md)
     105883, // Ruin
     105884, // Shadowburn, without Soul Shards (docs/mechanics.md)
+    105882, // Intensity, without Warlock pushback (docs/mechanics.md)
+    105879, // Agonizing Flames
+    105880, // Conflagrate
+    105878, // Pyroclasm, without its stun (docs/mechanics.md)
+    105876, // Bane of Havoc
+    105877, // Fire and Brimstone
+    105875, // Shadow and Flame, without Soul Shards (docs/mechanics.md)
+    105874, // Incinerate
     105958, // Improved Heroic Strike
     105957, // Deflection
     105956, // Improved Rend
