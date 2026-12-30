@@ -12,7 +12,7 @@ A request for a character below level 60 sets three Forever-only player fields (
 
 A level 60 request without these fields prepares exactly as before.
 
-Without an export, `forever-sim sheet` builds the sheet from a `forever-sim` request's class, race, level, gear and talents. A `forever-sim` sim below 60 still builds its own simpler sheet from the level table alone. Level rows come from the fork's `sim/core/level_stats.go`, with the measured rows of `base_stats.go` at 25, 40, 50 and 60; race, racials, gear and talents are applied by preparation, with no buffs up, the class's own included, so it differs from the fork's stats wherever Forever's rules do. Health is 15 a point of stamina.
+Without an export, `forever-sim sheet` builds the sheet from a `forever-sim` request's class, race, level, gear and talents. A `forever-sim` sim below 60 that is sent no sheet builds its own simpler one from the level table alone. Level rows come from the fork's `sim/core/level_stats.go`, with the measured rows of `base_stats.go` at 25, 40, 50 and 60; race, racials, gear and talents are applied by preparation, with no buffs up, the class's own included, so it differs from the fork's stats wherever Forever's rules do. Health is 15 a point of stamina.
 
 The level table uses one race per class and fixed race offsets (see
 [the fork's sources](../../FOREVER.md)). That can differ by a point from a
@@ -37,6 +37,24 @@ known parts in `characterSheet.equipment` for calibration. For example, an unkno
 enchant on the boots above leaves the suffix's 7 Stamina and 12 Intellect intact.
 The response omits `unknownModifiers` when all modifiers resolve. The sim command
 still accepts numeric gear ids only.
+
+A sim request takes that sheet back as `characterSheet`, and this is how a suffix or
+an enchant reaches the fight. The player then wears the sheet's gear. `gear` can be
+left out; when sent it must hold the ids the sheet wears, so leave out what
+`unknownItems` lists. Send the `characterSheet` object unchanged:
+
+- Below 60 the base attributes come from the sheet, and base health, base mana and
+  crit are solved from it. The solve wears the same gear and has no buffs up, as the
+  sheet was made, so gear and the crit of an aura the class brings itself (Leader of
+  the Pack, Moonkin Form) both count once.
+- At 60 the engine has its own base stats, so only the sheet's gear is read.
+- The sheet already holds the crit its talents give, so nothing is added to it. Make a
+  new sheet for each talent build: a crit talent missing from the sheet would cancel
+  itself out in the solve.
+
+A sheet that differs from the one `forever-sim sheet` gives for the request's class,
+race, level and talents is refused with the error `character_sheet`, which names the
+first field that differs. A sheet read in the game goes to `forever-engine` instead.
 
 A `forever-sim` request can also set up its targets, at any level. `targets` is how many copies of the target the player fights, 1 to 5. `target_swing` makes each of them swing at the player: `{"min_damage": 20, "max_damage": 30, "speed": 2}`, damage before the player's armor, avoidance and block, and seconds between swings. All three are required, because the engine holds no mob damage to fall back on. With either field the response adds `tps` and `dtps`, threat and damage taken a second; without them it reads as before. An optional `attack_power` (0 without it) raises the swing, so a talent that lowers the target's attack power shows in `dtps`: each point adds 0.052% of the minimum damage, the engine's rule for a raid boss, whatever the swing speed. The swing carries no crushing blows or parry haste. Classes the engine does not fight several swinging targets with are refused by name.
 

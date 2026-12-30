@@ -199,6 +199,18 @@ pub fn prepare_request(
     auto_attack: bool,
     explicit_spellbook: bool,
 ) -> Result<PreparedV2, PrepareError> {
+    prepare_with_sheet(request, scenario, auto_attack, explicit_spellbook, false)
+}
+
+/// [`prepare_request`], where `unbuffed_sheet` says the request's `characterSheet` came from
+/// [`character_sheet`].
+pub fn prepare_with_sheet(
+    request: &[u8],
+    scenario: &str,
+    auto_attack: bool,
+    explicit_spellbook: bool,
+    unbuffed_sheet: bool,
+) -> Result<PreparedV2, PrepareError> {
     let factory: AgentFactory = if auto_attack {
         |sim, unit, player| {
             let agent = classes::prepare_agent(sim, unit, player)?;
@@ -230,6 +242,7 @@ pub fn prepare_request(
         Default::default(),
         factory,
         explicit_spellbook,
+        unbuffed_sheet,
     )?;
     serde_json::from_value(value)
         .map_err(|err| PrepareError::Invalid(format!("prepared output: {err}")))

@@ -92,6 +92,10 @@ pub(crate) struct Character {
     pub calibration: Calibration,
     /// The class casts none of its own raid or party buffs: a sheet read with nothing up.
     pub no_class_buffs: bool,
+    /// Whether the sheet was made without the class's own buffs, as `forever-sim sheet` makes it.
+    /// [`calibrate`] then reads it against the engine's stats without them too, or an aura such as
+    /// Leader of the Pack would lose its crit to the solve.
+    pub unbuffed_sheet: bool,
     /// Every rank of each ladder preparation asked for that the character knows none of
     /// ([`unlearned_rank`]).
     pub unlearned: BTreeSet<i32>,
@@ -207,6 +211,7 @@ impl Character {
                 .and_then(Sheet::from_message),
             calibration: Calibration::default(),
             no_class_buffs: false,
+            unbuffed_sheet: false,
             unlearned: BTreeSet::new(),
             known_as: std::collections::BTreeMap::new(),
             registered: std::collections::BTreeMap::new(),

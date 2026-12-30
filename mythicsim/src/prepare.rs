@@ -172,6 +172,7 @@ pub(crate) fn prepare_json_raid(
         raid_live,
         crate::classes::prepare_agent,
         false,
+        false,
     )
 }
 
@@ -182,6 +183,7 @@ pub(crate) fn prepare_json_with_agent(
     raid_live: env::RaidLive,
     factory: env::AgentFactory,
     explicit_spellbook: bool,
+    unbuffed_sheet: bool,
 ) -> Result<serde_json::Value, PrepareError> {
     let bytes = request;
     let mut request = Request::from_json(bytes).map_err(PrepareError::Invalid)?;
@@ -196,6 +198,7 @@ pub(crate) fn prepare_json_with_agent(
         }
     }
     let mut character = levels::Character::from_request(request.message());
+    character.unbuffed_sheet = unbuffed_sheet;
     if explicit_spellbook {
         character.explicit_spellbook = true;
         character.known_spells.get_or_insert_with(Default::default);
@@ -374,7 +377,11 @@ fn calibrate_level(
         }
         stats
     };
-    let engine = stats_of(&player["stats"]);
+    let engine = if character.unbuffed_sheet {
+        stats_of(&player_stats(&bare, |_| character.clone(), rules)?)
+    } else {
+        stats_of(&player["stats"])
+    };
     let class = player["class"].as_str().unwrap_or_default();
     let race = player["race"].as_str().unwrap_or_default();
     let used = levels::with_character(character.clone(), || {
