@@ -1390,6 +1390,20 @@ the Go goldens and exporter uses. The departures:
   - Impact's 3/7/10% chance to stun for two seconds is missing; enemies keep swinging.
   - Burning Soul's 23/47/70% Fire pushback protection is missing. As with Improved Channeling,
     Mage casts do not set the pushback flag, so taking damage does not delay them.
+- Mage Fire tiers 4 to 7 in `forever-sim`, checked against
+  [ForeverDB's per-rank data](https://foreverdb.net/data/classes.json). Improved Scorch has a
+  33/67/100% chance on a landed Scorch to add 3% Fire vulnerability for the caster, up to five
+  stacks lasting 30 seconds. Heating Up gains a stack on a direct Fireball, Frostfire Bolt,
+  Fire Blast or Scorch crit and an extra stack when Fire Blast deals damage. Each stack cuts the
+  next Pyroblast's cast by 25% for up to 20 seconds, at most three stacks. Master of Elements
+  refunds 10/20/30% of base mana cost on Fire and Frost crits. Critical Mass adds 2/4/6
+  percentage points of Fire crit. Fire Power adds 1/2/3% Fire damage per active pure Fire effect
+  the caster has on the target, up to 4/8/12%; mixed-school effects do not count. Combustion
+  raises Fire crit by 10 percentage points per stack and ends after three direct Fire crits.
+  Limits:
+  - Improved Fire Ward's 10/20% Fire spell reflection is missing because Fire Ward is not
+    implemented.
+  - Blast Wave unlocks area Fire damage, but its six-second daze is not implemented.
 - The Mage Frost talents that `forever-sim` accepts. Ice Shards, Frost Channeling and Improved Frost
   Nova match ForeverDB's per-rank data (29 December 2026), and Improved Frost Nova pays only in a
   rotation that casts Frost Nova. Three wait on a missing mechanic, so their points change nothing:

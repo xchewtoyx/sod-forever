@@ -77,7 +77,7 @@ pub(crate) enum MageAura {
     MasterOfElementsTrigger,
     HeatingUp,
     HeatingUpTrigger,
-    /// Heating Up's trigger on every Fire Blast cast.
+    /// Heating Up's extra Fire Blast stack trigger.
     HeatingUpFireBlast,
     Combustion,
     /// Ice Barrier's shield.
@@ -1004,6 +1004,9 @@ impl Agent for MageAgent {
             MageAura::HeatingUpTrigger => {
                 Self::heating_up(fight).on_spell_hit_dealt(fight, spell, result)
             }
+            MageAura::HeatingUpFireBlast if result.damage > 0.0 => {
+                Self::heating_up(fight).add_fire_blast_stack(fight, spell);
+            }
             MageAura::Combustion => {
                 Self::combustion(fight).on_spell_hit_dealt(fight, spell, result)
             }
@@ -1072,7 +1075,7 @@ impl Agent for MageAgent {
             MageAura::WintersChill => Self::winters_chill(fight).on_cast_complete(fight, spell),
             MageAura::HeatingUp => Self::heating_up(fight).on_cast_complete(fight, spell),
             MageAura::HeatingUpFireBlast => {
-                Self::heating_up(fight).on_fire_blast_cast(fight, spell)
+                Self::heating_up(fight).add_fire_blast_stack(fight, spell);
             }
             MageAura::PresenceOfMind => {
                 Self::presence_of_mind(fight).on_cast_complete(fight, spell)
