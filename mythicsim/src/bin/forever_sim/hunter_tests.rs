@@ -407,10 +407,166 @@ fn intimidation_and_bestial_wrath_buff_only_the_pet() {
 }
 
 #[test]
+fn hawk_eye_adds_two_yards_of_range_per_rank() {
+    let prepare = |rank| prepare_as(&hunter(&format!("-{rank}"), None), |_| {});
+    let base = prepare(0);
+    for rank in 1..=3 {
+        let trained = prepare(rank);
+        let yards = 2.0 * f64::from(rank);
+        assert_eq!(
+            trained.melee.ranged.max_range,
+            base.melee.ranged.max_range + yards
+        );
+        assert_eq!(
+            spell(&trained, 14287).max_range,
+            spell(&base, 14287).max_range + yards
+        );
+    }
+}
+
+#[test]
+fn improved_concussive_shot_is_accepted_without_changing_the_fight() {
+    let run = |rank| {
+        let request = hunter(&format!("-0{rank}"), None);
+        serde_json::to_value(simulate(request.to_string().as_bytes()).unwrap()).unwrap()
+    };
+    let base = run(0);
+    for rank in 1..=5 {
+        assert_eq!(run(rank), base);
+    }
+}
+
+#[test]
+fn lethal_attacks_adds_one_point_of_crit_per_rank() {
+    let prepare = |rank| prepare_as(&hunter(&format!("-00{rank}"), None), |_| {});
+    let base = prepare(0);
+    for rank in 1..=5 {
+        let trained = prepare(rank);
+        for stat in ["PhysicalCritPercent", "SpellCritPercent"] {
+            assert_near(
+                trained.player.stats[stat] - base.player.stats[stat],
+                f64::from(rank),
+                1e-9,
+                stat,
+            );
+        }
+    }
+}
+
+#[test]
+fn improved_stings_increases_serpent_sting_damage_by_six_thirteen_twenty_percent() {
+    let prepare = |rank| prepare_as(&hunter(&format!("-005{rank}"), None), |_| {});
+    let multiplier = |prepared: &PreparedV2| {
+        spell(prepared, 13555)
+            .dot
+            .as_ref()
+            .unwrap()
+            .periodic_damage_multiplier
+    };
+    let base = multiplier(&prepare(0));
+    for (rank, factor) in [(1, 1.06), (2, 1.13), (3, 1.20)] {
+        assert_near(
+            multiplier(&prepare(rank)) / base,
+            factor,
+            1e-9,
+            "Serpent Sting",
+        );
+    }
+}
+
+#[test]
+fn efficiency_reduces_mana_cost_of_shots_stings_and_melee_by_three_percent_per_rank() {
+    let prepare = |rank| prepare_as(&hunter(&format!("-0050{rank}"), None), |_| {});
+    let modifier = |prepared: &PreparedV2, id| {
+        spell(prepared, id)
+            .cost
+            .as_ref()
+            .unwrap()
+            .additive_percent_modifier
+    };
+    let base = prepare(0);
+    for rank in 1..=5 {
+        let trained = prepare(rank);
+        for (id, label) in [
+            (14287, "Arcane Shot"),
+            (13555, "Serpent Sting"),
+            (14266, "Raptor Strike"),
+        ] {
+            assert_near(
+                modifier(&trained, id) - modifier(&base, id),
+                -0.03 * f64::from(rank),
+                1e-9,
+                label,
+            );
+        }
+        assert_eq!(
+            modifier(&trained, 14322),
+            modifier(&base, 14322),
+            "Aspect of the Hawk"
+        );
+    }
+}
+
+#[test]
+fn careful_aim_adds_twenty_percent_of_intellect_to_both_attack_powers_per_rank() {
+    let prepare = |rank| prepare_as(&hunter(&format!("-00500{rank}"), None), |_| {});
+    let base = prepare(0);
+    for rank in 1..=5 {
+        let trained = prepare(rank);
+        let intellect = trained.player.stats["Intellect"];
+        assert!(intellect > 0.0);
+        for stat in ["AttackPower", "RangedAttackPower"] {
+            assert_near(
+                trained.player.stats[stat] - base.player.stats[stat],
+                0.2 * f64::from(rank) * intellect,
+                1e-9,
+                stat,
+            );
+        }
+    }
+}
+
+#[test]
+fn rapid_killing_cuts_rapid_fire_cooldown_by_one_minute_per_rank() {
+    for rank in 0..=2 {
+        let prepared = prepare_as(&hunter(&format!("-005050{rank}"), None), |_| {});
+        assert_eq!(
+            spell(&prepared, 3045).cd.as_ref().unwrap().duration_ns,
+            (300 - 60 * rank) * 1_000_000_000
+        );
+    }
+}
+
+#[test]
+fn improved_arcane_shot_shortens_only_arcane_shots_shared_cooldown_per_rank() {
+    for rank in 0..=5 {
+        let prepared = prepare_as(&hunter(&format!("55000015001-0050500{rank}"), None), |_| {});
+        let arcane = spell(&prepared, 14287).cd.as_ref().unwrap();
+        let hawk = spell(&prepared, 1293527).cd.as_ref().unwrap();
+        assert_eq!(arcane.timer, hawk.timer);
+        assert_eq!(arcane.duration_ns, 6_000_000_000 - 300_000_000 * rank);
+        assert_eq!(hawk.duration_ns, 6_000_000_000);
+    }
+}
+
+#[test]
+fn lone_wolf_adds_fifteen_percent_damage_only_without_an_active_pet() {
+    for (pet, factor) in [(None, 1.15), (Some("Cat"), 1.0)] {
+        let multiplier = |rank| {
+            prepare_as(&hunter(&format!("-00505000{rank}"), pet), |_| {})
+                .player
+                .pseudo_stats
+                .damage_dealt_multiplier
+        };
+        assert_near(multiplier(1) / multiplier(0), factor, 1e-9, "Lone Wolf");
+    }
+}
+
+#[test]
 fn compact_hunters_still_refuse_talents_outside_the_slice() {
     for (build, talent) in [
-        ("5500000501-1", "Hawk Eye"),
-        ("-001", "Lethal Attacks"),
+        ("5500000501-0550500001", "Trueshot Aura"),
+        ("-05500500001", "Mortal Shots"),
         ("--1", "Improved Tracking"),
     ] {
         let error = simulate(hunter(build, Some("Cat")).to_string().as_bytes())

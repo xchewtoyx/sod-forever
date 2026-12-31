@@ -4243,6 +4243,27 @@ to the [frozen client rows](../data/spells.jsonl), with Forever hotfixes applied
 | Frenzy (19621, 19615) | A pet crit has a 20/40/60/80/100% chance to grant 30% pet attack speed for 8 sec. |
 | Bestial Wrath (19574) | The tamed pet deals 50% more damage for 18 sec on a 120 sec cooldown. The client also grants control immunity, which is not needed in this fight model. |
 
+## Hunter Marksmanship tiers 1 to 3
+
+The compact CLI uses the existing Hunter engine. The
+[ForeverDB talent text and rank values](https://foreverdb.net/data/classes.json)
+(31 December 2026) agree with the rank counts and spell IDs in
+[`hunter.json`](../../ui/core/talents/trees/hunter.json). Spell IDs below identify the
+[client rows](../data/spells.jsonl) and [rank curves](../data/spell-extras.json) read by
+the engine, with the 4 December hotfix applied to Lone Wolf.
+
+| Talent | Verified effect and simulation scope |
+| --- | --- |
+| Hawk Eye (19498) | Adds 2/4/6 yards to Auto Shot and ranged attacks such as Arcane Shot. The compact request has no starting distance field; a custom rotation can move to a different range. |
+| Improved Concussive Shot (19407) | Gives Concussive Shot a 4/8/12/16/20% chance to stun for 3 sec. Accepted without effect: Concussive Shot is not castable and the boss is stun-immune. |
+| Lethal Attacks (19426) | Adds 1/2/3/4/5 percentage points to the Hunter's physical and spell crit. |
+| Improved Stings (1310661) | Adds 6/13/20% to Serpent Sting's periodic damage. Viper Sting's cooldown reduction of 2/4/6 sec and Scorpid Sting's duration increase of 15/30/45 sec are not modelled: neither sting is castable. |
+| Efficiency (19416, SpellEffect 696992) | Reduces the mana cost of Shots, Stings and melee abilities in the client mask by 3/6/9/12/15%. Sniper Shot is outside the mask. |
+| Careful Aim (1223984) | Adds 20/40/60/80/100% of Intellect to both melee and ranged attack power. |
+| Rapid Killing (415405) | Shortens Rapid Fire's cooldown by 60/120 sec. The 20 sec buff that adds 10/20% damage to the next Shot after a non-trivial kill or a death under Serpent Sting is not modelled: the target does not die during a timed fight. |
+| Improved Arcane Shot (19454) | Shortens Arcane Shot's cooldown by 0.3/0.6/0.9/1.2/1.5 sec. Summon Hawk shares its timer but still starts a 6 sec cooldown when cast. |
+| Lone Wolf (415370, 415372; hotfix 114597) | Adds 15% damage to all schools without an active tamed pet. The bonus starts if the tamed pet dies. |
+
 ## Crusader's Wrath (Lightforge 5 and Soulforge 4)
 
 Both sets use trigger 450625 and buff 27499 (+65 spell damage and healing for 10 seconds).
