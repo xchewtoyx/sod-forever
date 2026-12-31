@@ -1,0 +1,58 @@
+{
+  "type": "TypeAPL",
+  "prepullActions": [],
+  "priorityList": [
+    {
+      "action": {
+        "condition": {"not": {"val": {"dotIsActive": {"spellId": {"spellId": 11672}}}}},
+        "castSpell": {"spellId": {"spellId": 11672}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"and": {"vals": [
+          {"not": {"val": {"dotIsActive": {"spellId": {"spellId": 11713}}}}},
+          {"cmp": {"op": "OpGe", "lhs": {"remainingTime": {}}, "rhs": {"const": {"val": "18s"}}}}
+        ]}},
+        "castSpell": {"spellId": {"spellId": 11713}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"cmp": {"op": "OpGe", "lhs": {"numberTargets": {}}, "rhs": {"const": {"val": "2"}}}},
+        "multidot": {"maxDots": 2, "maxOverlap": {"const": {"val": "0s"}}, "spellId": {"spellId": 11672}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"and": {"vals": [
+          {"not": {"val": {"dotIsActive": {"spellId": {"spellId": 11668}}}}},
+          {"cmp": {"op": "OpGe", "lhs": {"remainingTime": {}}, "rhs": {"const": {"val": "15s"}}}}
+        ]}},
+        "castSpell": {"spellId": {"spellId": 11668}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"not": {"val": {"dotIsActive": {"spellId": {"spellId": 18881}}}}},
+        "castSpell": {"spellId": {"spellId": 18881}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"auraIsActive": {"auraId": {"spellId": 17941}}},
+        "castSpell": {"spellId": {"spellId": 11661}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"and": {"vals": [
+          {"cmp": {"op": "OpLt", "lhs": {"currentManaPercent": {}}, "rhs": {"const": {"val": "20%"}}}},
+          {"cmp": {"op": "OpGt", "lhs": {"currentHealthPercent": {}}, "rhs": {"const": {"val": "70%"}}}}
+        ]}},
+        "castSpell": {"spellId": {"spellId": 11689}}
+      }
+    },
+    {"action": {"castSpell": {"spellId": {"spellId": 11700}}}}
+  ]
+}

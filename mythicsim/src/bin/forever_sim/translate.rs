@@ -146,7 +146,20 @@ const DEMONS: &[Choice] = &[
 const MAX_TARGETS: u32 = 5;
 
 #[derive(Deserialize)]
-pub(super) struct Request {
+#[serde(untagged)]
+pub(super) enum Rotation {
+    Preset(Preset),
+    List(Vec<Value>),
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub(super) enum Preset {
+    Levelling,
+}
+
+#[derive(Deserialize)]
+pub(super) struct Request<R = Rotation> {
     class: String,
     race: Option<String>,
     level: u32,
@@ -164,7 +177,7 @@ pub(super) struct Request {
     fight_length: Option<u32>,
     iterations: Option<u32>,
     seed: Option<u64>,
-    rotation: Option<Vec<Value>>,
+    rotation: Option<R>,
     targets: Option<u32>,
     target_swing: Option<TargetSwing>,
     /// Whether the player stands behind the target, where it can't parry or block.
@@ -186,20 +199,56 @@ pub(super) struct Request {
 }
 
 impl Request {
+    pub(super) fn from_json(input: &[u8]) -> serde_json::Result<Self> {
+        serde_json::from_slice(input).map_err(|error| {
+            #[derive(Deserialize)]
+            struct PresetRequest {
+                rotation: Preset,
+            }
+            if let Ok(PresetRequest {
+                rotation: Preset::Levelling,
+            }) = serde_json::from_slice(input)
+            {
+                return error;
+            }
+            // Preserve the error and its byte position for the legacy array form.
+            serde_json::from_slice::<Request<Vec<Value>>>(input)
+                .err()
+                .unwrap_or(error)
+        })
+    }
+
     /// Whether the request sets up its targets, and so reads threat and damage taken back.
     pub(super) fn describes_targets(&self) -> bool {
         self.targets.is_some() || self.target_swing.is_some()
     }
 
-    /// The engine's class options, empty for a request that sets none.
-    fn class_options(&self, class: &str) -> Result<Value, Error> {
+    /// The engine's class options, including defaults only for the named preset.
+    fn class_options(
+        &self,
+        class: &str,
+        levelling: bool,
+        known_spells: Option<&[u32]>,
+    ) -> Result<Value, Error> {
         let (armors, demons): (_, &[Choice]) = match class {
             "ClassMage" => (MAGE_ARMORS, &[]),
             "ClassWarlock" => (WARLOCK_ARMORS, DEMONS),
             _ => (&[][..], &[]),
         };
+        let (armor, summon) = match (levelling, class) {
+            (true, "ClassMage") => (Some("Ice Armor"), None),
+            (true, "ClassWarlock") => (
+                Some("Demon Armor"),
+                Some(if self.level < 20 {
+                    "Voidwalker"
+                } else {
+                    "Succubus"
+                }),
+            ),
+            _ => (None, None),
+        };
         let mut options = json!({});
-        for (field, option, value, choices) in [
+        for (field, option, requested, default, choices) in [
             (
                 "armor",
                 if class == "ClassMage" {
@@ -208,17 +257,21 @@ impl Request {
                     "armor"
                 },
                 &self.armor,
+                armor,
                 armors,
             ),
-            ("summon", "summon", &self.summon, demons),
+            ("summon", "summon", &self.summon, summon, demons),
             (
                 "pact_sacrifice",
                 "pactSacrifice",
                 &self.pact_sacrifice,
+                None,
                 demons,
             ),
         ] {
-            let Some(value) = value else { continue };
+            let Some(value) = requested.as_deref().or(default) else {
+                continue;
+            };
             let refuse = |reason: String| Err(Error::new(field, reason));
             let Some((_, name, level, ranks)) = choices
                 .iter()
@@ -227,13 +280,19 @@ impl Request {
                 return refuse(format!("unknown {class} {field} {value:?}"));
             };
             if self.level < *level {
+                if requested.is_none() {
+                    continue;
+                }
                 return refuse(format!(
                     "{value:?} is learned at level {level}, the character is {}",
                     self.level
                 ));
             }
-            if let Some(known) = &self.known_spells {
+            if let Some(known) = known_spells {
                 if !ranks.iter().any(|rank| known.contains(rank)) {
+                    if requested.is_none() {
+                        continue;
+                    }
                     return refuse(format!("known_spells has no rank of {value:?}"));
                 }
             }
@@ -249,6 +308,44 @@ impl Request {
             options["sacrificeSummon"] = json!(true);
         }
         Ok(options)
+    }
+
+    fn levelling_rotation(&self, class: &str) -> Result<Value, Error> {
+        let spec = self.spec.as_deref().unwrap_or("dps");
+        let (apl, later_spell, minimum_level) = match (class, key(spec).as_str()) {
+            ("ClassMage", "frost" | "dps") => (
+                include_str!("../../../presets/mage/dps/levelling.apl.json"),
+                12472, // Cold Snap
+                34,
+            ),
+            ("ClassWarlock", "affliction" | "dps") => (
+                include_str!("../../../presets/warlock/dps/levelling.apl.json"),
+                11700, // Drain Life
+                30,
+            ),
+            _ => {
+                return Err(Error::new(
+                    "rotation",
+                    format!("no levelling rotation for {} spec {spec:?}", self.class),
+                ))
+            }
+        };
+        let mut rotation: Value = serde_json::from_str(apl).map_err(|error| {
+            Error::new(
+                "rotation",
+                format!("invalid embedded levelling preset: {error}"),
+            )
+        })?;
+        if self.level < minimum_level {
+            if let Some(actions) = rotation["priorityList"].as_array_mut() {
+                actions.retain(|line| {
+                    line.pointer("/action/castSpell/spellId/spellId")
+                        .and_then(Value::as_u64)
+                        != Some(later_spell)
+                });
+            }
+        }
+        Ok(rotation)
     }
 
     pub(super) fn to_protojson(&self) -> Result<(Value, bool), Error> {
@@ -324,20 +421,28 @@ impl Request {
                 "spell IDs must fit in a positive int32",
             ));
         }
-        let mut rotation = self.rotation.clone().unwrap_or_else(|| {
-            spells
-                .iter()
-                .map(|&spell| {
-                    json!({
-                        "action": {"castSpell": {"spellId": {"spellId": spell}}}
-                    })
-                })
-                .collect()
-        });
-        if class.name == "ClassWarrior" {
-            rotation.iter_mut().for_each(tag_whirlwind);
-        }
-        let auto_attack = rotation.is_empty();
+        let (rotation, auto_attack, levelling) = match &self.rotation {
+            Some(Rotation::Preset(Preset::Levelling)) => {
+                (self.levelling_rotation(class.name)?, false, true)
+            }
+            rotation => {
+                let mut actions = match rotation {
+                    Some(Rotation::List(actions)) => actions.clone(),
+                    _ => spells
+                        .iter()
+                        .map(|&spell| json!({"action": {"castSpell": {"spellId": {"spellId": spell}}}}))
+                        .collect::<Vec<_>>(),
+                };
+                if class.name == "ClassWarrior" {
+                    actions.iter_mut().for_each(tag_whirlwind);
+                }
+                (
+                    json!({"type": "TypeAPL", "priorityList": actions}),
+                    actions.is_empty(),
+                    false,
+                )
+            }
+        };
         let equipment: Vec<_> = self
             .gear
             .as_deref()
@@ -350,10 +455,20 @@ impl Request {
             "class": class.name, "race": race, "level": self.level,
             "talentsString": talents, "inFrontOfTarget": !self.behind_target,
             "equipment": {"items": equipment},
-            "rotation": {"type": "TypeAPL", "priorityList": rotation}
+            "rotation": rotation
         });
-        player[spec] = json!({"options": {"classOptions": self.class_options(class.name)?}});
-        if let Some(spells) = &self.known_spells {
+        let mut levelling_book = self.known_spells.as_ref().filter(|_| levelling).cloned();
+        if let Some(book) = &mut levelling_book {
+            book.retain(|&id| {
+                forever_engine::levelling::trainer_spell_level(id)
+                    .is_none_or(|level| level <= self.level)
+            });
+        }
+        let known_spells = levelling_book.as_deref().or(self.known_spells.as_deref());
+        player[spec] = json!({"options": {
+            "classOptions": self.class_options(class.name, levelling, known_spells)?
+        }});
+        if let Some(spells) = known_spells {
             player["knownSpells"] = json!(spells);
         }
         if self.level < 60 {

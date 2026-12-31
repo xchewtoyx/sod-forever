@@ -867,6 +867,10 @@ fn trainer_rank(spell_id: i32) -> Option<TrainerRank> {
     trainer_ranks().get(&spell_id).copied()
 }
 
+pub(crate) fn trainer_spell_level(spell_id: i32) -> Option<u32> {
+    u32::try_from(trainer_rank(spell_id)?.level).ok()
+}
+
 /// For a trainer rank the spellbook withholds, the highest rank of the same family it lists that
 /// the first preparation registered as the same class spell: a rotation that names Holy Shock
 /// rank 4 (20930) casts the rank 3 (20929) a level 50 paladin has trained. Holy Shock registers
