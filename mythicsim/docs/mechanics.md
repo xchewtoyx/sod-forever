@@ -4224,6 +4224,25 @@ Healthstone and summoning another player are preparation or world actions, not
 damage actions on the stationary target. An existing Major Healthstone (item 9421)
 is usable for 1,800 healing in the full engine.
 
+## Hunter Beast Mastery tiers 4 to 7
+
+The compact CLI uses the existing Hunter engine. Rank allocations and tooltip values
+come from [ForeverDB's classes.json](https://foreverdb.net/data/classes.json) (31 December
+2026), with the tree layout mirrored in
+[`hunter.json`](../../ui/core/talents/trees/hunter.json). Spell and trigger IDs below refer
+to the [frozen client rows](../data/spells.jsonl), with Forever hotfixes applied by the engine.
+
+| Talent | Verified effect and simulation scope |
+| --- | --- |
+| Improved Mend Pet (19572, 24406) | Ranks 1 and 2 give a 15% and 50% cleanse chance per Mend Pet tick and cut its mana cost by 10% and 20%. Accepted without effect: Mend Pet is not castable in the simulator. |
+| Ferocity (19598) | Adds 2/4/6/8/10 percentage points of crit to the tamed pet and the hawks' swings, not to the Hunter or the hawk dive bomb. The client spell mask includes the pet passive and Summon Hawk; the combat log evidence above distinguishes swings from dives. |
+| Summon Hawk (1293241, 1293525, 1293526, 1293527; summon 1293248) | One talent point unlocks the spell. At levels 25/36/48/60 the dive uses 24/35/64/81 base Physical damage plus 4% ranged attack power (hotfix 114597). Each hawk can assault for 18 sec. When both slots are occupied, a successful cast replaces the hawk with least time left. Arcane Shot and Summon Hawk share the client category 1173 and a six-second timer. |
+| Spirit Bond (19578) | Ranks 1 and 2 restore 1% total health to the Hunter and active pet every 10 and 5 sec, respectively. Accepted without effect: the pet does not take damage in the simulation and the Hunter takes none in a normal damage-only fight. Spirit Bond self-healing is not modelled if an optional target swing is configured. |
+| Intimidation (19577, 24394) | On a 60 sec cooldown, arms the active pet for up to 15 sec. Its next landed attack consumes the aura, which adds 100 percentage points of physical crit while active. The triggered three-second stun and bonus threat are not simulated; the boss is stun-immune. A rotation must call Intimidation explicitly. |
+| Bestial Discipline (19590) | Ranks 1 and 2 add 10% and 20% pet focus regeneration and let 25% and 50% of the Hunter's Spirit mana regeneration continue while casting. |
+| Frenzy (19621, 19615) | A pet crit has a 20/40/60/80/100% chance to grant 30% pet attack speed for 8 sec. |
+| Bestial Wrath (19574) | The tamed pet deals 50% more damage for 18 sec on a 120 sec cooldown. The client also grants control immunity, which is not needed in this fight model. |
+
 ## Crusader's Wrath (Lightforge 5 and Soulforge 4)
 
 Both sets use trigger 450625 and buff 27499 (+65 spell damage and healing for 10 seconds).
