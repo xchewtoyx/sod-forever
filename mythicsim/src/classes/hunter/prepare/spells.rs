@@ -201,6 +201,7 @@ impl Hunter {
         self.register_arcane_shot_spell(sim, arcane_shot_timer);
         self.register_aimed_shot_spell(sim, multi_shot_timer);
         self.register_multi_shot_spell(sim, multi_shot_timer);
+        self.register_scatter_shot_spell(sim);
         self.register_sniper_shot_spell(sim);
         self.register_summon_hawk_spell(sim, arcane_shot_timer);
         self.register_serpent_sting_spell(sim);
@@ -313,6 +314,46 @@ impl Hunter {
                 bonus_coefficient: 1.0,
                 ..SpellConfig::default()
             }),
+        ));
+    }
+
+    fn register_scatter_shot_spell(&mut self, sim: &mut Sim) {
+        if sim.rules != Rules::Forever
+            || !self.flag("scatter_shot")
+            || sim.ranged_weapon(self.unit).is_none()
+        {
+            return;
+        }
+        let row = crate::prepare::spelldata::must_find(19503);
+        let timer = sim.new_timer(self.unit);
+        self.scatter_shot = Some(sim.register_spell(
+            self.unit,
+            SpellConfig {
+                action_id: spell_action(row.id),
+                spell_school: row.spell_school(),
+                defense_type: row.defense_type_core(),
+                class_spell_mask: masks::SCATTER_SHOT,
+                proc_mask: ProcMask::RANGED_SPECIAL,
+                flags: SpellFlag::MELEE_METRICS | SpellFlag::APL,
+                min_range: f64::from(row.min_range),
+                max_range: f64::from(row.max_range),
+                cost: row_mana_cost(row),
+                cast: CastConfig {
+                    default_cast: Cast {
+                        gcd: row.gcd(),
+                        ..Cast::default()
+                    },
+                    ignore_haste: true,
+                    cd: Cooldown {
+                        timer: Some(timer),
+                        duration: longest_cooldown(row),
+                    },
+                    ..CastConfig::default()
+                },
+                damage_multiplier: 1.0,
+                threat_multiplier: 1.0,
+                ..SpellConfig::default()
+            },
         ));
     }
 

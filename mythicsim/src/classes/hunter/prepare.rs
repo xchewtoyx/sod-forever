@@ -136,6 +136,7 @@ pub(crate) mod masks {
     pub const STRIDER_KICK: i64 = 1 << 25;
     pub const SUMMON_HAWK: i64 = 1 << 26;
     pub const WING_CLIP: i64 = 1 << 27;
+    pub const SCATTER_SHOT: i64 = 1 << 28;
 
     pub const ALL: i64 = AIMED_SHOT
         | ARCANE_SHOT
@@ -152,7 +153,8 @@ pub(crate) mod masks {
         | WING_CLIP
         | EXPLOSIVE_TRAP
         | FREEZING_TRAP
-        | IMMOLATION_TRAP;
+        | IMMOLATION_TRAP
+        | SCATTER_SHOT;
     /// The shots and stings in Efficiency's (19416) class mask; Sniper Shot is not in it.
     pub const SHOTS_AND_STINGS: i64 =
         AIMED_SHOT | ARCANE_SHOT | MULTI_SHOT | SERPENT_STING | VOLLEY | SUMMON_HAWK;
@@ -270,6 +272,10 @@ static CLASS_SPELLS: &[ClassSpellName] = &[
         mask: masks::WING_CLIP,
         name: "wing_clip",
     },
+    ClassSpellName {
+        mask: masks::SCATTER_SHOT,
+        name: "scatter_shot",
+    },
 ];
 
 /// Go `Hunter`: the spells and auras its construction and initialization register.
@@ -295,6 +301,7 @@ pub(crate) struct Hunter {
     pub rapid_fire: Option<SpellId>,
     pub raptor_strike: Option<SpellId>,
     pub raptor_strike_hit: Option<SpellId>,
+    pub scatter_shot: Option<SpellId>,
     pub serpent_sting: Option<SpellId>,
     pub sniper_shot: Option<SpellId>,
     pub strider_kick: Option<SpellId>,
@@ -381,6 +388,7 @@ pub(crate) fn new_hunter(
         rapid_fire: None,
         raptor_strike: None,
         raptor_strike_hit: None,
+        scatter_shot: None,
         serpent_sting: None,
         sniper_shot: None,
         strider_kick: None,

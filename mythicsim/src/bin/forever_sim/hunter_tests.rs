@@ -14,6 +14,10 @@ fn hunter(talents: &str, pet: Option<&str>) -> Value {
     request
 }
 
+fn move_to_shot_range() -> Value {
+    json!({"action": {"move": {"rangeFromTarget": {"const": {"val": "12"}}}}})
+}
+
 #[test]
 fn compact_hunters_can_take_a_pet_but_have_none_by_default() {
     let prepare = |family| prepare_as(&hunter("", family), |_| {});
@@ -181,6 +185,20 @@ fn spell(prepared: &PreparedV2, id: i32) -> &Spell {
                 .action_id
                 .as_ref()
                 .is_some_and(|action| action.spell_id == id && action.tag == 0)
+        })
+        .unwrap()
+}
+
+fn auto_shot(prepared: &PreparedV2) -> &Spell {
+    prepared
+        .player
+        .spells
+        .iter()
+        .find(|spell| {
+            spell
+                .action_id
+                .as_ref()
+                .is_some_and(|id| id.other_id == "OtherActionShoot")
         })
         .unwrap()
 }
@@ -569,16 +587,262 @@ fn lone_wolf_adds_fifteen_percent_damage_only_without_an_active_pet() {
 }
 
 #[test]
-fn compact_hunters_still_refuse_talents_outside_the_slice() {
-    for (build, talent) in [
-        ("5500000501-0550500001", "Trueshot Aura"),
-        ("-05500500001", "Mortal Shots"),
-        ("--1", "Improved Tracking"),
-    ] {
-        let error = simulate(hunter(build, Some("Cat")).to_string().as_bytes())
-            .err()
-            .unwrap();
-        assert_eq!(error.code, "unsupported_talents");
-        assert_eq!(error.message, format!("unsupported talents: {talent}"));
+fn trueshot_aura_adds_the_ranked_ranged_attack_power() {
+    for (level, bonus) in [(25, 15.0), (32, 30.0), (40, 45.0), (50, 65.0), (60, 90.0)] {
+        let prepare = |rank| {
+            let mut request = hunter(&format!("-055050000{rank}"), None);
+            request["level"] = json!(level);
+            prepare_as(&request, |_| {})
+        };
+        let (base, trained) = (prepare(0), prepare(1));
+        assert_near(
+            trained.player.stats["RangedAttackPower"] - base.player.stats["RangedAttackPower"],
+            bonus,
+            1e-9,
+            &format!("level {level}"),
+        );
+        assert_eq!(
+            trained.player.stats["AttackPower"],
+            base.player.stats["AttackPower"]
+        );
     }
+}
+
+#[test]
+fn mortal_shots_increases_ranged_crit_damage_per_rank() {
+    for level in [42, 60] {
+        let prepare = |rank| {
+            let mut request = hunter(&format!("-3550552000{rank}"), None);
+            request["level"] = json!(level);
+            request["gear"] = json!([25, 2504]);
+            prepare_as(&request, |_| {})
+        };
+        let base = prepare(0);
+        for rank in 1..=5 {
+            let trained = prepare(rank);
+            for (before, after) in [
+                (auto_shot(&base), auto_shot(&trained)),
+                (spell(&base, 2643), spell(&trained, 2643)),
+            ] {
+                assert_near(
+                    after.crit_multiplier_additive - before.crit_multiplier_additive,
+                    0.06 * f64::from(rank),
+                    1e-9,
+                    &format!("level {level}, {:?}", after.action_id),
+                );
+            }
+            assert_eq!(
+                trained.player.stats["PhysicalCritPercent"],
+                base.player.stats["PhysicalCritPercent"]
+            );
+        }
+    }
+}
+
+#[test]
+fn rapid_recuperation_grants_casting_regen_after_serpent_sting() {
+    for (level, sting) in [(42, 13553), (60, 13555)] {
+        for rank in 0..=2 {
+            let mut request = hunter(&format!("-35505520000{rank}"), None);
+            request["level"] = json!(level);
+            request["gear"] = json!([25, 2504]);
+            request["rotation"] = json!([move_to_shot_range(), cast(sting)]);
+            let prepared = prepare_as(&request, |_| {});
+            let regen = prepared.effects.iter().find_map(|effect| match effect {
+                Effect::RapidRecuperation { regen, .. } => Some(*regen),
+                _ => None,
+            });
+            assert_eq!(regen, (rank > 0).then_some(0.25 * f64::from(rank)));
+            let aura = prepared
+                .player
+                .auras
+                .iter()
+                .find(|aura| aura.label == "Rapid Recuperation");
+            assert_eq!(
+                aura.map(|aura| aura.duration_ns),
+                (rank > 0).then_some(15_000_000_000)
+            );
+            let logs = hunter_logs(prepared);
+            let mut hits = event_times(&logs, &format!("{{SpellID: {sting}}} Hit for"));
+            hits.extend(event_times(
+                &logs,
+                &format!("{{SpellID: {sting}}} Crit for"),
+            ));
+            hits.sort_by(f64::total_cmp);
+            let gained = event_times(&logs, "Aura gained: {SpellID: 1242512}");
+            assert!(!hits.is_empty(), "{logs}");
+            if rank == 0 {
+                assert!(gained.is_empty(), "{logs}");
+            } else {
+                assert_near(gained[0] - hits[0], 0.01, 1e-9, "Serpent Sting proc");
+            }
+        }
+    }
+}
+
+#[test]
+fn barrage_increases_aimed_multi_and_volley_damage_per_rank() {
+    for (level, aimed, volley) in [(42, 20901, 1510), (60, 20904, 14295)] {
+        let prepare = |rank| {
+            let mut request = hunter(&format!("-355055200000{rank}"), None);
+            request["level"] = json!(level);
+            prepare_as(&request, |_| {})
+        };
+        let base = prepare(0);
+        for rank in 1..=3 {
+            let trained = prepare(rank);
+            for id in [aimed, 2643, volley] {
+                assert_near(
+                    spell(&trained, id).damage_multiplier_additive
+                        - spell(&base, id).damage_multiplier_additive,
+                    0.05 * f64::from(rank),
+                    1e-9,
+                    &format!("level {level}, spell {id}"),
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn ranged_weapon_specialization_increases_ranged_weapon_damage_per_rank() {
+    for (level, aimed, sting) in [(45, 20902, 13553), (60, 20904, 13555)] {
+        let prepare = |rank| {
+            let mut request = hunter(&format!("-35505520000000{rank}"), None);
+            request["level"] = json!(level);
+            request["gear"] = json!([25, 2504]);
+            prepare_as(&request, |_| {})
+        };
+        let base = prepare(0);
+        for rank in 1..=5 {
+            let trained = prepare(rank);
+            for (before, after) in [
+                (auto_shot(&base), auto_shot(&trained)),
+                (spell(&base, 2643), spell(&trained, 2643)),
+                (spell(&base, aimed), spell(&trained, aimed)),
+            ] {
+                assert_near(
+                    after.damage_multiplier / before.damage_multiplier,
+                    1.0 + 0.01 * f64::from(rank),
+                    1e-9,
+                    &format!("level {level}, {:?}", after.action_id),
+                );
+            }
+            assert_eq!(
+                spell(&trained, sting).damage_multiplier,
+                spell(&base, sting).damage_multiplier
+            );
+        }
+    }
+}
+
+#[test]
+fn sniper_shot_uses_the_level_appropriate_rank() {
+    for (level, id, damage) in [
+        (40, 1310687, 320.0),
+        (48, 1310785, 450.0),
+        (60, 1310786, 590.0),
+    ] {
+        let mut request = hunter("-2550552001500001", None);
+        request["level"] = json!(level);
+        request["gear"] = json!([25, 2504]);
+        let untrained = hunter("-255055200150000", None);
+        assert!(!prepare_as(&untrained, |_| {})
+            .effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::SniperShot { .. })));
+        request["rotation"] = json!([move_to_shot_range(), cast(id as u32)]);
+        let prepared = prepare_as(&request, |_| {});
+        assert!(prepared.effects.iter().any(|effect| matches!(effect, Effect::SniperShot { spell_id, flat_bonus } if (*spell_id, *flat_bonus) == (id, damage))));
+        let sniper = spell(&prepared, id);
+        assert_eq!(sniper.default_cast.cast_time_ns, 4_000_000_000);
+        assert_eq!(sniper.cd.as_ref().unwrap().duration_ns, 15_000_000_000);
+        assert_eq!(sniper.cost.as_ref().unwrap().base_cost, 365);
+        assert_eq!((sniper.min_range, sniper.max_range), (10.5, 49.0));
+        let result = simulate(request.to_string().as_bytes()).unwrap();
+        assert!(result.dps.unwrap() > 0.0);
+        assert!(result.casts.iter().any(|cast| cast.spell_id == id as u32));
+    }
+}
+
+#[test]
+fn efficiency_reduces_scatter_shot_mana_cost_by_three_percent_per_rank() {
+    let cost_modifier = |rank| {
+        let mut request = hunter(&format!("-0550{rank}505000001"), None);
+        request["gear"] = json!([25, 2504]);
+        let prepared = prepare_as(&request, |_| {});
+        spell(&prepared, 19503)
+            .cost
+            .as_ref()
+            .unwrap()
+            .additive_percent_modifier
+    };
+    assert_eq!(cost_modifier(0), 1.0);
+    for rank in 1..=5 {
+        assert_near(
+            cost_modifier(rank),
+            1.0 - 0.03 * f64::from(rank),
+            1e-9,
+            "Scatter Shot",
+        );
+    }
+}
+
+#[test]
+fn scatter_shot_is_a_short_ranged_weapon_attack_only_when_trained() {
+    for level in [30, 60] {
+        let request = |rank| {
+            let mut request = hunter(&format!("-0550550000000{rank}"), None);
+            request["level"] = json!(level);
+            request["gear"] = json!([25, 2504]);
+            request["rotation"] = json!([move_to_shot_range(), cast(19503)]);
+            request
+        };
+        let prepared = prepare_as(&request(1), |_| {});
+        let scatter = spell(&prepared, 19503);
+        assert_eq!((scatter.min_range, scatter.max_range), (0.0, 15.0));
+        assert_eq!(scatter.cd.as_ref().unwrap().duration_ns, 30_000_000_000);
+        assert_eq!(
+            scatter.cost.as_ref().unwrap().base_cost,
+            (8.0 * prepared.player.mana.base) as i32 / 100
+        );
+        assert!(prepared.effects.iter().any(|effect| matches!(
+            effect, Effect::ScatterShot { spell_id: 19503, weapon_damage_fraction } if *weapon_damage_fraction == 0.5
+        )));
+        let result = simulate(request(1).to_string().as_bytes()).unwrap();
+        assert!(result.dps.unwrap() > 0.0);
+        assert!(result.casts.iter().any(|cast| cast.spell_id == 19503));
+        let untrained = simulate(request(0).to_string().as_bytes()).unwrap();
+        assert!(untrained.casts.iter().all(|cast| cast.spell_id != 19503));
+    }
+}
+
+#[test]
+fn scatter_shot_does_not_stop_later_auto_shots() {
+    let mut request = hunter("-05500505000001", None);
+    request["gear"] = json!([25, 2504]);
+    request["rotation"] = json!([
+        move_to_shot_range(),
+        cast_if(
+            19503,
+            json!({"cmp": {
+                "op": "OpGe", "lhs": {"currentTime": {}}, "rhs": {"const": {"val": "5s"}}
+            }})
+        )
+    ]);
+    let logs = hunter_logs(prepare_as(&request, |_| {}));
+    let scatter = event_times(&logs, "Casting {SpellID: 19503}");
+    assert_eq!(scatter.len(), 1, "{logs}");
+    let autos = event_times(&logs, "Casting {OtherID: 4}");
+    assert!(autos.iter().any(|&time| time < scatter[0]), "{logs}");
+    assert!(autos.iter().any(|&time| time > scatter[0]), "{logs}");
+}
+
+#[test]
+fn compact_hunters_still_refuse_talents_outside_the_slice() {
+    let error = simulate(hunter("--1", Some("Cat")).to_string().as_bytes())
+        .err()
+        .unwrap();
+    assert_eq!(error.code, "unsupported_talents");
+    assert_eq!(error.message, "unsupported talents: Improved Tracking");
 }

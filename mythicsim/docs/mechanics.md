@@ -4264,6 +4264,23 @@ the engine, with the 4 December hotfix applied to Lone Wolf.
 | Improved Arcane Shot (19454) | Shortens Arcane Shot's cooldown by 0.3/0.6/0.9/1.2/1.5 sec. Summon Hawk shares its timer but still starts a 6 sec cooldown when cast. |
 | Lone Wolf (415370, 415372; hotfix 114597) | Adds 15% damage to all schools without an active tamed pet. The bonus starts if the tamed pet dies. |
 
+## Hunter Marksmanship tiers 4 to 7
+
+The checked-in [ForeverDB tree](../../ui/core/talents/trees/hunter.json) supplies talent
+positions, prerequisites, rank counts and spell IDs. Values below come from the
+[client spell rows](../data/spells.jsonl), their [rank curves](../data/spell-extras.json),
+and the [Forever hotfix tables](../src/prepare/hotfix_113554.rs) where noted.
+
+| Talent | Verified effect and simulation scope |
+| --- | --- |
+| Trueshot Aura (1299346, 1299348, 19506, 20905, 20906) | One talent point grants the aura. Spell ranks learned at levels 25/32/40/50/60 give 15/30/45/65/90 ranged attack power (hotfix push 114597, SpellEffects 1323534/1323538/697417/698474/697683). The engine applies the aura as a permanent party buff, without tracking its 30-minute recast or the 45-yard radius around the caster. |
+| Mortal Shots (19485, SpellEffect 696507) | Adds 6/12/18/24/30 percentage points of critical damage bonus to Auto Shot and abilities in the client mask, including Sniper Shot, not to critical strike chance. |
+| Rapid Recuperation (1223987, 1242512) | A landed Serpent Sting lets 25/50% of Spirit mana regeneration continue while casting for 15 sec. The first curve (SpellEffect 1212382) sets the amount and the triggered row (SpellEffect 1242059) sets the duration. The 50/100% kill-related curve (1212383) is not modelled: targets do not die during the timed fight. |
+| Barrage (19461, SpellEffects 696696 and 696697) | Adds 5/10/15% damage to Aimed Shot, Multi-Shot and Volley under the 3 November hotfix. SpellEffect 696696 includes Aimed Shot in the client mask; the older curve was 3/7/10%. |
+| Scatter Shot (19503, SpellEffects 696914 and 696915) | An instant shot up to 15 yards that deals 50% weapon damage, costs 8% of base mana before Efficiency and has a 30 sec cooldown. The tooltip stops auto-attacks; the sim resets their swing timers so they resume without manual input. The four-second disorient, broken by damage, is not modelled against the simulated boss. |
+| Ranged Weapon Specialization (19507, SpellEffect 696995) | Adds 1/2/3/4/5% damage to ranged weapon attacks, not Serpent Sting. The row restricts the bonus to bows, guns and crossbows. |
+| Sniper Shot (1310687, 1310785, 1310786) | One talent point unlocks the shot. Spell ranks at levels 40/48/58 add 320/450/590 damage to the normalized ranged weapon shot (3 November hotfix, SpellEffects 1340384/1340617/1340619). Each is a four-second cast before ranged haste, costs 365 mana and has a 15 sec cooldown and a 45-yard base maximum range. The engine does not apply the separate 10-yard bonus for up to three charges within 10 sec (SpellEffects 1358438/1358439/1358440); that would require tracking a temporary range modifier for the affected shots. |
+
 ## Crusader's Wrath (Lightforge 5 and Soulforge 4)
 
 Both sets use trigger 450625 and buff 27499 (+65 spell damage and healing for 10 seconds).

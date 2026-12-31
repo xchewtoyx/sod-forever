@@ -133,6 +133,13 @@ const SUPPORTED: &[u32] = &[
     105005, // Rapid Killing, Rapid Fire cooldown only (docs/mechanics.md)
     105006, // Improved Arcane Shot
     105007, // Lone Wolf
+    105004, // Trueshot Aura
+    105002, // Mortal Shots
+    104999, // Rapid Recuperation, Serpent Sting proc only (docs/mechanics.md)
+    105001, // Barrage
+    105000, // Scatter Shot, without disorient (docs/mechanics.md)
+    104998, // Ranged Weapon Specialization
+    104997, // Sniper Shot, without its temporary range buff (docs/mechanics.md)
     105958, // Improved Heroic Strike
     105957, // Deflection
     105956, // Improved Rend
