@@ -1,5 +1,5 @@
-//! Warlock Affliction and Destruction (tiers 1 to 7) at levelling levels and
-//! at 60, with every rank `forever-sim` accepts held against ForeverDB's per-rank text
+//! Warlock Affliction, Destruction and early Demonology at levelling levels and
+//! at 60, with modelled ranks held against ForeverDB's per-rank text
 //! (<https://foreverdb.net/data/classes.json>, read 30 December 2026).
 
 use super::druid_tests::{once, stats};
@@ -44,6 +44,281 @@ const CASES: [Case; 2] = [
 
 const AMPLIFY_CURSE: u32 = 18288;
 const BANE_OF_DOOM: u32 = 603;
+const DEMO_SAMPLES: u32 = 300;
+
+fn demonology(level: u32, index: usize, rank: u32, rotation: &[Value], seconds: u32) -> Value {
+    let mut ranks = [b'0'; 11];
+    if index >= 4 {
+        ranks[2] = b'5';
+    }
+    if index >= 8 {
+        ranks[3] = b'5';
+    }
+    ranks[index] = b'0' + rank as u8;
+    json!({
+        "class": "warlock", "level": level, "rotation": rotation, "fight_length": seconds,
+        "talents_string": format!("-{}", std::str::from_utf8(&ranks).unwrap()),
+        "iterations": DEMO_SAMPLES, "seed": 42 + rank * DEMO_SAMPLES
+    })
+}
+
+fn demon<'a>(result: &'a Value, name: &str) -> &'a Value {
+    player(result)["pets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|pet| pet["name"] == name)
+        .unwrap_or(&Value::Null)
+}
+
+fn demon_action<'a>(result: &'a Value, name: &str, spell: Option<u32>) -> &'a Value {
+    demon(result, name)["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|action| match spell {
+            Some(id) => action["id"]["spellId"] == id,
+            None => action["id"]["otherId"] == "OtherActionAttack",
+        })
+        .map(|action| &action["targets"][0])
+        .unwrap()
+}
+
+fn damage_per_land(action: &Value) -> f64 {
+    number(&action["damage"]) / landed(action)
+}
+
+#[test]
+fn demon_damage_talents_scale_their_own_attacks_only() {
+    for (index, max, step, name, spell, other, other_spell) in [
+        (1, 3, 0.10, "Imp", Some(11763), "Succubus", Some(11780)),
+        (3, 5, 0.02, "Succubus", Some(11780), "None", None),
+        (8, 3, 0.10, "Succubus", Some(11780), "Imp", Some(11763)),
+    ] {
+        let run = |rank, summon| {
+            let mut r = demonology(60, index, rank, &[once(11661)], 60);
+            if summon != "None" {
+                r["summon"] = json!(summon);
+            }
+            fight(&r, &[])
+        };
+        let base = run(0, name);
+        let control = run(0, other);
+        let own = damage_per_land(action(&control, 11661));
+        let pet = damage_per_land(demon_action(&base, name, spell));
+        let melee = (name == "Succubus").then(|| damage_per_land(demon_action(&base, name, None)));
+        for rank in 0..=max {
+            let got = run(rank, name);
+            let absent = run(rank, other);
+            let expected = 1.0 + step * f64::from(rank);
+            let what = format!("{name} index {index} rank {rank}");
+            assert_near(
+                damage_per_land(demon_action(&got, name, spell)) / pet,
+                expected,
+                0.012,
+                &what,
+            );
+            if let Some(melee) = melee {
+                let mult = if index == 3 { expected } else { 1.0 };
+                assert_near(
+                    damage_per_land(demon_action(&got, name, None)) / melee,
+                    mult,
+                    0.018,
+                    &what,
+                );
+            }
+            assert_near(
+                damage_per_land(action(&absent, 11661)) / own,
+                1.0,
+                0.04,
+                &what,
+            );
+            if other_spell.is_some() {
+                let damage = |result| damage_per_land(demon_action(result, other, other_spell));
+                assert_near(damage(&absent) / damage(&control), 1.0, 0.012, &what);
+            }
+        }
+    }
+}
+
+#[test]
+fn demonic_aegis_only_strengthens_demon_armor() {
+    let run = |rank, armor| {
+        let mut r = swinging(demonology(60, 4, rank, &[once(11661)], 30), 200.0, 2);
+        if armor {
+            r["armor"] = json!("Demon Armor");
+        }
+        let sheet = stats(&r);
+        let result = fight(&r, &[]);
+        (
+            sheet("Armor"),
+            sheet("ShadowResistance"),
+            damage_per_land(taken(&result)),
+        )
+    };
+    let (bare, resist, bare_swing) = run(0, false);
+    let (armored, armored_resist, _) = run(0, true);
+    assert!(armored > bare && armored_resist > resist && bare_swing > 0.0);
+    for rank in 0..=2 {
+        let (armor, shadow_res, swing) = run(rank, true);
+        let mult = 1.0 + 0.15 * f64::from(rank);
+        assert_near((armor - bare) / (armored - bare), mult, 1e-6, "armor");
+        assert_near(
+            (shadow_res - resist) / (armored_resist - resist),
+            mult,
+            1e-6,
+            "shadow resist",
+        );
+        let expected = (bare + 5500.0) / (armor + 5500.0);
+        assert_near(swing / bare_swing, expected, 0.012, "damage taken");
+        let (off, off_res, off_swing) = run(rank, false);
+        assert_eq!((off, off_res), (bare, resist));
+        assert_near(off_swing / bare_swing, 1.0, 0.012, "without Demon Armor");
+    }
+}
+
+#[test]
+fn fel_vitality_and_demonic_embrace_reach_the_fight_stats() {
+    for level in [40, 60] {
+        let run = |index, rank, imp| {
+            let mut r = demonology(level, index, rank, &[], 1);
+            if imp {
+                r["summon"] = json!("Imp");
+            }
+            prepare_as(&r, |_| {})
+        };
+        for imp in [false, true] {
+            let base = run(6, 0, imp);
+            let mana = base.player.stats["Mana"];
+            assert!(mana > 0.0);
+            for rank in 0..=3 {
+                let got = run(6, rank, imp);
+                let mult = 1.0 + 0.05 * f64::from(rank);
+                assert_near(got.player.stats["Mana"] / mana, mult, 1e-6, "warlock mana");
+                assert_eq!(got.pets.len(), usize::from(imp));
+                if imp {
+                    for stat in ["Health", "Mana"] {
+                        let base_stat = base.pets[0].stats[stat];
+                        assert!(base_stat > 0.0, "{stat}");
+                        assert_near(got.pets[0].stats[stat] / base_stat, mult, 1e-6, stat);
+                    }
+                }
+            }
+            let base = run(2, 0, imp);
+            let (stamina, health) = (base.player.stats["Stamina"], base.player.stats["Health"]);
+            for rank in 0..=5 {
+                let got = run(2, rank, imp);
+                let gain = (stamina * (1.0 + 0.03 * f64::from(rank))).floor() - stamina;
+                assert_near(got.player.stats["Stamina"] - stamina, gain, 1e-6, "stamina");
+                assert_near(
+                    got.player.stats["Health"] - health,
+                    gain * 15.0,
+                    1e-6,
+                    "health",
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn demonic_energies_shares_life_tap_mana_with_the_imp_only() {
+    const TAP: u32 = 11689;
+    let run = |rank, imp| {
+        let rot = [
+            cast_if(TAP, below(json!({"currentManaPercent": {}}), "20%")),
+            cast(11661),
+        ];
+        let mut r = demonology(60, 7, rank, &rot, 600);
+        r["iterations"] = json!(12);
+        r["seed"] = json!(42 + rank * 12);
+        if imp {
+            r["summon"] = json!("Imp");
+        }
+        let res = fight(&r, &[]);
+        let (mana, taps) = resource_gain(&res, TAP, "ResourceTypeMana");
+        assert!(mana > 0.0 && taps > 0.0);
+        let share = demon(&res, "Imp")["resources"]
+            .as_array()
+            .and_then(|resources| {
+                resources
+                    .iter()
+                    .find(|r| r["id"]["spellId"] == TAP && r["type"] == "ResourceTypeMana")
+            })
+            .map_or(0.0, |r| number(&r["gain"]) / mana);
+        (mana / taps, share)
+    };
+    let (tap, _) = run(0, false);
+    for rank in 0..=2 {
+        let (with, share) = run(rank, true);
+        assert_near(share, f64::from(rank) * 0.5, 1e-6, "Life Tap share");
+        assert_near(with, tap, 1e-6, "owner's Life Tap with Imp");
+        let (without, share) = run(rank, false);
+        assert_eq!(share, 0.0);
+        assert_near(without, tap, 1e-6, "owner's Life Tap without Imp");
+    }
+}
+
+#[test]
+fn demonic_sacrifice_needs_a_sacrificed_imp_for_its_shadow_bonus() {
+    for (summon, sacrifice) in [(None, false), (Some("Imp"), false), (Some("Imp"), true)] {
+        let run = |rank| {
+            let mut r = demonology(60, 9, rank, &[cast(11661)], 30);
+            if let Some(summon) = summon {
+                r["summon"] = json!(summon);
+            }
+            r["sacrifice_summon"] = json!(sacrifice);
+            let result = fight(&r, &[]);
+            let imp_cast = demon(&result, "Imp")["actions"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .any(|action| {
+                    action["id"]["spellId"] == 11763 && number(&action["targets"][0]["casts"]) > 0.0
+                });
+            assert_eq!(imp_cast, summon.is_some() && !sacrifice);
+            damage_per_land(action(&result, 11661))
+        };
+        let base = run(0);
+        assert_near(
+            run(1) / base,
+            if sacrifice { 1.15 } else { 1.0 },
+            0.02,
+            "Shadow Bolt",
+        );
+    }
+}
+
+#[test]
+fn early_demonology_build_runs_at_40_and_60() {
+    for (level, bolt) in [(40, 7641), (60, 11661)] {
+        let mut r = demonology(level, 9, 1, &[cast(bolt)], 30);
+        r["talents_string"] = json!("-23552222312");
+        r["summon"] = json!("Imp");
+        r["armor"] = json!("Demon Armor");
+        assert!(simulate(r.to_string().as_bytes()).unwrap().dps.unwrap() > 0.0);
+        r["talents_string"] = json!("-235522223121");
+        let error = simulate(r.to_string().as_bytes()).err().unwrap();
+        assert_eq!(error.code, "unsupported_talents");
+        assert_eq!(error.message, "unsupported talents: Decimation");
+    }
+}
+
+#[test]
+fn accepts_every_rank_that_waits_on_a_missing_demon_mechanic() {
+    for (index, max, summon) in [(0, 2, "Imp"), (5, 3, "Voidwalker"), (10, 2, "Imp")] {
+        for rank in 0..=max {
+            let mut r = demonology(60, index, rank, &[once(11661)], 3);
+            r["summon"] = json!(summon);
+            r["iterations"] = json!(1);
+            r["seed"] = json!(42 + rank);
+            assert!(
+                simulate(r.to_string().as_bytes()).is_ok(),
+                "{index} rank {rank}"
+            );
+        }
+    }
+}
 
 fn req(c: &Case, talents: &str, rot: &[Value], secs: u32, n: u32) -> Value {
     json!({
@@ -319,8 +594,8 @@ fn grim_reach_soul_harvest_and_fel_concentration_wait_on_missing_mechanics() {
     }
 }
 
-/// Legal Affliction builds covering tiers 1 to 7 run at level 40 and at 60, while Demonology
-/// talents are still refused by name.
+/// Legal Affliction builds covering tiers 1 to 7 run at level 40 and at 60, while later
+/// Demonology talents are still refused by name.
 #[test]
 fn affliction_all_seven_tiers_run_and_refuse_demonology() {
     for (c, build) in LATE.iter().zip(["05500020135001351", "25522323135211351"]) {
@@ -335,9 +610,9 @@ fn affliction_all_seven_tiers_run_and_refuse_demonology() {
         let run = |t: &str| lreq(c.level, t, &rot, 60, 20).to_string();
         assert!(simulate(run(build).as_bytes()).unwrap().dps > Some(0.0));
         for (other, name) in [
-            ("-1", "Improved Health Funnel"),
-            ("-01", "Improved Imp"),
-            ("-001", "Demonic Embrace"),
+            ("-035500320121", "Decimation"),
+            ("-0355003201201", "Fel Domination"),
+            ("-03550032012001", "Demonic Brand"),
         ] {
             let err = simulate(run(other).as_bytes()).err().unwrap();
             assert_eq!(err.code, "unsupported_talents");

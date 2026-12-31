@@ -191,8 +191,7 @@ fn the_summoned_demon_fights_and_no_other() {
     }
 }
 
-/// `forever-sim` refuses Demonic Sacrifice and Demonic Pact until their own slice, so these fights
-/// set the talents past it.
+/// These fights can set Demonic Pact past the compact CLI's refusal.
 fn bolt(level: u32, spell: u32, talents: &str, options: Value) -> (f64, Value) {
     let result = fight_as(&caster("warlock", level, spell, options), |proto| {
         proto["raid"]["parties"][0]["players"][0]["talentsString"] = json!(talents);
@@ -216,7 +215,7 @@ fn a_sacrificed_demon_leaves_its_bonus_and_does_not_fight() {
                 let (sacrificed, result) = bolt(level, spell, SACRIFICE, gone.clone());
                 assert_near(sacrificed / bare, bonus, 0.02, &what);
                 assert!(player(&result)["pets"].as_array().is_none_or(Vec::is_empty));
-                // Without the talent, all a request can ask for today, the demon is only gone.
+                // Without the talent the demon is only gone.
                 let (untalented, _) = bolt(level, spell, "", gone);
                 assert_near(untalented / bare, 1.0, 0.02, &what);
             }

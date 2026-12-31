@@ -492,6 +492,12 @@ impl Request {
                 }
                 _ => (0.0, 0.0),
             };
+            if class.name == "ClassWarlock" {
+                // Calibration treats the default sheet's mana as the total after talents.
+                let vitality = points(1, 6).unwrap_or(0.0);
+                sheet["mana"] =
+                    json!(sheet["mana"].as_f64().unwrap_or(0.0) * (1.0 + 0.05 * vitality));
+            }
             sheet["meleeCrit"] = json!(sheet["meleeCrit"].as_f64().unwrap_or(0.0) + melee);
             let schools = sheet["spellCrit"].as_array_mut().into_iter().flatten();
             for crit in schools {
@@ -757,20 +763,24 @@ mod tests {
     #[test]
     fn refuses_all_unsupported_talents_by_name() {
         let request: Request = serde_json::from_value(json!({
-            "class": "warlock", "level": 36, "talents_string": "055-111-055005"
+            "class": "warlock", "level": 26, "talents_string": "-00550230002111"
         }))
         .unwrap();
         let error = request.to_protojson().unwrap_err();
         assert_eq!(error.code, "talents");
         assert!(error.message.contains("budget"));
-        assert!(error.message.contains("Improved Health Funnel"));
+        assert!(error.message.contains("Decimation"));
         for request in [
-            json!({"class": "warlock", "level": 37, "talents_string": "055-111-055005"}),
-            json!({"class": "warlock", "level": 37, "talents": [
-                {"tree": "Affliction", "talent": "Suppression", "id": 105925, "ranks": 5},
-                {"tree": "Demonology", "talent": "Improved Health Funnel", "id": 105905, "ranks": 1},
-                {"tree": "Demonology", "talent": "Improved Imp", "id": 105908, "ranks": 1},
-                {"tree": "Demonology", "talent": "Demonic Embrace", "id": 105907, "ranks": 1}
+            json!({"class": "warlock", "level": 29, "talents_string": "-00550230002111"}),
+            json!({"class": "warlock", "level": 29, "talents": [
+                {"tree": "Demonology", "talent": "Demonic Embrace", "id": 105907, "ranks": 5},
+                {"tree": "Demonology", "talent": "Unholy Power", "id": 105906, "ranks": 5},
+                {"tree": "Demonology", "talent": "Improved Voidwalker", "id": 105904, "ranks": 2},
+                {"tree": "Demonology", "talent": "Fel Vitality", "id": 105903, "ranks": 3},
+                {"tree": "Demonology", "talent": "Master Summoner", "id": 105898, "ranks": 2},
+                {"tree": "Demonology", "talent": "Decimation", "id": 105897, "ranks": 1},
+                {"tree": "Demonology", "talent": "Fel Domination", "id": 105895, "ranks": 1},
+                {"tree": "Demonology", "talent": "Demonic Brand", "id": 105896, "ranks": 1}
             ]}),
         ] {
             let request: Request = serde_json::from_value(request).unwrap();
@@ -778,7 +788,7 @@ mod tests {
             assert_eq!(error.code, "unsupported_talents");
             assert_eq!(
                 error.message,
-                "unsupported talents: Improved Health Funnel, Improved Imp, Demonic Embrace"
+                "unsupported talents: Decimation, Fel Domination, Demonic Brand"
             );
         }
     }
