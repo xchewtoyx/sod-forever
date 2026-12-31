@@ -736,26 +736,26 @@ mod tests {
     }
 
     #[test]
-    fn refuses_all_unsupported_talents_by_name_in_either_input() {
+    fn accepts_fire_talents_in_either_input() {
         for request in [
             json!({"class": "mage", "level": 27, "talents_string": "-5550000001-002"}),
             json!({"class": "mage", "level": 27, "talents": [
                 {"tree": "Fire", "talent": "Incineration", "id": 105796, "ranks": 5},
                 {"tree": "Fire", "talent": "Accelerant", "id": 105795, "ranks": 5},
                 {"tree": "Fire", "talent": "Ignite", "id": 105794, "ranks": 5},
-                {"tree": "Fire", "talent": "Improved Scorch", "id": 0, "ranks": 1},
+                {"tree": "Fire", "talent": "Improved Scorch", "id": 105788, "ranks": 1},
                 {"tree": "Frost", "talent": "Precision", "id": 105778, "ranks": 2}
             ]}),
         ] {
             let request: Request = serde_json::from_value(request).unwrap();
-            let error = request.to_protojson().unwrap_err();
-            assert_eq!(error.code, "unsupported_talents");
-            assert!(error.message.contains("Improved Scorch"));
-            assert!(!error.message.contains("Incineration"));
-            assert!(!error.message.contains("Accelerant"));
-            assert!(!error.message.contains("Ignite"));
-            assert!(!error.message.contains("Precision"));
+            let (proto, _) = request.to_protojson().unwrap();
+            let player = &proto["raid"]["parties"][0]["players"][0];
+            assert_eq!(player["talentsString"], "-5550000001-002");
         }
+    }
+
+    #[test]
+    fn refuses_all_unsupported_talents_by_name() {
         let request: Request = serde_json::from_value(json!({
             "class": "warlock", "level": 36, "talents_string": "055-111-055005"
         }))
@@ -764,15 +764,22 @@ mod tests {
         assert_eq!(error.code, "talents");
         assert!(error.message.contains("budget"));
         assert!(error.message.contains("Improved Health Funnel"));
-        let request: Request = serde_json::from_value(json!({
-            "class": "warlock", "level": 37, "talents_string": "055-111-055005"
-        }))
-        .unwrap();
-        let error = request.to_protojson().unwrap_err();
-        assert_eq!(error.code, "unsupported_talents");
-        assert_eq!(
-            error.message,
-            "unsupported talents: Improved Health Funnel, Improved Imp, Demonic Embrace"
-        );
+        for request in [
+            json!({"class": "warlock", "level": 37, "talents_string": "055-111-055005"}),
+            json!({"class": "warlock", "level": 37, "talents": [
+                {"tree": "Affliction", "talent": "Suppression", "id": 105925, "ranks": 5},
+                {"tree": "Demonology", "talent": "Improved Health Funnel", "id": 105905, "ranks": 1},
+                {"tree": "Demonology", "talent": "Improved Imp", "id": 105908, "ranks": 1},
+                {"tree": "Demonology", "talent": "Demonic Embrace", "id": 105907, "ranks": 1}
+            ]}),
+        ] {
+            let request: Request = serde_json::from_value(request).unwrap();
+            let error = request.to_protojson().unwrap_err();
+            assert_eq!(error.code, "unsupported_talents");
+            assert_eq!(
+                error.message,
+                "unsupported talents: Improved Health Funnel, Improved Imp, Demonic Embrace"
+            );
+        }
     }
 }

@@ -30,6 +30,14 @@ const SUPPORTED: &[u32] = &[
     105791, // Improved Flamestrike
     105790, // Pyroblast
     105797, // Improved Fire Blast
+    105788, // Improved Scorch
+    105787, // Improved Fire Ward, without Fire Ward (docs/mechanics.md)
+    105786, // Heating Up
+    105785, // Master of Elements
+    105784, // Critical Mass
+    105783, // Blast Wave, without its daze (docs/mechanics.md)
+    105782, // Fire Power
+    105781, // Combustion
     105779, // Improved Frostbolt
     105778, // Precision
     105777, // Ice Shards

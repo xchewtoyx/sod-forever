@@ -1,8 +1,8 @@
 //! Heating Up (talent 400624, buff 400625), from Go sim/mage/talents_fire.go
 //! `registerHotStreak`: crits of Fireball, Frostfire Bolt, Fire Blast and Scorch stack
 //! a buff that cuts Pyroblast's cast time per stack; the next Pyroblast spends them all. Since
-//! the beta build of 2026-10-16 every Fire Blast cast adds a stack on top of its crit's, and a
-//! Pyroblast that Presence of Mind made instant keeps them (community #808).
+//! the beta build of 2026-10-16 Fire Blast can add a stack on top of its crit's, and a Pyroblast
+//! that Presence of Mind made instant keeps them (community #808).
 
 use crate::{
     classes::mage::masks::is_class,
@@ -60,8 +60,7 @@ impl HeatingUp {
         }
     }
 
-    /// The Fire Blast trigger's OnCastComplete: every Fire Blast cast adds a stack.
-    pub(crate) fn on_fire_blast_cast<A: Agent>(&self, fight: &mut Fight<A>, spell: SpellId) {
+    pub(crate) fn add_fire_blast_stack<A: Agent>(&self, fight: &mut Fight<A>, spell: SpellId) {
         if fight.spells[spell].class_spell.as_deref() != Some("fire_blast") {
             return;
         }

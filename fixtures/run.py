@@ -125,8 +125,8 @@ def improved_corruption(sim):
 
 def named_refusals(sim):
     cases = [
-        ("mage", 36, 8407, "-5550000011", "Improved Scorch"),
-        ("mage", 36, 8407, "-55500000101", "Improved Fire Ward"),
+        ("warlock", 25, 6222, "-0001", "Unholy Power"),
+        ("warlock", 25, 6222, "-000501", "Improved Voidwalker"),
         ("warlock", 14, 6222, "-1", "Improved Health Funnel"),
         ("warlock", 25, 6222, "-01", "Improved Imp"),
         ("warlock", 25, 6222, "-001", "Demonic Embrace"),
@@ -259,7 +259,7 @@ FIXTURES = [
     ("2. Level scaling", "29.584 → 29.653 DPS; trainer 149.182", level_scaling),
     ("3. Precision (105778)", "+0/2/4/6 pp spell hit; physical unchanged; same-level miss floor 1%", precision),
     ("4. Improved Corruption (105924)", "1.993333 → 2.192667 DPS (1.10×)", improved_corruption),
-    ("5. Named unsupported refusals", "Improved Scorch, Improved Fire Ward, Improved Health Funnel, Improved Imp, Demonic Embrace refused", named_refusals),
+    ("5. Named unsupported refusals", "Unholy Power, Improved Voidwalker, Improved Health Funnel, Improved Imp, Demonic Embrace refused", named_refusals),
     ("6. Synthetic Slot A L20/L40", "No public Slot A numeric oracle", slot_a),
     ("7. Levelling target", "L20 target, 852 armor, 30s, trained Frostbolt book", levelling_target),
     ("8. Illegal builds", "Budget, tier, prerequisite, rank and Priest Discipline gate enforced", illegal_builds),

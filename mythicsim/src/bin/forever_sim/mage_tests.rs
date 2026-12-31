@@ -743,7 +743,7 @@ fn arcane_missing_mechanics_leave_casts_unchanged() {
 }
 
 #[test]
-fn arcane_accepts_all_seven_tiers_and_refuses_fire() {
+fn arcane_accepts_all_seven_tiers() {
     let preset: Value =
         serde_json::from_str(include_str!("../../../presets/mage/dps/arcane.apl.json")).unwrap();
     for (level, build) in [
@@ -755,9 +755,6 @@ fn arcane_accepts_all_seven_tiers_and_refuses_fire() {
         let run = |talents| late(level, talents, rotation, 60, 20).to_string();
         let result = simulate(run(build).as_bytes()).unwrap();
         assert!(result.dps > Some(0.0), "L{level}");
-        let error = simulate(run("-5550000011").as_bytes()).err().unwrap();
-        assert_eq!(error.code, "unsupported_talents");
-        assert_eq!(error.message, "unsupported talents: Improved Scorch");
     }
 }
 
@@ -1040,6 +1037,344 @@ fn fire_accepts_every_talent_in_tiers_one_to_three() {
         assert!(simulate(req.to_string().as_bytes()).unwrap().dps > Some(0.0));
         assert!(number(&action(&fight(&req, &[]), spells[0])["casts"]) > 0.0);
     }
+}
+
+const LATE_FIRE: &str = "-555000010";
+const FULL_FIRE: &str = "0502052001002-50500301230133131-003";
+const FIRE_VULNERABILITY: u32 = 22959;
+const HEATING_UP: u32 = 400625;
+const COMBUSTION: u32 = 11129;
+const FROSTFIRE_BOLT: u32 = 1237313;
+const TRAINED_FIREBALL: u32 = 10151;
+
+#[test]
+fn fire_accepts_all_seven_tiers() {
+    for (level, build, spells) in [
+        (40, "-55500001030133131", [13018, 8446, 8402]),
+        (60, FULL_FIRE, [13021, SCORCH, TRAINED_FIREBALL]),
+    ] {
+        let req = late(level, build, &spells.map(cast), 30, 20);
+        assert!(simulate(req.to_string().as_bytes()).unwrap().dps > Some(0.0));
+        assert!(number(&action(&fight(&req, &[]), spells[0])["casts"]) > 0.0);
+    }
+}
+
+#[test]
+fn improved_scorch_stacks_three_percent_fire_vulnerability() {
+    const SAMPLES: u32 = 2000;
+    for (rank, chance) in [(0, 0.0), (1, 0.33), (2, 0.67), (3, 1.0)] {
+        let mut req = late(
+            60,
+            &format!("{LATE_FIRE}{rank}"),
+            &[once(SCORCH)],
+            4,
+            SAMPLES,
+        );
+        req["seed"] = json!(42 + rank * SAMPLES);
+        let prepared = prepare_as(&req, |_| {});
+        let effect = prepared.effects.iter().find_map(|effect| match effect {
+            Effect::Scorch { improved_scorch } => improved_scorch
+                .as_ref()
+                .map(|effect| (effect.proc_chance, effect.damage_per_stack)),
+            _ => None,
+        });
+        assert_eq!(effect, (rank > 0).then_some((chance, 0.03)));
+        let result = fight(&req, &[]);
+        let hit = landed(action(&result, SCORCH));
+        let applied = procs(&result, FIRE_VULNERABILITY, f64::from(SAMPLES));
+        assert_near(applied / hit, chance, 0.025, "Improved Scorch proc chance");
+    }
+
+    let rotation = [
+        cast_if(FIRE_BLAST, stacks(FIRE_VULNERABILITY, "OpEq", 5)),
+        cast(SCORCH),
+    ];
+    let req = late(60, &format!("{LATE_FIRE}3"), &rotation, 11, 500);
+    let prepared = prepare_as(&req, |_| {});
+    let aura = prepared
+        .player
+        .auras
+        .iter()
+        .find(|a| a.label == "Fire Vulnerability")
+        .unwrap();
+    assert_eq!(aura.max_stacks, 5);
+    assert_eq!(aura.duration_ns, 30_000_000_000);
+    let stacked = largest(&fight(&req, &[]), FIRE_BLAST);
+    let plain = late(60, LATE_FIRE, &[once(FIRE_BLAST)], 2, 500);
+    assert_near(
+        stacked / largest(&fight(&plain, &[]), FIRE_BLAST),
+        1.15,
+        0.005,
+        "five Scorch stacks",
+    );
+}
+
+#[test]
+fn improved_fire_ward_ranks_are_accepted_without_the_missing_spell() {
+    for rank in 0..=2 {
+        let req = late(60, &format!("{LATE_FIRE}0{rank}"), &[cast(SCORCH)], 10, 1);
+        assert!(simulate(req.to_string().as_bytes()).unwrap().dps > Some(0.0));
+        let prepared = prepare_as(&req, |_| {});
+        assert!(!prepared.player.spells.iter().any(|spell| {
+            spell
+                .action_id
+                .as_ref()
+                .is_some_and(|id| [543, 8457, 8458, 10223, 10225].contains(&id.spell_id))
+        }));
+    }
+}
+
+#[test]
+fn heating_up_gains_stacks_from_the_four_builders() {
+    const SAMPLES: u32 = 2000;
+    for (index, spell) in [TRAINED_FIREBALL, FROSTFIRE_BOLT, FIRE_BLAST, SCORCH]
+        .into_iter()
+        .enumerate()
+    {
+        for rank in 0..=1 {
+            let rotation = [
+                once(spell),
+                cast_if(PYROBLAST, stacks(HEATING_UP, "OpGe", 1)),
+            ];
+            let mut req = late(60, &format!("{LATE_FIRE}00{rank}"), &rotation, 10, SAMPLES);
+            req["seed"] = json!(42 + (2 * index as u32 + rank) * SAMPLES);
+            let result = fight(&req, &[]);
+            let hit = action(&result, spell);
+            let crits = number(&hit["crits"]);
+            assert!(crits > 0.0, "{spell}");
+            let casts = number(&action(&result, PYROBLAST)["casts"]);
+            let expected = if spell == FIRE_BLAST {
+                landed(hit)
+            } else {
+                crits
+            };
+            assert_eq!(casts, f64::from(rank) * expected, "{spell}");
+            if rank == 1 {
+                let time = number(&action(&result, PYROBLAST)["castTimeMs"]);
+                let second_stacks = if spell == FIRE_BLAST { crits } else { 0.0 };
+                assert_eq!(time, 4500.0 * casts - 1500.0 * second_stacks, "{spell}");
+            }
+        }
+    }
+}
+
+#[test]
+fn pyroblast_spends_three_heating_up_stacks() {
+    let rotation = [
+        once(FIRE_BLAST),
+        cast_if(PYROBLAST, stacks(HEATING_UP, "OpEq", 3)),
+        cast_if(SCORCH, before_fire(8)),
+    ];
+    let req = late(60, &format!("{LATE_FIRE}001"), &rotation, 14, 300);
+    let prepared = prepare_as(&req, |_| {});
+    let aura = prepared
+        .player
+        .auras
+        .iter()
+        .find(|a| a.label == "Heating Up")
+        .unwrap();
+    assert_eq!(aura.max_stacks, 3);
+    assert_eq!(aura.duration_ns, 20_000_000_000);
+    let result = fire_crit_fight(&req);
+    let pyro = action(&result, PYROBLAST);
+    let casts = number(&pyro["casts"]);
+    assert!(casts >= 300.0);
+    assert_eq!(number(&pyro["castTimeMs"]), 1500.0 * casts);
+}
+
+fn before_fire(seconds: u32) -> Value {
+    json!({"cmp": {
+        "op": "OpLt", "lhs": {"currentTime": {}},
+        "rhs": {"const": {"val": format!("{seconds}s")}}
+    }})
+}
+
+fn fire_crit_fight(req: &Value) -> Value {
+    fight_as(req, |proto| {
+        let mut stats = [0.0; 14];
+        stats[13] = 14.0 * 200.0;
+        proto["raid"]["parties"][0]["players"][0]["bonusStats"] = json!({"stats": stats});
+    })
+}
+
+#[test]
+fn master_of_elements_refunds_base_mana_and_sustains_damage() {
+    const SAMPLES: u32 = 300;
+    for spell in [TRAINED_FIREBALL, CASES[1].frostbolt, EXPLOSION] {
+        let mut last_dps = 0.0;
+        for rank in 0..=3 {
+            let mut req = late(
+                60,
+                &format!("{LATE_FIRE}000{rank}"),
+                &[cast(spell)],
+                600,
+                SAMPLES,
+            );
+            req["seed"] = json!(42 + rank * SAMPLES);
+            let result = fire_crit_fight(&req);
+            let hit = action(&result, spell);
+            let crits = number(&hit["crits"]);
+            let (mana, events) = rage(&result, spell);
+            let (refund, refunds) = rage(&result, 29074);
+            let applies = spell != EXPLOSION && rank > 0;
+            assert_eq!(
+                refunds,
+                if applies { crits } else { 0.0 },
+                "{spell} rank {rank}"
+            );
+            let expected = if applies {
+                -mana / events * crits * f64::from(rank) / 10.0
+            } else {
+                0.0
+            };
+            assert_near(refund, expected, 1e-5, "base mana refund");
+            let dps = number(&player(&result)["dps"]["avg"]);
+            if spell != EXPLOSION {
+                assert!(dps > last_dps, "{spell} rank {rank}: {dps} <= {last_dps}");
+            }
+            last_dps = dps;
+        }
+    }
+}
+
+#[test]
+fn critical_mass_adds_two_crit_points_per_rank_to_fire_spells() {
+    let spells = [
+        FIREBALL,
+        FIRE_BLAST,
+        FROSTFIRE_BOLT,
+        CASES[1].frostbolt,
+        EXPLOSION,
+    ];
+    let crit = |rank| {
+        let req = request(&CASES[1], &format!("{LATE_FIRE}3003{rank}"), &spells, 10, 1);
+        let prepared = prepare_as(&req, |_| {});
+        spells.map(|id| fire_spell(&prepared, id).bonus_crit_percent)
+    };
+    let base = crit(0);
+    for rank in 0..=3 {
+        let mut expected = base;
+        for value in &mut expected[..3] {
+            *value += 2.0 * f64::from(rank);
+        }
+        assert_eq!(crit(rank), expected, "rank {rank}");
+    }
+}
+
+#[test]
+fn blast_wave_unlocks_fire_damage_at_its_trained_rank() {
+    for (level, spell) in [(30, 11113), (60, 13021)] {
+        for rank in 0..=1 {
+            let req = late(
+                level,
+                &format!("{LATE_FIRE}30100{rank}"),
+                &[cast(spell)],
+                20,
+                100,
+            );
+            let prepared = prepare_as(&req, |_| {});
+            let result = fight(&req, &[]);
+            assert_eq!(number(&action(&result, spell)["damage"]) > 0.0, rank == 1);
+            if rank == 1 && level == 30 {
+                let roll = fire_spell(&prepared, spell).damage_effect.as_ref().unwrap();
+                assert_eq!(
+                    [-0.5, 0.5].map(|edge| (roll.average * (1.0 + edge * roll.variance)).round()),
+                    [148.0, 178.0]
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn fire_power_counts_only_pure_fire_effects_up_to_four() {
+    let rotation = [
+        once(PYROBLAST),
+        cast_if(TRAINED_FIREBALL, before_fire(7)),
+        cast_if(FLAMESTRIKE, before_fire(10)),
+        cast_if(SCORCH, before_fire(13)),
+        cast(FIRE_BLAST),
+    ];
+    for (effects, mixed, builders) in [
+        (0, false, vec![]),
+        (0, true, vec![once(FROSTFIRE_BOLT)]),
+        (1, false, vec![once(TRAINED_FIREBALL)]),
+        (4, false, rotation[..4].to_vec()),
+    ] {
+        let mut builders = builders;
+        builders.push(cast_if(
+            FIRE_BLAST,
+            json!({"not": {"val": before_fire(if effects == 4 { 13 } else { 5 })}}),
+        ));
+        let damage = |rank| {
+            let mut req = late(
+                60,
+                &format!("-550033312300331{rank}"),
+                &builders,
+                if effects == 4 { 15 } else { 7 },
+                1500,
+            );
+            req["seed"] = json!(42 + rank * 1500);
+            let prepared = prepare_as(&req, |_| {});
+            let effect = prepared.effects.iter().find_map(|effect| match effect {
+                Effect::FirePower {
+                    per_effect,
+                    max_effects,
+                } => Some((*per_effect, *max_effects)),
+                _ => None,
+            });
+            assert_eq!(effect, (rank > 0).then_some((f64::from(rank) / 100.0, 4)));
+            let result = fight(&req, &[]);
+            if mixed {
+                assert!(number(&action(&result, FROSTFIRE_BOLT)["ticks"]) > 0.0);
+            }
+            largest(&result, FIRE_BLAST)
+        };
+        let base = damage(0);
+        assert!(base > 0.0);
+        for rank in 0..=3 {
+            let expected = 1.0 + f64::from(effects * rank) / 100.0;
+            assert_near(damage(rank) / base, expected, 0.004, "Fire Power");
+        }
+    }
+}
+
+#[test]
+fn combustion_builds_crit_chance_and_spends_three_crits() {
+    const SAMPLES: u32 = 3000;
+    let rates = [0, 1].map(|rank| {
+        let rotation = [once(COMBUSTION), once(SCORCH)];
+        let mut req = late(
+            60,
+            &format!("{LATE_FIRE}3013313{rank}"),
+            &rotation,
+            2,
+            SAMPLES,
+        );
+        req["seed"] = json!(42 + rank * SAMPLES);
+        let prepared = prepare_as(&req, |_| {});
+        let effect = prepared.effects.iter().find_map(|effect| match effect {
+            Effect::Combustion {
+                crit_per_stack,
+                max_crits,
+                ..
+            } => Some((*crit_per_stack, *max_crits)),
+            _ => None,
+        });
+        assert_eq!(effect, (rank == 1).then_some((10.0, 3)));
+        let first = fight(&req, &[]);
+        let scorch = action(&first, SCORCH);
+
+        let rotation = [once(COMBUSTION), cast_if(SCORCH, up(COMBUSTION))];
+        let req = late(60, &format!("{LATE_FIRE}3013313{rank}"), &rotation, 25, 300);
+        let result = fire_crit_fight(&req);
+        assert_eq!(
+            number(&action(&result, SCORCH)["crits"]),
+            900.0 * f64::from(rank)
+        );
+        number(&scorch["crits"]) / landed(scorch)
+    });
+    assert_near(rates[1] - rates[0], 0.10, 0.025, "Combustion's first stack");
 }
 
 #[test]
