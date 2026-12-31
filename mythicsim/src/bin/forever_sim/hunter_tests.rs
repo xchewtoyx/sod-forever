@@ -1,4 +1,4 @@
-use super::warrior_tests::{assert_near, cast, cast_if, prepare_as};
+use super::warrior_tests::{assert_near, cast, cast_if, player, prepare_as};
 use super::*;
 use forever_engine::contracts::prepared_v2::{Effect, PreparedV2, Spell};
 use serde_json::json;
@@ -866,6 +866,46 @@ fn improved_tracking_adds_one_percent_hunter_damage_per_rank_to_trackable_target
                 assert_near(trained / base, 1.0 + bonus, 1e-9, "Improved Tracking");
             }
         }
+    }
+}
+
+#[test]
+fn improved_tracking_buffs_hunter_attacks_but_not_hawk_swings() {
+    let damage = |rank, mechanical, owner_multiplier| {
+        let mut request = hunter(&format!("55000005001--{rank}"), None);
+        request["iterations"] = json!(1);
+        request["seed"] = json!(42);
+        request["rotation"] = json!([cast(1293527), cast(14266)]);
+        let mut prepared = prepare_as(&request, |proto| {
+            if mechanical {
+                proto["encounter"]["targets"][0]["mobType"] = json!("MobTypeMechanical");
+            }
+        });
+        prepared.player.attack_table.damage_dealt_multiplier *= owner_multiplier;
+        let Gated::Simulated(report) = simulate_prepared_gated(&prepared).unwrap() else {
+            panic!("the Hunter fight was refused");
+        };
+        let actions = player(&report.result)["actions"].as_array().unwrap();
+        [14266, 1293527].map(|spell| {
+            let damage: f64 = actions
+                .iter()
+                .filter(|action| action["id"]["spellId"] == spell && action["id"]["tag"] == 1)
+                .filter_map(|action| action["targets"][0]["damage"].as_f64())
+                .sum();
+            assert!(damage > 0.0, "no landed attacks for {spell}");
+            damage
+        })
+    };
+
+    for mechanical in [false, true] {
+        let [hunter, hawk] = damage(0, mechanical, 1.0);
+        let [tracked_hunter, tracked_hawk] = damage(5, mechanical, 1.0);
+        let hunter_bonus = if mechanical { 1.0 } else { 1.05 };
+        assert_near(tracked_hunter / hunter, hunter_bonus, 1e-9, "Raptor Strike");
+        assert_near(tracked_hawk / hawk, 1.0, 1e-9, "hawk swing");
+
+        let [_, buffed_hawk] = damage(5, mechanical, 1.2);
+        assert_near(buffed_hawk / hawk, 1.2, 1e-9, "hawk swing with owner bonus");
     }
 }
 

@@ -799,6 +799,18 @@ impl Hunter {
                 );
                 if trackable {
                     env.attack_table_mut(hunter, target).damage_dealt_multiplier *= multiplier;
+                    // Prepared fights use the first target's attack table. Hawk swings
+                    // share the Hunter's table, but their guardian damage is not tracked.
+                    if env.sim.rules == Rules::Forever && target == env.encounter.targets[0] {
+                        for spell in env.sim.unit(hunter).spellbook.clone() {
+                            let spell = env.sim.spell_mut(spell);
+                            if spell.class_spell_mask == masks::SUMMON_HAWK
+                                && spell.action_id.tag > 0
+                            {
+                                spell.damage_multiplier /= multiplier;
+                            }
+                        }
+                    }
                 }
             }
         });

@@ -4291,7 +4291,7 @@ spell IDs below refer to the [client spell rows](../data/spells.jsonl) and
 
 | Talent | Verified effect and simulation scope |
 | --- | --- |
-| Improved Tracking (24293) | Adds 1/2/3/4/5% to the Hunter's damage, not the pet's, against Beasts, Demons, Dragonkin, Elementals, Giants, Humanoids and Undead. The sim assumes matching tracking is active and treats an unspecified target type as trackable. Mechanical targets receive no bonus. |
+| Improved Tracking (24293) | Adds 1/2/3/4/5% to the Hunter's damage, not to tamed pets or hawk swings, against Beasts, Demons, Dragonkin, Elementals, Giants, Humanoids and Undead. The sim assumes matching tracking is active and treats an unspecified target type as trackable. Mechanical targets receive no bonus. |
 | Deflection (19295) | Adds 1/2/3/4/5 percentage points to parry in Hunter preparation. Accepted without a fight effect: only incoming swings can be parried, and the simulator refuses Hunter fights with incoming swings because it does not model a dodge triggering Defensive State. |
 | Entrapment (19184) | Triggered traps root affected enemies for 1/2/3/4/5 sec. Accepted without effect: the simulated enemies do not move. |
 | Savage Strikes (19159) | Adds 2/4 percentage points of crit to melee abilities such as Raptor Strike and Mongoose Bite, not to auto-attacks or shots. |
