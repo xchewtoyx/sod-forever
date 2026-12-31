@@ -7,6 +7,11 @@ use crate::prepare::env::AgentFactory;
 use crate::prepare::{self, character, items, levels, PrepareError, Refusal, Rules};
 use serde_json::{json, Value};
 
+/// The training level of a trainer-taught spell rank.
+pub fn trainer_spell_level(spell_id: u32) -> Option<u32> {
+    levels::trainer_spell_level(i32::try_from(spell_id).ok()?)
+}
+
 pub struct TalentSlot {
     pub field: String,
     pub name: &'static str,

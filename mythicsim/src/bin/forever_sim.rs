@@ -115,8 +115,8 @@ impl Args {
 }
 
 fn simulate(input: &[u8]) -> Result<Response, Error> {
-    let request: translate::Request =
-        serde_json::from_slice(input).map_err(|error| Error::new("request", error.to_string()))?;
+    let request: translate::Request = translate::Request::from_json(input)
+        .map_err(|error| Error::new("request", error.to_string()))?;
     let explicit_spellbook = request.known_spells.is_some();
     let describes_targets = request.describes_targets();
     let sheet = request.character_sheet.as_ref();
@@ -296,6 +296,9 @@ mod class_option_tests;
 #[cfg(test)]
 #[path = "forever_sim/druid_tests.rs"]
 mod druid_tests;
+#[cfg(test)]
+#[path = "forever_sim/levelling_rotation_tests.rs"]
+mod levelling_rotation_tests;
 #[cfg(test)]
 #[path = "forever_sim/mage_tests.rs"]
 mod mage_tests;

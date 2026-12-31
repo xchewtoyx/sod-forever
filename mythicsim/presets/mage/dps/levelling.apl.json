@@ -1,0 +1,76 @@
+{
+  "type": "TypeAPL",
+  "prepullActions": [
+    {
+      "action": {"castSpell": {"spellId": {"spellId": 13033}}},
+      "doAtValue": {"const": {"val": "-1.5s"}}
+    }
+  ],
+  "priorityList": [
+    {
+      "action": {
+        "condition": {"cmp": {"op": "OpEq", "lhs": {"numberTargets": {}}, "rhs": {"const": {"val": "1"}}}},
+        "sequence": {
+          "name": "Frostbolt opener",
+          "actions": [
+            {"castSpell": {"spellId": {"spellId": 10181}}},
+            {"castSpell": {"spellId": {"spellId": 10181}}}
+          ]
+        }
+      }
+    },
+    {
+      "action": {
+        "condition": {"and": {"vals": [
+          {"cmp": {"op": "OpGe", "lhs": {"numberTargets": {}}, "rhs": {"const": {"val": "2"}}}},
+          {"cmp": {"op": "OpLt", "lhs": {"currentTime": {}}, "rhs": {"const": {"val": "1.5s"}}}}
+        ]}},
+        "castSpell": {"spellId": {"spellId": 10230}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"cmp": {"op": "OpGe", "lhs": {"numberTargets": {}}, "rhs": {"const": {"val": "2"}}}},
+        "castSpell": {"spellId": {"spellId": 10161}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"and": {"vals": [
+          {"cmp": {"op": "OpGe", "lhs": {"numberTargets": {}}, "rhs": {"const": {"val": "2"}}}},
+          {"spellIsKnown": {"spellId": {"spellId": 10161}}},
+          {"not": {"val": {"spellIsReady": {"spellId": {"spellId": 10161}}}}}
+        ]}},
+        "castSpell": {"spellId": {"spellId": 12472}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"and": {"vals": [
+          {"cmp": {"op": "OpGe", "lhs": {"numberTargets": {}}, "rhs": {"const": {"val": "2"}}}},
+          {"isExecutePhase": {"threshold": "E20"}},
+          {"cmp": {"op": "OpGt", "lhs": {"remainingTime": {}}, "rhs": {"const": {"val": "0s"}}}}
+        ]}},
+        "castSpell": {"spellId": {"spellId": 10202}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"auraIsActive": {"auraId": {"spellId": 400669}}},
+        "castSpell": {"spellId": {"spellId": 1240047}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"and": {"vals": [
+          {"cmp": {"op": "OpEq", "lhs": {"numberTargets": {}}, "rhs": {"const": {"val": "1"}}}},
+          {"isExecutePhase": {"threshold": "E20"}},
+          {"cmp": {"op": "OpGt", "lhs": {"remainingTime": {}}, "rhs": {"const": {"val": "0s"}}}},
+          {"auraIsInactive": {"auraId": {"spellId": 400669}}}
+        ]}},
+        "castSpell": {"spellId": {"spellId": 10199}}
+      }
+    },
+    {"action": {"castSpell": {"spellId": {"spellId": 10181}}}}
+  ]
+}

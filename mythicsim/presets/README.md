@@ -49,6 +49,37 @@ trained.
 - Blessing of Might opens the fight in the source. The engine has no such spell to cast, so that line
   does nothing, and `forever-sim` runs without the blessing.
 
+### Frost Mage and Affliction Warlock
+
+In `forever-sim`, set `"rotation": "levelling"` for Mage (`frost` or `dps`) or
+Warlock (`affliction` or `dps`). The [Frost preset](mage/dps/levelling.apl.json)
+and [Affliction preset](warlock/dps/levelling.apl.json) are local, not part of the
+mirror. They follow the levelling guides, not the level 60 raid priorities.
+The engine picks trained ranks from the character's level and any supplied
+spellbook. Other specs do not get a levelling preset.
+
+- Frost uses Ice Armor from 30 unless the caller supplies an armor, and the
+  engine already supplies the Mage's Intellect buff. The CLI does not model
+  the lower Frost Armor ranks or conjured water. Ice Barrier is a prepull
+  cast when talented. The two opening Frostbolts do not model distance or slow.
+- Frost Nova opens a pack for damage only. The sim cannot tell when a mob
+  reaches the Mage, freeze it (CCP-1597), or show stepping out of melee. Ice Lance uses
+  Fingers of Frost, and Cold Snap can reset Cone of Cold from 34 without the
+  freeze. The CLI cannot represent group tanking and kiting for Blizzard.
+  Enable `"execute_phase": true` to show Fire Blast or Arcane Explosion as
+  finishers; the last fifth of the fight stands in for low target health.
+- Affliction defaults to Demon Armor from 20 and a Voidwalker before 20 or
+  Succubus from 20, subject to the spellbook. The caller can override both.
+  Incubus is not available. Remaining fight time stands in for whether
+  Bane of Agony will ramp up or Immolate will have time to tick. A pack gets
+  Corruption on the first two targets and Bane only on the first. The engine
+  does not simulate Fear, assigning the pet to a different mob, or killing
+  targets mid-fight.
+- Affliction waits on its DoTs between casts before Drain Life takes over at
+  30. Wand attacks, Drain Soul and Soul Shards are not modelled. Nightfall,
+  Siphon Life and Life Tap use the actual proc, talent, and mana and health
+  gates respectively.
+
 ## Index
 
 | Spec | Rotation | | File |

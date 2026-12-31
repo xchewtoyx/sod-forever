@@ -236,6 +236,24 @@ def swinging_target(sim):
     return "; ".join(samples), "PASS", "The caller supplies the swing; without it Revenge never casts."
 
 
+def levelling_rotations(sim):
+    cases = [
+        ("mage", "frost", "--0533", {"execute_phase": True}, {2137, 7322}),
+        ("warlock", "affliction", "2502", {}, {1014, 1094, 6222}),
+    ]
+    observed = []
+    for cls, spec, build, options, expected in cases:
+        result = sim(
+            20, cls, spec=spec, rotation="levelling", talents_string=build,
+            fight_length=30, iterations=1, seed=42, **options,
+        )
+        require(result["error"] is None, f"L20 {spec}: {result['error']}")
+        spells = {action["spell_id"] for action in result["casts"]}
+        require(spells == expected, f"L20 {spec}: expected casts {sorted(expected)}, got {sorted(spells)}")
+        observed.append(f"{spec}: {', '.join(map(str, sorted(spells)))}")
+    return "; ".join(observed), "PASS", "Only the expected level 20 spell ranks were cast."
+
+
 FIXTURES = [
     ("1. Rank gating", "837 / 1100, 7322 / 1100, 8406 / 0, 3140 / 800, 6222 / 100", rank_gating),
     ("2. Level scaling", "29.584 → 29.653 DPS; trainer 149.182", level_scaling),
@@ -247,6 +265,7 @@ FIXTURES = [
     ("8. Illegal builds", "Budget, tier, prerequisite, rank and Priest Discipline gate enforced", illegal_builds),
     ("9. Corruption refresh (6222)", "28.6 damage by 8s / 1 cast", corruption_refresh),
     ("10. Swinging target", "No fork oracle: the fork's levelling request has no enemy swing", swinging_target),
+    ("11. Levelling rotations", "Frostbolt and Fire Blast; Corruption, Bane of Agony and Immolate", levelling_rotations),
 ]
 
 SMOKE = [
