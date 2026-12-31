@@ -84,9 +84,11 @@ other 18 depend on missing mechanics or inputs in whole or in part:
   slow), Arctic Reach (no range or radius checks), Ice Block (not cast), Shatter (Fingers of Frost
   only; target cannot be frozen).
 
-The Rust CLI accepts all seven Warlock Demonology tiers. Some talents depend on
-[missing mechanics](mythicsim/docs/mechanics.md), including Fel Domination,
-Improved Felhunter and Decimation's execute bonus.
+The Rust `forever-sim` CLI accepts all 52 Warlock talents (17 Affliction, 19 Demonology,
+16 Destruction) in the Go inventory below. Every Warlock ID in the table is in Rust's
+[`SUPPORTED`](mythicsim/src/bin/forever_sim/talents.rs), regardless of its Go support label.
+Acceptance is not full simulation: see [Warlock mechanics](mythicsim/docs/mechanics.md#warlock-abilities-on-client-160171619)
+and the [whole-build comparison](mythicsim/docs/warlock-builds.md) for the missing effects.
 The [Go simulator](sim/warlock/talents.go#L262-L278) models Master Summoner's cast time
 and mana cost reductions and has [Fel Domination](sim/warlock/fel_domination.go) for its
 summoning casts. The Rust simulator has no summoning casts.
