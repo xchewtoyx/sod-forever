@@ -4201,6 +4201,29 @@ Checked against the same client build (ForeverDB `simdata.json` and
   from 22 to 674). The engine models Ice Armor only, so `forever-sim` requires level
   30 for the Frost/Ice Armor option and does not model Frost Armor's lower ranks.
 
+### Warlock abilities on client 1.60.1.71619
+
+The [Warlock build comparison](warlock-builds.md) audits all Warlock entries in ForeverDB's
+change list and the spell numbers in the level ladders. The five lower Drain Life ranks
+already use the 11 December hotfix; rank 6 remains 51 base per tick. Wrack's own damage is
+25.2 base at 40, plus 1.75 per level up to 60, floored to 60 at level 60, with 0.2002
+spell power per tick. Its separate rate effect doubles the cadence of three DoTs, not
+their duration or their damage per tick.
+
+Curse of Recklessness lowers physical armor by 175/285/395/505 and does not add attack
+power; its fear prevention has no effect on stationary enemies. Curse of the Elements
+covers all magic schools with 4/6/8/10% damage taken and -30/-45/-60/-75 resistance.
+The armor aura type changed without changing amounts: Demon Armor still gives
+210/300/390/480/570 armor and 3/6/9/12/15 Shadow resistance. The engine applies those
+two effects but not its in-combat health regeneration. Demon Skin grants 40/120
+armor and 3/5 in-combat regeneration, but is unavailable in the engine.
+
+Health Funnel, Create Healthstone, Fear and Portal of Summoning are not registered
+as casts. Pet healing and target fear are missing combat mechanics. Conjuring a
+Healthstone and summoning another player are preparation or world actions, not
+damage actions on the stationary target. An existing Major Healthstone (item 9421)
+is usable for 1,800 healing in the full engine.
+
 ## Crusader's Wrath (Lightforge 5 and Soulforge 4)
 
 Both sets use trigger 450625 and buff 27499 (+65 spell damage and healing for 10 seconds).
