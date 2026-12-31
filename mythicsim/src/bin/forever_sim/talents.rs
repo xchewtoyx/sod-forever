@@ -140,6 +140,15 @@ const SUPPORTED: &[u32] = &[
     105000, // Scatter Shot, without disorient (docs/mechanics.md)
     104998, // Ranged Weapon Specialization
     104997, // Sniper Shot, without its temporary range buff (docs/mechanics.md)
+    104996, // Improved Tracking
+    104995, // Deflection
+    104994, // Entrapment, whose root has no effect (docs/mechanics.md)
+    104993, // Savage Strikes
+    104992, // Survivalist
+    104990, // Improved Wing Clip, whose root has no effect (docs/mechanics.md)
+    104991, // Clever Traps, damage only (docs/mechanics.md)
+    104987, // Surefooted, hit only (docs/mechanics.md)
+    104986, // Deterrence, without a cast (docs/mechanics.md)
     105958, // Improved Heroic Strike
     105957, // Deflection
     105956, // Improved Rend
