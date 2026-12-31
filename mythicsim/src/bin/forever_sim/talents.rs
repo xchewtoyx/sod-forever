@@ -124,6 +124,15 @@ const SUPPORTED: &[u32] = &[
     104963, // Bestial Discipline
     104962, // Frenzy
     104961, // Bestial Wrath
+    105013, // Hawk Eye, without a compact starting distance input (docs/mechanics.md)
+    105012, // Improved Concussive Shot, without Concussive Shot (docs/mechanics.md)
+    105011, // Lethal Attacks
+    110870, // Improved Stings, Serpent Sting only (docs/mechanics.md)
+    105009, // Efficiency
+    105008, // Careful Aim
+    105005, // Rapid Killing, Rapid Fire cooldown only (docs/mechanics.md)
+    105006, // Improved Arcane Shot
+    105007, // Lone Wolf
     105958, // Improved Heroic Strike
     105957, // Deflection
     105956, // Improved Rend

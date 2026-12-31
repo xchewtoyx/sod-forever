@@ -93,7 +93,8 @@ The [Go simulator](sim/warlock/talents.go#L262-L278) models Master Summoner's ca
 and mana cost reductions and has [Fel Domination](sim/warlock/fel_domination.go) for its
 summoning casts. The Rust simulator has no summoning casts.
 
-The Rust `forever-sim` CLI accepts all 16 Hunter Beast Mastery talents in tiers 1 to 7.
+The Rust `forever-sim` CLI accepts all 16 Hunter Beast Mastery talents in tiers 1 to 7
+and all nine Hunter Marksmanship talents in tiers 1 to 3.
 Set `"pet": "Cat"` (or another supported family, such as Wind Serpent or Wolf) at level 10
 or higher to start with a tamed pet. Omit `pet` for no pet. Compact pets start active and
 use a two-second base swing. This is an unverified assumption across families, not a
@@ -107,6 +108,12 @@ Improved Aspect of the Monkey, Improved Revive Pet, Pathfinding and Bestial Swif
 are accepted but have no sim effect: the affected spells or movement bonuses are not
 modelled. Improved Mend Pet and Spirit Bond are also accepted without a combat effect;
 see [Hunter Beast Mastery](mythicsim/docs/mechanics.md#hunter-beast-mastery-tiers-4-to-7).
+Marksmanship adds Hawk Eye's range, Lethal Attacks' crit, Improved Stings' Serpent Sting
+damage, Efficiency's mana savings, Careful Aim's attack power, shorter cooldowns from
+Rapid Killing and Improved Arcane Shot, and Lone Wolf's damage without an active pet.
+Improved Concussive Shot is accepted without effect. See
+[Hunter Marksmanship](mythicsim/docs/mechanics.md#hunter-marksmanship-tiers-1-to-3)
+for the parts that one-player fights do not model.
 Unchecked Hunter talents are still refused. The generated table below records Go support
 separately.
 
