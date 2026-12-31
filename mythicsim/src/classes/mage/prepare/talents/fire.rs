@@ -45,27 +45,38 @@ impl Mage {
         // Tier 7: Combustion is in combustion.go.
     }
 
-    /// Improved Fire Blast (11078, called Wake of Fire until client 70425): the Fire Blast
-    /// cooldown. Its range bonus changes no number.
+    /// Improved Fire Blast (11078, called Wake of Fire until client 70425).
     fn register_improved_fire_blast(&self, sim: &mut Sim, unit: UnitId) {
         let rank = self.talents.i32("improved_fire_blast");
         if rank == 0 {
             return;
         }
+        let data = &spell_data().improved_fire_blast;
         sim.add_static_mod(
             unit,
             SpellModConfig {
                 class_mask: masks::FIRE_BLAST,
                 time_value: millis(
-                    spell_data()
-                        .improved_fire_blast
-                        .effect(dbcenums::A_ADD_FLAT_MODIFIER, dbcenums::SPELLMOD_COOLDOWN)
+                    data.effect(dbcenums::A_ADD_FLAT_MODIFIER, dbcenums::SPELLMOD_COOLDOWN)
                         .value_at(rank),
                 ),
                 kind: SpellModType::CooldownFlat,
                 ..SpellModConfig::default()
             },
         );
+        if sim.rules == Rules::Forever {
+            sim.add_static_mod(
+                unit,
+                SpellModConfig {
+                    class_mask: masks::FIRE_BLAST,
+                    float_value: data
+                        .effect(dbcenums::A_ADD_FLAT_MODIFIER, dbcenums::SPELLMOD_RANGE)
+                        .value_at(rank),
+                    kind: SpellModType::RangeFlat,
+                    ..SpellModConfig::default()
+                },
+            );
+        }
     }
 
     /// Flame Throwing, new in Forever: 11100 adds 3/6 yards to the range of every targeted Fire

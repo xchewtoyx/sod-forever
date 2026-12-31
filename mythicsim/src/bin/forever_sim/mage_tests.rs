@@ -5,10 +5,11 @@
 use super::class_option_tests::gained;
 use super::druid_tests::{once, stats};
 use super::warrior_tests::{
-    action, assert_near, cast, cast_if, fight, landed, number, player, prepare_as, procs, rage,
-    swinging, taken,
+    action, assert_near, cast, cast_if, fight, fight_as, landed, number, player, prepare_as, procs,
+    rage, swinging, taken,
 };
 use super::*;
+use forever_engine::contracts::prepared_v2::{Effect, PreparedV2, Spell};
 use serde_json::json;
 
 /// A level, the ranks known there, and what they cost.
@@ -754,9 +755,9 @@ fn arcane_accepts_all_seven_tiers_and_refuses_fire() {
         let run = |talents| late(level, talents, rotation, 60, 20).to_string();
         let result = simulate(run(build).as_bytes()).unwrap();
         assert!(result.dps > Some(0.0), "L{level}");
-        let error = simulate(run("-1").as_bytes()).err().unwrap();
+        let error = simulate(run("-5550000011").as_bytes()).err().unwrap();
         assert_eq!(error.code, "unsupported_talents");
-        assert_eq!(error.message, "unsupported talents: Incineration");
+        assert_eq!(error.message, "unsupported talents: Improved Scorch");
     }
 }
 
@@ -1006,6 +1007,274 @@ fn first_arcane_wrath_rank_matches_the_level_25_tooltip() {
     let half_width = roll.average * roll.variance / 2.0;
     assert_eq!(roll.average.round() - half_width.round(), 129.0);
     assert_eq!(roll.average.round() + half_width.round(), 157.0);
+}
+
+const FIREBALL: u32 = 25306;
+const FIRE_BLAST: u32 = 10199;
+const SCORCH: u32 = 10207;
+const FLAMESTRIKE: u32 = 10216;
+const PYROBLAST: u32 = 18809;
+const FIRE_BUILD: &str = "-555233312";
+
+fn fire_spell(prepared: &PreparedV2, id: u32) -> &Spell {
+    prepared
+        .player
+        .spells
+        .iter()
+        .find(|spell| {
+            spell
+                .action_id
+                .as_ref()
+                .is_some_and(|a| a.spell_id == id as i32)
+        })
+        .unwrap()
+}
+
+#[test]
+fn fire_accepts_every_talent_in_tiers_one_to_three() {
+    for (level, spells) in [
+        (38, [12523, 8412, 8402]),
+        (60, [PYROBLAST, FIRE_BLAST, FIREBALL]),
+    ] {
+        let req = late(level, FIRE_BUILD, &spells.map(cast), 30, 20);
+        assert!(simulate(req.to_string().as_bytes()).unwrap().dps > Some(0.0));
+        assert!(number(&action(&fight(&req, &[]), spells[0])["casts"]) > 0.0);
+    }
+}
+
+#[test]
+fn incineration_adds_two_crit_points_per_rank_to_four_spells() {
+    let spells = [FIRE_BLAST, LATE[1].ice_lance, BLAST, SCORCH, FIREBALL];
+    let crit = |rank| {
+        let req = request(
+            &CASES[1],
+            &format!("2530002201-{rank}{}", &EARLY[1..]),
+            &spells,
+            10,
+            1,
+        );
+        let prepared = prepare_as(&req, |_| {});
+        spells.map(|id| fire_spell(&prepared, id).bonus_crit_percent)
+    };
+    let base = crit(0);
+    for rank in 0..=5 {
+        let mut expected = base.map(|crit| crit + 2.0 * f64::from(rank));
+        expected[4] = base[4];
+        assert_eq!(crit(rank), expected, "rank {rank}");
+    }
+}
+
+#[test]
+fn accelerant_shortens_fireball_frostfire_bolt_and_arcane_wrath() {
+    let spells = [FIREBALL, 1237313, 1326082, SCORCH];
+    let times = |rank| {
+        let req = request(
+            &CASES[1],
+            &format!("25300022010001-0{rank}"),
+            &spells,
+            10,
+            1,
+        );
+        let prepared = prepare_as(&req, |_| {});
+        spells.map(|id| fire_spell(&prepared, id).default_cast.cast_time_ns)
+    };
+    let base = times(0);
+    assert!(base.iter().all(|&ns| ns > 0));
+    for rank in 0..=5 {
+        let mut expected = base.map(|ns| ns - rank * 100_000_000);
+        expected[3] = base[3];
+        assert_eq!(times(rank), expected, "rank {rank}");
+    }
+}
+
+#[test]
+fn ignite_pays_its_rank_share_of_a_fire_crit_over_four_seconds() {
+    const SAMPLES: u32 = 2000;
+    for rank in 0..=5 {
+        let mut req = late(60, &format!("-05{rank}"), &[once(FIRE_BLAST)], 5, SAMPLES);
+        req["seed"] = json!(42 + rank * SAMPLES);
+        let prepared = prepare_as(&req, |_| {});
+        let ignite = prepared.effects.iter().find_map(|effect| match effect {
+            Effect::Ignite {
+                spell_id,
+                share,
+                num_ticks,
+                ..
+            } => Some((*spell_id, *share, *num_ticks)),
+            _ => None,
+        });
+        let expected = f64::from(rank * 8) / 100.0;
+        assert_eq!(ignite, (rank > 0).then_some((412538, expected, 2)));
+        if rank > 0 {
+            let dot = fire_spell(&prepared, 412538).dot.as_ref().unwrap();
+            assert_eq!(dot.base_tick_length_ns, 2_000_000_000);
+        }
+        let result = fight(&req, &[]);
+        let crit = action(&result, FIRE_BLAST);
+        let crit_damage = number(&crit["critRange"]["total"]);
+        assert!(crit_damage > 0.0);
+        let burn = action(&result, 412538);
+        assert_eq!(
+            number(&burn["ticks"]),
+            if rank == 0 {
+                0.0
+            } else {
+                2.0 * number(&crit["crits"])
+            }
+        );
+        assert_near(
+            number(&burn["damage"]) / crit_damage,
+            expected,
+            1e-6,
+            "Ignite",
+        );
+    }
+}
+
+#[test]
+fn improved_flamestrike_adds_five_crit_points_per_rank_only_to_flamestrike() {
+    let spells = [FLAMESTRIKE, SCORCH];
+    let crit = |rank| {
+        let req = request(&CASES[1], &format!("-550000{rank}"), &spells, 10, 1);
+        let prepared = prepare_as(&req, |_| {});
+        spells.map(|id| fire_spell(&prepared, id).bonus_crit_percent)
+    };
+    let [flamestrike, scorch] = crit(0);
+    for rank in 0..=3 {
+        assert_eq!(crit(rank), [flamestrike + 5.0 * f64::from(rank), scorch]);
+    }
+}
+
+#[test]
+fn pyroblast_unlocks_the_cast_and_its_twelve_second_burn() {
+    for (level, spell) in [(20, 11366), (60, PYROBLAST)] {
+        for rank in 0..=1 {
+            let req = late(level, &format!("-5500000{rank}"), &[once(spell)], 25, 30);
+            let result = fight(&req, &[]);
+            assert_eq!(number(&action(&result, spell)["casts"]) > 0.0, rank == 1);
+            if rank == 1 {
+                let prepared = prepare_as(&req, |_| {});
+                let cast = fire_spell(&prepared, spell);
+                let dot = cast.dot.as_ref().unwrap();
+                assert_eq!(
+                    i64::from(dot.base_tick_count) * dot.base_tick_length_ns,
+                    12_000_000_000
+                );
+                if level == 20 {
+                    let roll = cast.damage_effect.as_ref().unwrap();
+                    assert_eq!(
+                        [-0.5, 0.5]
+                            .map(|edge| (roll.average * (1.0 + edge * roll.variance)).round()),
+                        [105.0, 139.0]
+                    );
+                    assert!(prepared.effects.iter().any(|effect| {
+                        matches!(effect, Effect::Pyroblast { spell_id: 11366, tick_base, .. } if *tick_base == 11.0)
+                    }));
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn improved_fire_blast_shortens_its_cooldown_and_extends_its_range() {
+    let spells = [FIRE_BLAST, LATE[1].ice_lance];
+    let stats = |rank| {
+        let req = request(
+            &CASES[1],
+            &format!("-55000000{rank}{}", &EARLY[1..]),
+            &spells,
+            20,
+            1,
+        );
+        let prepared = prepare_as(&req, |_| {});
+        spells.map(|id| {
+            let spell = fire_spell(&prepared, id);
+            (spell.cd.as_ref().unwrap().duration_ns, spell.max_range)
+        })
+    };
+    let [(base_cd, base_range), ice_lance] = stats(0);
+    for (rank, yards) in [0.0, 8.0, 15.0].into_iter().enumerate() {
+        assert_eq!(
+            stats(rank),
+            [
+                (base_cd - rank as i64 * 1_000_000_000, base_range + yards),
+                ice_lance
+            ]
+        );
+    }
+}
+
+#[test]
+fn flame_throwing_extends_fire_cast_range_by_three_yards_per_rank() {
+    let spells = [
+        FIREBALL,
+        FIRE_BLAST,
+        SCORCH,
+        FLAMESTRIKE,
+        PYROBLAST,
+        1237313,
+        10181,
+    ];
+    let req = |rank| request(&CASES[1], &format!("-550{rank}0001"), &spells, 15, 1);
+    let ranges = |rank| {
+        let prepared = prepare_as(&req(rank), |_| {});
+        spells.map(|id| fire_spell(&prepared, id).max_range)
+    };
+    let base = ranges(0);
+    assert!(base.iter().all(|&yards| yards > 0.0));
+    for rank in 0..=2 {
+        let mut expected = base.map(|yards| yards + 3.0 * f64::from(rank));
+        expected[6] = base[6];
+        assert_eq!(ranges(rank), expected);
+        for (step, extra) in [-1.0, 2.0, 5.0, 7.0].into_iter().enumerate() {
+            let req = late(60, &format!("-550{rank}"), &[cast(FIRE_BLAST)], 5, 1);
+            let distance = base[1] + extra;
+            let result = fight_as(&req, |proto| {
+                proto["raid"]["parties"][0]["players"][0]["distanceFromTarget"] = json!(distance);
+            });
+            assert_eq!(
+                number(&action(&result, FIRE_BLAST)["casts"]) > 0.0,
+                step <= rank as usize,
+                "rank {rank}, {distance} yards"
+            );
+        }
+    }
+}
+
+#[test]
+fn burning_soul_reduces_fire_threat_without_mage_pushback() {
+    for rank in 0..=3 {
+        for (spell, share) in [(SCORCH, 1.0 - 0.1 * f64::from(rank)), (10181, 1.0)] {
+            let req = late(60, &format!("-55000{rank}"), &[once(spell)], 10, 30);
+            let still = fight(&req, &[]);
+            let swinging = fight(&swinging(req, 100.0, 1), &[]);
+            assert!(number(&taken(&swinging)["damage"]) > 0.0);
+            let hit = action(&swinging, spell);
+            assert_near(
+                number(&hit["threat"]) / number(&hit["damage"]),
+                share,
+                1e-6,
+                "threat",
+            );
+            assert_eq!(number(&hit["casts"]), 30.0);
+            assert_eq!(hit["castTimeMs"], action(&still, spell)["castTimeMs"]);
+        }
+    }
+}
+
+#[test]
+fn impact_does_not_stop_target_swings_without_a_stun_mechanic() {
+    for rank in 0..=3 {
+        let run = |impact| {
+            let mut req = late(60, &format!("-5500{impact}"), &[cast(SCORCH)], 15, 50);
+            req["seed"] = json!(42 + rank * 50);
+            fight(&swinging(req, 100.0, 1), &[])
+        };
+        let plain = run(0);
+        assert!(number(&taken(&plain)["damage"]) > 0.0);
+        assert_eq!(taken(&run(rank)), taken(&plain), "Impact rank {rank}");
+    }
 }
 
 #[test]

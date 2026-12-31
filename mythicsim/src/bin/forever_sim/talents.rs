@@ -21,6 +21,15 @@ const SUPPORTED: &[u32] = &[
     105800, // Arcane Mind
     105799, // Arcane Instability
     105798, // Arcane Power
+    105796, // Incineration
+    105795, // Accelerant
+    105794, // Ignite
+    105793, // Flame Throwing, without a starting distance input (docs/mechanics.md)
+    105792, // Impact, without a stun mechanic (docs/mechanics.md)
+    105789, // Burning Soul, without Mage pushback (docs/mechanics.md)
+    105791, // Improved Flamestrike
+    105790, // Pyroblast
+    105797, // Improved Fire Blast
     105779, // Improved Frostbolt
     105778, // Precision
     105777, // Ice Shards
@@ -701,11 +710,19 @@ mod tests {
                 .collect::<Vec<_>>()
                 .join("-");
             assert_eq!(left, 0);
-            let error = decode("ClassMage", 58, 5, &raw).unwrap_err();
-            let over = error
-                .message
-                .contains("talent budget is 51 points, build spends 52");
-            assert_eq!(over, points == 52, "{}", error.message);
+            let result = decode("ClassMage", 58, 5, &raw);
+            if points == 51 {
+                assert!(result.is_ok(), "{result:?}");
+            } else {
+                let error = result.unwrap_err();
+                assert!(
+                    error
+                        .message
+                        .contains("talent budget is 51 points, build spends 52"),
+                    "{}",
+                    error.message
+                );
+            }
         }
     }
 
