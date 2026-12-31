@@ -137,7 +137,7 @@ three combined standard errors (IDs refer to the Destruction table).
 | --- | --- |
 | 0 ahead of 1, 2, 3, 4, 5, 6, 7, 9, 10 | Master has no Shadow and Flame. Removing it from the builds named here drops each below Master except 5 (572.28 vs 572.21, indistinguishable at this sample size). |
 | 3 and 4 ahead of 5 | Imp Build beats both under the common Imp baseline. Replacing the Imp in all three with a Succubus restores both pairs: 3 at 731.54 and 4 at 723.86 beat 5 at 716.59. Removing Improved Imp from 5 alone drops it from 701.00 to 689.64, still above both unchanged builds. |
-| 1 ahead of 2 and 10 | Removing Shadow and Flame from all three does not restore these pairs: 506.05, 515.57 and 529.59. Pre-pull Imp sacrifice on 2 alone raises it from 639.69 to 686.83, widening the gap rather than explaining it. |
+| 1 ahead of 2 and 10 | At 500 fights, seed 1, controls for 1/2/10 are 631.83/639.69/649.34 DPS. Lowering Suppression in 1 to two ranks (matching 10) or zero gives 608.86 or 597.54, widening both gaps. Removing the other Affliction points restores both orders: 2 drops to 610.48 and 10 to 579.82. For 1 vs 2, removing Improved Life Tap alone puts 2 at 622.60, below 1. For 1 vs 10, neither Improved Life Tap nor Improved Corruption alone clears three combined standard errors, but removing both puts 10 at 610.39, below 1. The remaining Demonology/Destruction differences do not restore either pair: giving 1 the other builds' trees drops it to 610.48 against 2 or 598.35 against 10; reducing 2's Demonology ranks to match 1 leaves 2 at 638.18. |
 | 8 ahead of 9 | Removing Shadow and Flame from 9 drops it from 590.36 to 483.57, below 8 at 498.08. |
 
 Without Shadow and Flame on the Destruction builds, none beats the Demonology
