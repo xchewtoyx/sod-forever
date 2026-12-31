@@ -68,11 +68,21 @@ Surviving fields keep their wire numbers. Six fields switch between a single poi
 
 The table includes every talent so that value changes are covered even when ForeverDB keeps the same spell ID and omits the new flag. **Modelled** indicates a reviewed implementation for the simulated effect. **No sim effect** covers utility outside the stationary encounter, including movement, crowd control and pushback protection. That is the Go sim's view: in the Rust engine a target that swings pushes a Druid's casts back, so Nature's Focus counts, and Frost Nova deals damage on its cooldown, so Improved Frost Nova does too. **Not modelled** includes changed values, missing mechanics and effects whose parity has not been established. Review the ID allowlists in the generator against the rank descriptions whenever the source changes. Unlisted IDs default to not modelled.
 
-For the Rust `forever-sim` CLI, see the [Mage Fire mechanics](mythicsim/docs/mechanics.md).
-Flame Throwing changes cast range, but the compact CLI has no distance input.
-Impact is accepted, but the engine does not model its stun.
-Improved Fire Ward is accepted, but the engine has no Fire Ward spell to reflect Fire spells.
-Blast Wave deals damage, but the engine does not model its daze.
+For the Rust `forever-sim` CLI, all 53 Mage talents (18 Arcane, 17 Fire, 18 Frost) are accepted;
+see [mechanics](mythicsim/docs/mechanics.md) and [Mage builds](mythicsim/docs/mage-builds.md).
+Thirty-five are modelled in full (including Improved Frost Nova's cooldown on its damage). The
+other 18 depend on missing mechanics or inputs in whole or in part:
+- Arcane: Wand Specialization (no wand attacks), Improved Channeling (no Mage pushback),
+  Magic Absorption (resistances only; no mana refund on full resist), Arcane Geometry (no range
+  checks), Arcane Shielding (Mage Armor only; no Mana Shield), Improved Counterspell (no
+  Counterspell or silence).
+- Fire: Flame Throwing (no starting distance input in the compact CLI), Impact (no stun),
+  Burning Soul (Fire threat only; no Mage pushback), Improved Fire Ward (no Fire Ward),
+  Blast Wave (damage only; no daze).
+- Frost: Frost Warding (Ice Armor and Ice Barrier only; no Frost Ward), Frostbite (target cannot
+  be frozen), Permafrost (slow holds nothing), Improved Blizzard (Fingers of Frost chill only; no
+  slow), Arctic Reach (no range or radius checks), Ice Block (not cast), Shatter (Fingers of Frost
+  only; target cannot be frozen).
 
 The Rust CLI accepts all seven Warlock Demonology tiers. Some talents depend on
 [missing mechanics](mythicsim/docs/mechanics.md), including Fel Domination,

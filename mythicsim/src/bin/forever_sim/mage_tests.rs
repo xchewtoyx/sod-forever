@@ -869,9 +869,14 @@ fn arcane_wrath_adds_max_mana_damage_and_triggers_barrage() {
         if rank == 0 {
             assert_eq!(triggers, 0.0);
         } else {
-            // Spell rank 4 has a base roll of 451 +/- 10.05% at 60.
+            // Spell rank 4 has a base roll of 537 +/- 10.05% at 60 (client 1.60.1.71619).
             let bonus = stats(&req)("Mana") * 0.05;
-            assert_near(largest(&result, wrath), 496.33 * 1.19 + bonus, 1.0, "Wrath");
+            assert_near(
+                largest(&result, wrath),
+                537.0 * 1.1005025 + bonus,
+                1.0,
+                "Wrath",
+            );
             assert_near(triggers / landed(hit), 0.2, 0.015, "Wrath Barrage");
         }
     }
@@ -999,8 +1004,8 @@ fn first_arcane_wrath_rank_matches_the_level_25_tooltip() {
         .as_ref()
         .unwrap();
     // The tooltip gives whole numbers. The engine rolls a continuous range
-    // around 120 * 1.19, with a half-width of 10.05% of that average.
-    assert_near(roll.average, 120.0 * 1.19, 1e-6, "Wrath base");
+    // around 143 (client 1.60.1.71619), with a half-width of 10.05% of that average.
+    assert_near(roll.average, 143.0, 1e-6, "Wrath base");
     let half_width = roll.average * roll.variance / 2.0;
     assert_eq!(roll.average.round() - half_width.round(), 129.0);
     assert_eq!(roll.average.round() + half_width.round(), 157.0);

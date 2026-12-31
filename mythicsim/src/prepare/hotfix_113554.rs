@@ -50,6 +50,71 @@ pub(crate) fn hotfixed(id: i32) -> Option<&'static Spell> {
     ROWS.get_or_init(build).get(&id).copied()
 }
 
+/// The Mage tuning of 22 December 2026 as client build 1.60.1.71619 states it (ForeverDB
+/// `simdata.json`): base points and points per level of the direct damage effect on every rank of
+/// Pyroblast, Fire Blast, Fireball, Scorch, Arcane Missiles (triggered), Arcane Blast and Arcane
+/// Wrath. Variance, spell power coefficients and periodic effects are unchanged.
+pub(crate) const MAGE_TUNING_71619: [(i32, f64, f64); 51] = [
+    // Pyroblast ranks 1 to 8.
+    (11366, 122.0, 1.7),
+    (12505, 149.0, 1.9),
+    (12522, 212.0, 2.3),
+    (12523, 272.0, 2.7),
+    (12524, 345.0, 3.0),
+    (12525, 437.0, 3.3),
+    (12526, 534.0, 3.8),
+    (18809, 647.0, 5.1),
+    // Fire Blast ranks 1 to 7.
+    (2136, 31.0, 0.7),
+    (2137, 63.0, 1.1),
+    (2138, 109.0, 1.5),
+    (8412, 178.0, 2.0),
+    (8413, 257.0, 2.4),
+    (10197, 361.0, 2.8),
+    (10199, 477.0, 3.3),
+    // Fireball ranks 1 to 12.
+    (133, 20.0, 0.2),
+    (143, 36.0, 0.3),
+    (145, 58.0, 0.7),
+    (3140, 87.0, 1.0),
+    (8400, 136.0, 1.6),
+    (8401, 173.0, 2.0),
+    (8402, 211.0, 2.6),
+    (10148, 266.0, 2.5),
+    (10149, 339.0, 2.7),
+    (10150, 423.0, 3.1),
+    (10151, 510.0, 3.4),
+    (25306, 546.0, 3.4),
+    // Scorch ranks 1 to 7.
+    (2948, 44.0, 0.9),
+    (8444, 62.0, 1.1),
+    (8445, 77.0, 1.1),
+    (8446, 104.0, 1.3),
+    (10205, 130.0, 1.6),
+    (10206, 168.0, 1.7),
+    (10207, 199.0, 1.9),
+    // Arcane Missiles triggered ranks 1 to 8.
+    (7268, 27.0, 0.2),
+    (7269, 38.0, 0.3),
+    (7270, 53.0, 0.5),
+    (8419, 75.0, 0.7),
+    (8418, 107.0, 0.8),
+    (10273, 147.0, 0.9),
+    (10274, 193.0, 1.0),
+    (25346, 236.0, 1.1),
+    // Arcane Blast ranks 1 to 5.
+    (400574, 36.0, 0.6),
+    (1239696, 89.0, 0.9),
+    (1239697, 115.0, 1.1),
+    (1239699, 192.0, 1.5),
+    (1239700, 269.0, 1.8),
+    // Arcane Wrath ranks 1 to 4.
+    (1326079, 143.0, 1.7),
+    (1326080, 223.0, 2.7),
+    (1326081, 357.0, 2.9),
+    (1326082, 537.0, 3.6),
+];
+
 /// Ice Lance, every rank: the Frozen bonus and the cooldown below.
 pub(crate) const ICE_LANCE_RANKS: [i32; 6] = [1312002, 400640, 1240044, 1240045, 1240046, 1240047];
 
@@ -819,6 +884,16 @@ fn build() -> HashMap<i32, &'static Spell> {
         change(row);
     };
 
+    // Mage (client 1.60.1.71619, tuning of 22 December 2026): base points and points per level
+    // of the seven tuned direct-damage spells.
+    for (id, base_points, ppl) in MAGE_TUNING_71619 {
+        patch(id, &|row| {
+            let damage = &mut row.effects[0];
+            damage.base_points = base_points;
+            damage.ppl = ppl;
+        });
+    }
+
     // Mage (push 113531).
     // Ice Lance: the bonus against Frozen targets (effect 2, a dummy) 200% to 300%, and an 8 sec
     // cooldown on category 19, which Fire Blast shares. Rank 1 (1312002) had the cooldown
@@ -1358,7 +1433,7 @@ mod tests {
         assert_eq!(primal_bite.effects[0].base_points, 77.0);
         assert_eq!(primal_bite.spell_level, 60);
         assert_eq!(hotfixed(1322605).unwrap().cooldown_ms, 8000);
-        assert!(hotfixed(25306).is_none());
+        assert!(hotfixed(25304).is_none());
         for (spell, id, points) in HUNTER_SHOTS_20261103 {
             // Arcane Shot's rows moved again with push 114597 (`hunter_rows_114597`).
             if HUNTER_DAMAGE_ROWS_114597.iter().any(|row| row.1 == id) {
@@ -1839,7 +1914,7 @@ mod tests {
             must_find(12579)
         ));
         assert!(!std::ptr::eq(row(Rules::Forever, 12579), must_find(12579)));
-        assert!(std::ptr::eq(row(Rules::Forever, 25306), must_find(25306)));
+        assert!(std::ptr::eq(row(Rules::Forever, 25304), must_find(25304)));
     }
 
     /// The hotfixes of 10 November 2026: Mental Dexterity 33/66/100% of Intellect and Maelstrom
