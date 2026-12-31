@@ -49,12 +49,13 @@ trained.
 - Blessing of Might opens the fight in the source. The engine has no such spell to cast, so that line
   does nothing, and `forever-sim` runs without the blessing.
 
-### Frost Mage and Affliction Warlock
+### Frost Mage, Affliction Warlock and Beast Mastery Hunter
 
-In `forever-sim`, set `"rotation": "levelling"` for Mage (`frost` or `dps`) or
-Warlock (`affliction` or `dps`). The [Frost preset](mage/dps/levelling.apl.json)
-and [Affliction preset](warlock/dps/levelling.apl.json) are local, not part of the
-mirror. They follow the levelling guides, not the level 60 raid priorities.
+In `forever-sim`, set `"rotation": "levelling"` for Mage (`frost` or `dps`),
+Warlock (`affliction` or `dps`) or Hunter (`beast mastery` or `dps`). The
+[Frost preset](mage/dps/levelling.apl.json), [Affliction preset](warlock/dps/levelling.apl.json)
+and [Beast Mastery preset](hunter/dps/levelling.apl.json) are local, not part of
+the mirror. They follow the levelling guides, not the level 60 raid priorities.
 The engine picks trained ranks from the character's level and any supplied
 spellbook. Other specs do not get a levelling preset.
 
@@ -79,6 +80,17 @@ spellbook. Other specs do not get a levelling preset.
   30. Wand attacks, Drain Soul and Soul Shards are not modelled. Nightfall,
   Siphon Life and Life Tap use the actual proc, talent, and mana and health
   gates respectively.
+- Beast Mastery defaults to a Cat pet unless the caller supplies a pet, and
+  opens at 12 yards so its shots can fire. Aspect of the Hawk opens the fight.
+  Hunter's Mark is not a cast the engine registers, so a request that starts
+  marked uses `"debuffs": ["Hunter's Mark"]` instead. Summon Hawk runs from
+  its talent at 25 in a two-hawk sequence that ends with Arcane Shot, Aimed
+  Shot holds for a single target from 20, and Serpent Sting waits for at
+  least 12 seconds left. Mend Pet has no engine spell and Intimidation has
+  no condition for a mob turning on the Hunter, so both are left out. A pack
+  is two targets or more: Multi-Shot from 18, Explosive Trap from 34 and
+  Volley from 40 at half mana or more. The sim cannot assign the pet to the
+  most dangerous mob or tell that the pet holds a pack.
 
 ## Index
 

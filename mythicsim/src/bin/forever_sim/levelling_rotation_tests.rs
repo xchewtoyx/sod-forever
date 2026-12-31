@@ -32,6 +32,66 @@ fn levelling_rotations_at_level_20() {
 }
 
 #[test]
+fn levelling_beast_mastery_at_level_30() {
+    let gear = json!([
+        252512, 7731, 2278, 13108, 7374, 286985, 286989, 20090, 9624, 284403, 285190, 270052,
+        273037, 274084
+    ]);
+    let hunter = run(json!({
+        "class": "hunter", "spec": "beast mastery", "level": 30, "talents_string": "55000015001",
+        "rotation": "levelling", "fight_length": 30, "iterations": 5, "seed": 42, "gear": gear
+    }));
+    assert!(hunter.dps.is_some_and(|dps| dps > 0.0));
+    // Aspect of the Hawk, Serpent Sting, Arcane Shot, Aimed Shot and Summon Hawk at level 30 ranks.
+    assert_eq!(spells(&hunter), [0, 13551, 14283, 14319, 20900, 1293241]);
+
+    let pack = run(json!({
+        "class": "hunter", "spec": "beast mastery", "level": 30, "talents_string": "55000015001",
+        "rotation": "levelling", "fight_length": 30, "iterations": 5, "seed": 42, "gear": gear,
+        "targets": 3
+    }));
+    assert!(
+        spells(&pack).contains(&2643),
+        "Multi-Shot from 18: {:?}",
+        spells(&pack)
+    );
+    assert!(
+        !spells(&pack).contains(&13813),
+        "no Explosive Trap before 34"
+    );
+    assert!(!spells(&pack).contains(&1510), "no Volley before 40");
+}
+
+#[test]
+fn levelling_beast_mastery_gates_shots_by_level() {
+    let gear = json!([
+        252512, 7731, 2278, 13108, 7374, 286985, 286989, 20090, 9624, 284403, 285190, 270052,
+        273037, 274084
+    ]);
+    let hunter = run(json!({
+        "class": "hunter", "spec": "beast mastery", "level": 20,
+        "rotation": "levelling", "fight_length": 30, "iterations": 5, "seed": 42, "gear": gear
+    }));
+    // Aimed Shot rank 1 from 20, but no Summon Hawk before its talent at 25.
+    assert_eq!(spells(&hunter), [0, 13550, 14282, 14318, 19434]);
+}
+
+#[test]
+fn levelling_refuses_other_hunter_specs() {
+    for spec in ["marksmanship", "survival"] {
+        let request =
+            json!({"class": "hunter", "spec": spec, "level": 30, "rotation": "levelling"});
+        let error = simulate(request.to_string().as_bytes()).err().unwrap();
+        assert_eq!(error.code, "rotation");
+        assert!(
+            error.message.contains("no levelling rotation"),
+            "{}",
+            error.message
+        );
+    }
+}
+
+#[test]
 fn levelling_frost_talent_spells_and_ranks_at_40_and_60() {
     for (level, frostbolt, lance, barrier, cone) in [
         (40, 8408, 1240044, 11426, 8492),

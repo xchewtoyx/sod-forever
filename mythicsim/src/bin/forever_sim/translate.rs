@@ -321,7 +321,8 @@ impl Request {
             }
             options[option] = json!(name);
         }
-        if let Some(pet) = &self.pet {
+        let default_pet = (levelling && class == "ClassHunter").then_some("Cat");
+        if let Some(pet) = self.pet.as_deref().or(default_pet) {
             let name = key(pet);
             let family = HUNTER_PETS
                 .iter()
@@ -355,6 +356,11 @@ impl Request {
                 include_str!("../../../presets/warlock/dps/levelling.apl.json"),
                 11700, // Drain Life
                 30,
+            ),
+            ("ClassHunter", "beastmastery" | "dps") => (
+                include_str!("../../../presets/hunter/dps/levelling.apl.json"),
+                0,
+                0,
             ),
             _ => {
                 return Err(Error::new(
