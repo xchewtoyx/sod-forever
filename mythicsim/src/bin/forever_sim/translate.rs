@@ -518,6 +518,10 @@ impl Request {
                     let majesty = 2.0 * points(0, 4).unwrap_or(0.0); // Nature's Majesty
                     (majesty, majesty)
                 }
+                "ClassHunter" => {
+                    let lethal_attacks = points(1, 2).unwrap_or(0.0);
+                    (lethal_attacks, lethal_attacks)
+                }
                 "ClassPaladin" => {
                     let conviction = 2.0 * points(2, 3).unwrap_or(0.0); // Conviction
                     (conviction, conviction)

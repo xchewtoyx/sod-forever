@@ -438,17 +438,23 @@ fn improved_concussive_shot_is_accepted_without_changing_the_fight() {
 
 #[test]
 fn lethal_attacks_adds_one_point_of_crit_per_rank() {
-    let prepare = |rank| prepare_as(&hunter(&format!("-00{rank}"), None), |_| {});
-    let base = prepare(0);
-    for rank in 1..=5 {
-        let trained = prepare(rank);
-        for stat in ["PhysicalCritPercent", "SpellCritPercent"] {
-            assert_near(
-                trained.player.stats[stat] - base.player.stats[stat],
-                f64::from(rank),
-                1e-9,
-                stat,
-            );
+    for level in [25, 60] {
+        let prepare = |rank| {
+            let mut request = hunter(&format!("-00{rank}"), None);
+            request["level"] = json!(level);
+            prepare_as(&request, |_| {})
+        };
+        let base = prepare(0);
+        for rank in 1..=5 {
+            let trained = prepare(rank);
+            for stat in ["PhysicalCritPercent", "SpellCritPercent"] {
+                assert_near(
+                    trained.player.stats[stat] - base.player.stats[stat],
+                    f64::from(rank),
+                    1e-9,
+                    &format!("L{level} {stat} at rank {rank}"),
+                );
+            }
         }
     }
 }
