@@ -326,6 +326,15 @@ impl Request {
                 .iter()
                 .find(|family| class == "ClassHunter" && key(family) == name)
                 .ok_or_else(|| Error::new("pet", format!("unknown {class} pet {pet:?}")))?;
+            if self.level < 10 {
+                return Err(Error::new(
+                    "pet",
+                    format!(
+                        "{pet:?} requires Tame Beast at level 10, the character is {}",
+                        self.level
+                    ),
+                ));
+            }
             options["petType"] = json!(family);
             options["petUptime"] = json!(1.0);
             options["petAttackSpeed"] = json!("Two");

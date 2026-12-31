@@ -46,6 +46,19 @@ fn compact_pet_refuses_unknown_families_and_wrong_classes() {
 }
 
 #[test]
+fn compact_hunter_pet_is_refused_at_level_nine_and_accepted_at_ten() {
+    let mut request = hunter("", Some("Cat"));
+    request["level"] = json!(9);
+    let error = simulate(request.to_string().as_bytes()).err().unwrap();
+    assert_eq!(error.code, "level");
+
+    request["level"] = json!(10);
+    let prepared = prepare_as(&request, |_| {});
+    assert_eq!(prepared.pets[0].name, "Cat");
+    assert!(simulate(request.to_string().as_bytes()).is_ok());
+}
+
+#[test]
 fn deadly_aspects_adds_two_percent_proc_chance_per_rank_to_each_aspect() {
     for rank in 0..=5 {
         let prepared = prepare_as(&hunter(&rank.to_string(), None), |_| {});

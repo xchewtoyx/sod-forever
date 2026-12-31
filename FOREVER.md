@@ -96,7 +96,8 @@ summoning casts. The Rust simulator has no summoning casts.
 The Rust `forever-sim` CLI accepts the eight Hunter Beast Mastery talents in tiers 1 to 3.
 Set `"pet": "Cat"` (or another supported family, such as Wind Serpent or Wolf) at level 10
 or higher to start with a tamed pet. Omit `pet` for no pet. Compact pets start active and
-use a two-second base swing.
+use a two-second base swing. This is an unverified assumption across families, not a
+per-family value. It remains to be checked in the level-60 build comparison.
 Deadly Aspects adds the Quick Shots and Quick Strikes procs. Endurance Training adds pet
 health, not armor. Focused Fire increases Hunter and pet damage while the pet is active,
 and Unleashed Fury increases pet damage. Summon Hawk is outside this slice.
