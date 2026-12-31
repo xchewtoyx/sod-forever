@@ -1375,6 +1375,21 @@ the Go goldens and exporter uses. The departures:
     duration of Rain of Fire and Hellfire. The stun is missing.
   - The 20/40/60/80/100% instant Soul Shard refund from Shadow and Flame's Shadowburn
     does not have a Soul Shard inventory or cost to work with.
+- Mage Fire tiers 1 to 3 in `forever-sim`, checked against
+  [ForeverDB's per-rank data](https://foreverdb.net/data/classes.json). Incineration adds
+  2/4/6/8/10 percentage points of crit to Fire Blast, Ice Lance, Arcane Blast and Scorch.
+  Accelerant cuts Fireball, Frostfire Bolt and Arcane Wrath casts by 100/200/300/400/500 ms.
+  Ignite burns for 8/16/24/32/40% of the Fire critical strike's damage over four seconds.
+  Improved Flamestrike adds 5/10/15 percentage points of crit to Flamestrike. Pyroblast
+  unlocks the spell and its 12-second burn. Improved Fire Blast takes 1/2 seconds off Fire
+  Blast's cooldown and adds 8/15 yards of range. Burning Soul reduces Fire threat by 10/20/30%.
+  Limits:
+  - Flame Throwing adds 3/6 yards of cast range to targeted Fire spells. The engine checks
+    ranges when a fight sets a starting distance, but the compact CLI request exposes no
+    distance, so neither range talent changes casts there.
+  - Impact's 3/7/10% chance to stun for two seconds is missing; enemies keep swinging.
+  - Burning Soul's 23/47/70% Fire pushback protection is missing. As with Improved Channeling,
+    Mage casts do not set the pushback flag, so taking damage does not delay them.
 - The Mage Frost talents that `forever-sim` accepts. Ice Shards, Frost Channeling and Improved Frost
   Nova match ForeverDB's per-rank data (29 December 2026), and Improved Frost Nova pays only in a
   rotation that casts Frost Nova. Three wait on a missing mechanic, so their points change nothing:

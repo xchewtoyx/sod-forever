@@ -738,16 +738,22 @@ mod tests {
     #[test]
     fn refuses_all_unsupported_talents_by_name_in_either_input() {
         for request in [
-            json!({"class": "mage", "level": 12, "talents_string": "-1-002"}),
-            json!({"class": "mage", "level": 12, "talents": [
-                {"tree": "Fire", "talent": "Incineration", "id": 0, "ranks": 1},
+            json!({"class": "mage", "level": 27, "talents_string": "-5550000001-002"}),
+            json!({"class": "mage", "level": 27, "talents": [
+                {"tree": "Fire", "talent": "Incineration", "id": 105796, "ranks": 5},
+                {"tree": "Fire", "talent": "Accelerant", "id": 105795, "ranks": 5},
+                {"tree": "Fire", "talent": "Ignite", "id": 105794, "ranks": 5},
+                {"tree": "Fire", "talent": "Improved Scorch", "id": 0, "ranks": 1},
                 {"tree": "Frost", "talent": "Precision", "id": 105778, "ranks": 2}
             ]}),
         ] {
             let request: Request = serde_json::from_value(request).unwrap();
             let error = request.to_protojson().unwrap_err();
             assert_eq!(error.code, "unsupported_talents");
-            assert!(error.message.contains("Incineration"));
+            assert!(error.message.contains("Improved Scorch"));
+            assert!(!error.message.contains("Incineration"));
+            assert!(!error.message.contains("Accelerant"));
+            assert!(!error.message.contains("Ignite"));
             assert!(!error.message.contains("Precision"));
         }
         let request: Request = serde_json::from_value(json!({
