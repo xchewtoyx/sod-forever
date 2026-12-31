@@ -1276,7 +1276,7 @@ the Go goldens and exporter uses. The departures:
     only, and fights never check their range.
 - Mage Arcane tiers 4 to 7 in `forever-sim`, checked against
   [ForeverDB](https://foreverdb.net/data/classes.json) on 30 December 2026. Arcane Meditation
-  keeps 17/33/50% of Spirit regeneration while casting. Arcane Wrath at level 25 rolls around 142.8
+  keeps 17/33/50% of Spirit regeneration while casting. Arcane Wrath at level 25 rolls around 143
   (tooltip 129 to 157) before adding 5% of maximum mana and can trigger Missile Barrage. Presence of Mind makes
   the next eligible cast instant. Arcane Mind adds 2% Intellect and 20% to the Arcane critical
   damage bonus per rank. Arcane Instability adds 1% damage and one point of spell crit per
@@ -4173,18 +4173,33 @@ as an Elemental does, with no swings of its own, so a rotation that casts Storms
 Improved Stormstrike's mana) deals its weapon damage. Before 23 December 2026 the strike's damage
 was not a number and the sim had no result. See `tests/healer_talents.rs`.
 
-### Mage tuning of 22 December 2026
+### Mage tuning of 22 December 2026 and client 1.60.1.71619
 
-[Blizzard's Mage post](https://eu.forums.blizzard.com/en/wow/t/mage-tuning-incoming-23-december/653109/1)
-of 21 December raises base damage with the weekly maintenance of 22 December:
-Pyroblast's impact by 11%, Fire Blast by 9%, Fireball's impact by 13%, Scorch by
-12%, Arcane Missiles by 13%, Arcane Blast by 14% and Arcane Wrath by 19%.
-Forever's rules multiply the direct roll of every rank of those spells. Spell
-power coefficients, the periodic damage of Pyroblast and Fireball and Arcane
-Wrath's share of maximum mana keep the client rows. The post names spells, not
-ranks, and no hotfix row was public when this was written, so check the pushed
-rows (which ranks, and whether any coefficient or cost moved) once they are.
-Reference rules keep the client rows. See `tests/mage_tuning_20261222.rs`.
+Forever's rules use client build 1.60.1.71619's base points and points per level
+(`prepare::hotfix_113554::MAGE_TUNING_71619`) for every rank of Pyroblast, Fire
+Blast, Fireball, Scorch, Arcane Missiles (triggered), Arcane Blast and Arcane
+Wrath. Variance, spell power coefficients, the periodic damage of Pyroblast and
+Fireball and Arcane Wrath's share of maximum mana keep the frozen rows, as do
+the Go reference rules. See `tests/mage_tuning_20261222.rs` and
+[mage-builds.md](mage-builds.md).
+
+Checked against the same client build (ForeverDB `simdata.json` and
+`buffs-nerfs.json`):
+- Every other Mage damage number the engine loads already matches build 1.60.1.71619,
+  including Frostbolt, Cone of Cold and Ice Barrier (whose lower-rank absorbs and
+  Frost damage bonuses are in `prepare::hotfix_113554`).
+- Fire Ward (543..10225), Frost Ward (6143..28609) and Mana Shield (1463..10193)
+  are missing: `prepare::hotfix_113554` carries their 11 December lower-rank absorb
+  rows, but the Mage class does not implement any of the three spells.
+- Frost Blast (1326053 to 1326055) was removed in build 1.60.1.70707 and is absent
+  from build 1.60.1.71619 and `data/forever-trainer-spells.jsonl`, so a Mage cannot
+  learn it (`forever-sim` refuses it unless named in `known_spells`; `forever-engine`
+  keeps its rows for existing requests and tests).
+- Frost Armor (168, 7300, 7301: 30, 110, 200 armor) and Ice Armor (7302, 7320,
+  10219, 10220: 290, 380, 470, 560 armor and 6, 9, 12, 15 Frost resistance) keep
+  those numbers in build 1.60.1.71619 (build 70425 only changed the armor aura type
+  from 22 to 674). The engine models Ice Armor only, so `forever-sim` requires level
+  30 for the Frost/Ice Armor option and does not model Frost Armor's lower ranks.
 
 ## Crusader's Wrath (Lightforge 5 and Soulforge 4)
 
