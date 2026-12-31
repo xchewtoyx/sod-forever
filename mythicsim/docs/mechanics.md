@@ -1375,6 +1375,28 @@ the Go goldens and exporter uses. The departures:
     duration of Rain of Fire and Hellfire. The stun is missing.
   - The 20/40/60/80/100% instant Soul Shard refund from Shadow and Flame's Shadowburn
     does not have a Soul Shard inventory or cost to work with.
+- Warlock Demonology tiers 1 to 3 in `forever-sim`, checked against
+  [ForeverDB's per-rank data](https://foreverdb.net/data/classes.json). Improved Imp raises
+  Firebolt damage by 10/20/30%. Demonic Embrace raises Stamina by 3/6/9/12/15%.
+  Unholy Power raises demon damage by 2/4/6/8/10%. Demonic Aegis strengthens the armor and
+  Shadow resistance from Demon Armor by 15/30%. Fel Vitality raises the owner's maximum
+  mana and the demon's maximum health and mana by 5/10/15%. Demonic Energies gives the
+  active demon 50/100% of the owner's Life Tap mana. Improved Sayaad raises Lash of Pain
+  damage by 10/20/30%. Demonic Sacrifice is selected before the pull: an Imp grants 15%
+  Shadow damage, a Succubus grants 15% Fire damage, a Voidwalker restores 2% maximum mana
+  every 4 seconds, and a Felhunter restores 3% maximum health every 4 seconds.
+  Missing mechanics:
+  - Improved Health Funnel cannot modify health transfer (20/40%), health cost (-15/-30%),
+    threat (-50/-100%) or targeting because the engine has no Health Funnel cast.
+  - Improved Voidwalker cannot strengthen Torment, Consume Shadows, Sacrifice or Suffering
+    by 10/20/30% because the engine does not implement those Voidwalker spells.
+  - Master Summoner cannot reduce summoning cast time by 2/4 seconds or mana cost by
+    20/40% because the request chooses a pet before combat; there are no summoning casts.
+  - Improved Imp has no Fire Shield (10/20/30%), and Improved Sayaad lacks Soothing Kiss,
+    Seduction and Lesser Invisibility (10/20/30%). Incubus is not available as a separate demon.
+  - The CLI has no Demon Skin option for Demonic Aegis to strengthen.
+  - Demonic Energies' 8/15% spell-damage heal is missing. Pets do not take ordinary damage
+    in these encounters. Demonic Sacrifice does not model in-combat summoning or sacrifice.
 - Mage Fire tiers 1 to 3 in `forever-sim`, checked against
   [ForeverDB's per-rank data](https://foreverdb.net/data/classes.json). Incineration adds
   2/4/6/8/10 percentage points of crit to Fire Blast, Ice Lance, Arcane Blast and Scorch.

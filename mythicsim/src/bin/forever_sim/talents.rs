@@ -73,6 +73,17 @@ const SUPPORTED: &[u32] = &[
     105911, // Soul Siphon, without Drain Soul (docs/mechanics.md)
     105910, // Shadow Mastery, without Drain Soul or Drain Mana (docs/mechanics.md)
     105909, // Wrack
+    105905, // Improved Health Funnel, without Health Funnel (docs/mechanics.md)
+    105908, // Improved Imp, without Fire Shield (docs/mechanics.md)
+    105907, // Demonic Embrace
+    105906, // Unholy Power
+    105902, // Demonic Aegis
+    105904, // Improved Voidwalker, without its affected spells (docs/mechanics.md)
+    105903, // Fel Vitality
+    105899, // Demonic Energies, without pet healing (docs/mechanics.md)
+    105901, // Improved Sayaad, Lash of Pain only (docs/mechanics.md)
+    105900, // Demonic Sacrifice
+    105898, // Master Summoner, without summoning casts (docs/mechanics.md)
     105881, // Destructive Reach, without radius and a starting distance input (docs/mechanics.md)
     105889, // Improved Shadow Bolt
     105888, // Bane
@@ -656,9 +667,9 @@ mod tests {
     #[test]
     fn does_not_refuse_zero_rank_unsupported_talents() {
         for input in [
-            json!({"class": "Warlock", "level": 14, "talents_string": "005-0"}),
+            json!({"class": "Warlock", "level": 14, "talents_string": "005-000000000000"}),
             json!({"class": "Warlock", "level": 14, "talents": [
-                {"tree": "Demonology", "talent": "Improved Health Funnel", "id": 0, "ranks": 0},
+                {"tree": "Demonology", "talent": "Decimation", "id": 0, "ranks": 0},
                 {"tree": "Affliction", "talent": "Improved Corruption", "id": 105924, "ranks": 5}
             ]}),
             json!({"class": "Mage", "level": 10, "talents_string": ""}),
