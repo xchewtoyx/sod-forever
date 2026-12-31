@@ -1,4 +1,4 @@
-//! Warlock Affliction, Destruction and early Demonology at levelling levels and
+//! Warlock Affliction, Destruction and Demonology at levelling levels and
 //! at 60, with modelled ranks held against ForeverDB's per-rank text
 //! (<https://foreverdb.net/data/classes.json>, read 30 December 2026).
 
@@ -297,10 +297,293 @@ fn early_demonology_build_runs_at_40_and_60() {
         r["summon"] = json!("Imp");
         r["armor"] = json!("Demon Armor");
         assert!(simulate(r.to_string().as_bytes()).unwrap().dps.unwrap() > 0.0);
-        r["talents_string"] = json!("-235522223121");
-        let error = simulate(r.to_string().as_bytes()).err().unwrap();
-        assert_eq!(error.code, "unsupported_talents");
-        assert_eq!(error.message, "unsupported talents: Decimation");
+    }
+}
+
+fn late_demonology(index: usize, rank: u32, summon: Option<&str>, spells: &[Value]) -> Value {
+    let mut ranks = *b"0355223201200000000";
+    if index == 18 {
+        ranks[15] = b'1';
+        ranks[17] = b'5';
+    }
+    ranks[index] = b'0' + rank as u8;
+    json!({
+        "class": "warlock", "level": 60, "rotation": spells, "fight_length": 30,
+        "talents_string": format!("-{}", std::str::from_utf8(&ranks).unwrap()),
+        "summon": summon, "iterations": DEMO_SAMPLES, "seed": 42 + rank * DEMO_SAMPLES
+    })
+}
+
+#[test]
+fn decimation_reduces_soul_fire_cooldown_without_a_demon() {
+    for (rank, cooldown, damage, cast_time) in [
+        (0, 1.0, 0.0, 0.0),
+        (1, 0.55, 0.03, -0.20),
+        (2, 0.10, 0.06, -0.40),
+    ] {
+        let r = late_demonology(11, rank, None, &[cast(17924)]);
+        let prepared = prepare_as(&r, |_| {});
+        let spell = prepared
+            .player
+            .spells
+            .iter()
+            .find(|s| s.action_id.as_ref().is_some_and(|id| id.spell_id == 17924))
+            .unwrap();
+        assert_near(spell.cd_multiplier, cooldown, 1e-9, "Soul Fire cooldown");
+        let execute = prepared.effects.iter().find_map(|effect| match effect {
+            Effect::Decimation {
+                execute_phase,
+                damage_done_flat,
+                cast_time_percent,
+                ..
+            } => Some((*execute_phase, *damage_done_flat, *cast_time_percent)),
+            _ => None,
+        });
+        assert_eq!(execute, (rank > 0).then_some((35, damage, cast_time)));
+    }
+}
+
+#[test]
+fn demonic_brand_cuts_searing_pain_threat_and_gives_the_demon_charges() {
+    for (summon, spell, school, brand_threat) in
+        [("Imp", 1293698, 4, 1.0), ("Succubus", 1293697, 32, 3.0)]
+    {
+        for (rank, threat, charges) in [(0, 1.0, 0), (1, 0.83, 2), (2, 0.67, 4), (3, 0.50, 6)] {
+            let request = |demon| late_demonology(13, rank, demon, &[once(17923)]);
+            let prepared = prepare_as(&request(Some(summon)), |_| {});
+            let brand = prepared.effects.iter().find_map(|effect| match effect {
+                Effect::DemonicBrand {
+                    charges,
+                    brand_spell,
+                    min_damage,
+                    max_damage,
+                    ..
+                } => Some((*charges, brand_spell.unwrap(), *min_damage, *max_damage)),
+                _ => None,
+            });
+            if let Some((stacks, position, min, max)) = brand {
+                assert!(rank > 0);
+                assert_eq!((stacks, min, max), (charges, 65.0, 68.0));
+                let hit = &prepared.pets[0].spells[position];
+                assert_eq!(hit.action_id.as_ref().unwrap().spell_id, spell as i32);
+                assert_eq!(hit.school, school);
+                assert_eq!(hit.threat_multiplier, brand_threat);
+                let result = fight(&request(Some(summon)), &[]);
+                assert!(number(&demon_action(&result, summon, Some(spell))["damage"]) > 0.0);
+            } else {
+                assert_eq!(rank, 0);
+            }
+            let bare = fight(&request(None), &[]);
+            assert!(player(&bare)["pets"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .all(|pet| number(&pet["dps"]["avg"]) == 0.0));
+            assert_near(
+                threat_ratio(&bare, 17923),
+                2.0 * threat,
+                1e-9,
+                "Searing Pain threat",
+            );
+        }
+    }
+}
+
+#[test]
+fn demonic_knowledge_adds_level_scaled_spell_damage_only_with_a_demon() {
+    for summon in [None, Some("Succubus")] {
+        let prepare = |rank| prepare_as(&late_demonology(16, rank, summon, &[cast(11661)]), |_| {});
+        let base = prepare(0);
+        for (rank, fraction) in [(0, 0.0), (1, 0.33), (2, 0.67), (3, 1.0)] {
+            let got = prepare(rank);
+            let bonus = if summon.is_some() {
+                fraction * 60.0
+            } else {
+                0.0
+            };
+            assert_near(
+                got.player.stats["SpellDamage"] - base.player.stats["SpellDamage"],
+                bonus,
+                1e-9,
+                "warlock spell damage",
+            );
+            if let Some(pet) = got.pets.first() {
+                assert_near(
+                    pet.stats["SpellDamage"] - base.pets[0].stats["SpellDamage"],
+                    1.10 * bonus,
+                    1e-9,
+                    "demon spell damage including inheritance",
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn soul_link_modifies_damage_dealt_and_taken_only_with_a_demon() {
+    for summon in [None, Some("Succubus")] {
+        let run = |rank| {
+            fight(
+                &swinging(late_demonology(15, rank, summon, &[cast(11661)]), 100.0, 2),
+                &[],
+            )
+        };
+        let base = run(0);
+        for rank in 0..=1 {
+            let got = run(rank);
+            let (dealt, received) = if rank == 1 && summon.is_some() {
+                (1.03, 0.70)
+            } else {
+                (1.0, 1.0)
+            };
+            assert_near(
+                damage_per_land(action(&got, 11661)) / damage_per_land(action(&base, 11661)),
+                dealt,
+                0.01,
+                "warlock damage",
+            );
+            assert_near(
+                damage_per_land(taken(&got)) / damage_per_land(taken(&base)),
+                received,
+                0.01,
+                "damage taken",
+            );
+            if summon.is_some() {
+                let pet_multiplier = |rank| {
+                    prepare_as(&late_demonology(15, rank, summon, &[cast(11661)]), |_| {}).pets[0]
+                        .pseudo_stats
+                        .damage_dealt_multiplier
+                };
+                assert_near(
+                    pet_multiplier(rank) / pet_multiplier(0),
+                    dealt,
+                    1e-9,
+                    "demon damage",
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn master_demonologist_uses_the_active_demons_schools_at_every_rank() {
+    for demon in [
+        None,
+        Some("Imp"),
+        Some("Voidwalker"),
+        Some("Succubus"),
+        Some("Felhunter"),
+    ] {
+        for rank in 0..=5 {
+            let r = late_demonology(17, rank, demon, &[once(11661)]);
+            let prepared = prepare_as(&r, |_| {});
+            let amount = 0.02 * f64::from(rank);
+            for pseudo in std::iter::once(&prepared.player.pseudo_stats)
+                .chain(prepared.pets.iter().map(|pet| &pet.pseudo_stats))
+            {
+                let dealt = &pseudo.school_damage_dealt_multiplier;
+                let taken = &pseudo.school_damage_taken_multiplier;
+                assert_near(
+                    dealt.fire,
+                    1.0 + if demon == Some("Imp") { amount } else { 0.0 },
+                    1e-9,
+                    "Fire dealt",
+                );
+                assert_near(
+                    dealt.shadow,
+                    1.0 + if demon == Some("Succubus") {
+                        amount
+                    } else {
+                        0.0
+                    },
+                    1e-9,
+                    "Shadow dealt",
+                );
+                assert_near(
+                    taken.physical,
+                    1.0 - if demon == Some("Voidwalker") {
+                        amount
+                    } else {
+                        0.0
+                    },
+                    1e-9,
+                    "Physical taken",
+                );
+                for magic in [
+                    taken.arcane,
+                    taken.fire,
+                    taken.frost,
+                    taken.holy,
+                    taken.nature,
+                    taken.shadow,
+                ] {
+                    assert_near(
+                        magic,
+                        1.0 - if demon == Some("Felhunter") {
+                            amount
+                        } else {
+                            0.0
+                        },
+                        1e-9,
+                        "Magic taken",
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn demonic_pact_preserves_sacrifice_only_beside_a_different_demon() {
+    for (summon, bonus) in [(None, 1.0), (Some("Imp"), 1.0), (Some("Succubus"), 1.15)] {
+        let run = |rank| {
+            let mut r = late_demonology(18, rank, summon, &[cast(11661)]);
+            r["pact_sacrifice"] = json!("Imp");
+            let got = fight(&r, &[]);
+            damage_per_land(action(&got, 11661))
+        };
+        let base = run(0);
+        for rank in 0..=1 {
+            assert_near(
+                run(rank) / base,
+                if rank == 0 { 1.0 } else { bonus },
+                0.01,
+                "Pact",
+            );
+        }
+    }
+}
+
+#[test]
+fn late_demonology_build_runs_at_40_and_60() {
+    for (level, bolt, build) in [
+        (40, 7641, "-0355233201000301201"),
+        (60, 11661, "-0355223201221331351"),
+    ] {
+        let r = json!({
+            "class": "warlock", "level": level, "talents_string": build,
+            "summon": "Succubus", "pact_sacrifice": "Imp", "rotation": [cast(bolt)],
+            "fight_length": 30, "iterations": 20, "seed": 42
+        });
+        assert!(simulate(r.to_string().as_bytes()).unwrap().dps > Some(0.0));
+    }
+}
+
+#[test]
+fn accepts_later_ranks_that_wait_on_summoning_and_felhunter_spells() {
+    for (index, max, demon) in [(12, 1, "Imp"), (14, 3, "Felhunter")] {
+        for summon in [None, Some(demon)] {
+            let run = |rank| {
+                let mut r = late_demonology(index, rank, summon, &[cast(11661)]);
+                r["seed"] = json!(42);
+                r["iterations"] = json!(10);
+                serde_json::to_value(simulate(r.to_string().as_bytes()).unwrap()).unwrap()
+            };
+            let baseline = run(0);
+            for rank in 1..=max {
+                assert_eq!(run(rank), baseline, "{demon} {index}/{rank}");
+            }
+        }
     }
 }
 
@@ -594,10 +877,9 @@ fn grim_reach_soul_harvest_and_fel_concentration_wait_on_missing_mechanics() {
     }
 }
 
-/// Legal Affliction builds covering tiers 1 to 7 run at level 40 and at 60, while later
-/// Demonology talents are still refused by name.
+/// Legal Affliction builds covering tiers 1 to 7 run at level 40 and 60.
 #[test]
-fn affliction_all_seven_tiers_run_and_refuse_demonology() {
+fn affliction_all_seven_tiers_run() {
     for (c, build) in LATE.iter().zip(["05500020135001351", "25522323135211351"]) {
         let rot = [
             cast(AMPLIFY_CURSE),
@@ -609,15 +891,20 @@ fn affliction_all_seven_tiers_run_and_refuse_demonology() {
         ];
         let run = |t: &str| lreq(c.level, t, &rot, 60, 20).to_string();
         assert!(simulate(run(build).as_bytes()).unwrap().dps > Some(0.0));
-        for (other, name) in [
-            ("-035500320121", "Decimation"),
-            ("-0355003201201", "Fel Domination"),
-            ("-03550032012001", "Demonic Brand"),
-        ] {
-            let err = simulate(run(other).as_bytes()).err().unwrap();
-            assert_eq!(err.code, "unsupported_talents");
-            assert_eq!(err.message, format!("unsupported talents: {name}"));
-        }
+    }
+}
+
+#[test]
+fn unsupported_talents_are_still_refused_by_name() {
+    for (talents, name) in [
+        ("1", "Power in Light"),
+        ("01", "Wand Specialization"),
+        ("001", "Twin Disciplines"),
+    ] {
+        let r = json!({"class": "priest", "level": 40, "talents_string": talents});
+        let err = simulate(r.to_string().as_bytes()).err().unwrap();
+        assert_eq!(err.code, "unsupported_talents");
+        assert_eq!(err.message, format!("unsupported talents: {name}"));
     }
 }
 

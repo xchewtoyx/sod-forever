@@ -84,6 +84,14 @@ const SUPPORTED: &[u32] = &[
     105901, // Improved Sayaad, Lash of Pain only (docs/mechanics.md)
     105900, // Demonic Sacrifice
     105898, // Master Summoner, without summoning casts (docs/mechanics.md)
+    105897, // Decimation, without a compact CLI execute phase (docs/mechanics.md)
+    105895, // Fel Domination, without summoning casts (docs/mechanics.md)
+    105896, // Demonic Brand
+    105894, // Improved Felhunter, without its affected spells (docs/mechanics.md)
+    105892, // Soul Link
+    105893, // Demonic Knowledge
+    105891, // Master Demonologist
+    105890, // Demonic Pact
     105881, // Destructive Reach, without radius and a starting distance input (docs/mechanics.md)
     105889, // Improved Shadow Bolt
     105888, // Bane
@@ -667,10 +675,9 @@ mod tests {
     #[test]
     fn does_not_refuse_zero_rank_unsupported_talents() {
         for input in [
-            json!({"class": "Warlock", "level": 14, "talents_string": "005-000000000000"}),
-            json!({"class": "Warlock", "level": 14, "talents": [
-                {"tree": "Demonology", "talent": "Decimation", "id": 0, "ranks": 0},
-                {"tree": "Affliction", "talent": "Improved Corruption", "id": 105924, "ranks": 5}
+            json!({"class": "Priest", "level": 14, "talents_string": "00000000"}),
+            json!({"class": "Priest", "level": 14, "talents": [
+                {"tree": "Discipline", "talent": "Mental Agility", "id": 0, "ranks": 0}
             ]}),
             json!({"class": "Mage", "level": 10, "talents_string": ""}),
         ] {

@@ -763,24 +763,19 @@ mod tests {
     #[test]
     fn refuses_all_unsupported_talents_by_name() {
         let request: Request = serde_json::from_value(json!({
-            "class": "warlock", "level": 26, "talents_string": "-00550230002111"
+            "class": "priest", "level": 10, "talents_string": "111"
         }))
         .unwrap();
         let error = request.to_protojson().unwrap_err();
         assert_eq!(error.code, "talents");
         assert!(error.message.contains("budget"));
-        assert!(error.message.contains("Decimation"));
+        assert!(error.message.contains("Power in Light"));
         for request in [
-            json!({"class": "warlock", "level": 29, "talents_string": "-00550230002111"}),
-            json!({"class": "warlock", "level": 29, "talents": [
-                {"tree": "Demonology", "talent": "Demonic Embrace", "id": 105907, "ranks": 5},
-                {"tree": "Demonology", "talent": "Unholy Power", "id": 105906, "ranks": 5},
-                {"tree": "Demonology", "talent": "Improved Voidwalker", "id": 105904, "ranks": 2},
-                {"tree": "Demonology", "talent": "Fel Vitality", "id": 105903, "ranks": 3},
-                {"tree": "Demonology", "talent": "Master Summoner", "id": 105898, "ranks": 2},
-                {"tree": "Demonology", "talent": "Decimation", "id": 105897, "ranks": 1},
-                {"tree": "Demonology", "talent": "Fel Domination", "id": 105895, "ranks": 1},
-                {"tree": "Demonology", "talent": "Demonic Brand", "id": 105896, "ranks": 1}
+            json!({"class": "priest", "level": 29, "talents_string": "111"}),
+            json!({"class": "priest", "level": 29, "talents": [
+                {"tree": "Discipline", "talent": "Power in Light", "id": 110853, "ranks": 1},
+                {"tree": "Discipline", "talent": "Wand Specialization", "id": 105850, "ranks": 1},
+                {"tree": "Discipline", "talent": "Twin Disciplines", "id": 105849, "ranks": 1}
             ]}),
         ] {
             let request: Request = serde_json::from_value(request).unwrap();
@@ -788,7 +783,7 @@ mod tests {
             assert_eq!(error.code, "unsupported_talents");
             assert_eq!(
                 error.message,
-                "unsupported talents: Decimation, Fel Domination, Demonic Brand"
+                "unsupported talents: Power in Light, Wand Specialization, Twin Disciplines"
             );
         }
     }

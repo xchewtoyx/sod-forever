@@ -1397,6 +1397,27 @@ the Go goldens and exporter uses. The departures:
   - The CLI has no Demon Skin option for Demonic Aegis to strengthen.
   - Demonic Energies' 8/15% spell-damage heal is missing. Pets do not take ordinary damage
     in these encounters. Demonic Sacrifice does not model in-combat summoning or sacrifice.
+- Warlock Demonology tiers 4 to 7 in `forever-sim`, checked against
+  [ForeverDB's per-rank data](https://foreverdb.net/data/classes.json). Decimation cuts
+  Soul Fire's cooldown by 45/90%. Demonic Brand cuts Searing Pain threat by 17/33/50%
+  even without a demon. Its 10-second brand gives the active demon 2/4/6 extra hits
+  against the target, Fire for the Imp or high-threat Shadow for the other demons.
+  Demonic Knowledge adds 33/67/100% of character level as spell damage to the warlock
+  and active demon. With a demon active, Soul Link grants both 3% damage and reduces
+  the damage the warlock takes by 30%. Master Demonologist increases the warlock's and
+  demon's Fire damage (Imp) or Shadow damage (Succubus), or reduces their Physical
+  damage taken (Voidwalker) or Magic damage taken (Felhunter), by 2/4/6/8/10%.
+  Demonic Pact preserves the pre-pull Demonic Sacrifice bonus when a different demon is
+  summoned, but not when the sacrificed demon is summoned again.
+  Missing mechanics:
+  - Fel Domination's 5.5-second faster summon and 50% lower cost require summoning casts.
+  - Improved Felhunter requires Tainted Blood, Devour Magic, Paranoia and Spell Lock.
+    The first three effects scale by 10/20/30%; Spell Lock's cooldown drops by 2/4/6 seconds.
+  - The compact request has no below-35% execute phase for Decimation's 3/6% Shadow Bolt
+    and Searing Pain damage or 20/40% Soul Fire cast-time reduction. There is no Soul
+    Shard inventory or cost to waive.
+  - Soul Link approximates damage transfer as damage reduction; encounters do not route
+    the redirected damage to the demon.
 - Mage Fire tiers 1 to 3 in `forever-sim`, checked against
   [ForeverDB's per-rank data](https://foreverdb.net/data/classes.json). Incineration adds
   2/4/6/8/10 percentage points of crit to Fire Blast, Ice Lance, Arcane Blast and Scorch.

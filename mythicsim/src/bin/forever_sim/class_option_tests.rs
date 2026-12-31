@@ -2,7 +2,7 @@
 //! held against the client's spell rows (`data/spells.jsonl`).
 
 use super::warrior_tests::{
-    action, assert_near, cast, fight, fight_as, landed, number, player, swinging, taken,
+    action, assert_near, cast, fight, landed, number, player, swinging, taken,
 };
 use super::*;
 use serde_json::json;
@@ -191,11 +191,10 @@ fn the_summoned_demon_fights_and_no_other() {
     }
 }
 
-/// These fights can set Demonic Pact past the compact CLI's refusal.
 fn bolt(level: u32, spell: u32, talents: &str, options: Value) -> (f64, Value) {
-    let result = fight_as(&caster("warlock", level, spell, options), |proto| {
-        proto["raid"]["parties"][0]["players"][0]["talentsString"] = json!(talents);
-    });
+    let mut request = caster("warlock", level, spell, options);
+    request["talents_string"] = json!(talents);
+    let result = fight(&request, &[]);
     let bolt = action(&result, spell);
     (number(&bolt["damage"]) / landed(bolt), result)
 }

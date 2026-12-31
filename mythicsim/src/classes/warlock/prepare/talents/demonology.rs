@@ -2,14 +2,18 @@
 
 use std::rc::Rc;
 
+use crate::prepare::aura_helpers::PseudoStatField::{
+    SchoolDamageDealtMultiplier, SchoolDamageTakenMultiplier,
+};
 use crate::prepare::aura_helpers::{CallbackMask, HitOutcome, ProcTrigger, PseudoStatField};
 use crate::prepare::dbcenums;
 use crate::prepare::levels::character_level;
 use crate::prepare::periodic_action::PeriodicActionOptions;
-use crate::prepare::sim::{AuraConfig, EventCallbacks, Sim, UnitId, NEVER_EXPIRES};
+use crate::prepare::sim::{AuraConfig, EventCallbacks, Rules, Sim, UnitId, NEVER_EXPIRES};
 use crate::prepare::spell::DefenseType;
 use crate::prepare::spell::{school, ProcMask, SpellConfig, SpellFlag};
 use crate::prepare::spell_mod::{SpellModConfig, SpellModType};
+use crate::prepare::stats::SchoolIndex::{Arcane, Fire, Frost, Holy, Nature, Physical, Shadow};
 use crate::prepare::stats::{SchoolIndex, Stat};
 
 use super::super::curses::new_enemy_aura_array;
@@ -39,7 +43,7 @@ impl Warlock {
 
         // Tier 4
         self.apply_decimation(sim, unit);
-        // Fel Domination models nothing in Go either.
+        // No summoning casts in Rust.
         self.apply_demonic_brand(sim, unit);
 
         // Tier 5
@@ -153,7 +157,8 @@ impl Warlock {
         if !self.sacrifice_summon() {
             // Demonic Pact (425464): a demon sacrificed before the pull keeps its buff while a
             // different one is out; summoning the sacrificed demon again cancels it.
-            if !self.talents.bool("demonic_pact")
+            if self.pets.active.is_none()
+                || !self.talents.bool("demonic_pact")
                 || self.options.enum_name("pact_sacrifice") == self.options.enum_name("summon")
             {
                 return;
@@ -408,7 +413,7 @@ impl Warlock {
 
     /// 3% more damage dealt and 30% of the damage taken split with the demon (25228).
     fn apply_soul_link(&self, sim: &mut Sim, unit: UnitId) {
-        if !self.talents.bool("soul_link") || self.sacrifice_summon() {
+        if !self.talents.bool("soul_link") || self.pets.active.is_none() {
             return;
         }
         let row = spell_data().soul_link_triggered.by_id(25228);
@@ -446,7 +451,7 @@ impl Warlock {
     /// is out (412732).
     fn apply_demonic_knowledge(&self, sim: &mut Sim, unit: UnitId) {
         let points = self.talents.i32("demonic_knowledge");
-        if points == 0 || self.sacrifice_summon() {
+        if points == 0 || self.pets.active.is_none() {
             return;
         }
         let bonus =
@@ -468,50 +473,69 @@ impl Warlock {
         }
     }
 
-    /// 2% a point, on the school the demon out matches (23785): Fire for the Imp, Shadow for the
-    /// Succubus. Both the warlock and the demon get it.
+    /// 2% a point to the active demon's school of damage dealt or taken (23785).
     fn apply_master_demonologist(&self, sim: &mut Sim, unit: UnitId) {
         let points = self.talents.i32("master_demonologist");
-        if points == 0 || self.sacrifice_summon() {
+        if points == 0 {
             return;
         }
-        let fraction = spell_data()
-            .master_demonologist
-            .effect_at(1)
-            .fraction_at(points);
-
-        let (label, tag, school_index) = match self.options.enum_name("summon").as_str() {
-            "Imp" => ("Master Demonologist (Imp)", 1, SchoolIndex::Fire),
-            "Succubus" => ("Master Demonologist (Succubus)", 3, SchoolIndex::Shadow),
-            // The Voidwalker's and the Felhunter's halves only cut damage taken.
-            _ => return,
+        let Some(pet) = self.pets.active else {
+            return;
         };
+        let (label, rank_effect, fields): (_, _, &[_]) =
+            match self.options.enum_name("summon").as_str() {
+                "Imp" => (
+                    "Master Demonologist (Imp)",
+                    1,
+                    &[SchoolDamageDealtMultiplier(Fire)],
+                ),
+                "Voidwalker" if sim.rules == Rules::Forever => (
+                    "Master Demonologist (Voidwalker)",
+                    2,
+                    &[SchoolDamageTakenMultiplier(Physical)],
+                ),
+                "Succubus" => (
+                    "Master Demonologist (Succubus)",
+                    3,
+                    &[SchoolDamageDealtMultiplier(Shadow)],
+                ),
+                "Felhunter" if sim.rules == Rules::Forever => (
+                    "Master Demonologist (Felhunter)",
+                    4,
+                    &[
+                        SchoolDamageTakenMultiplier(Arcane),
+                        SchoolDamageTakenMultiplier(Fire),
+                        SchoolDamageTakenMultiplier(Frost),
+                        SchoolDamageTakenMultiplier(Holy),
+                        SchoolDamageTakenMultiplier(Nature),
+                        SchoolDamageTakenMultiplier(Shadow),
+                    ],
+                ),
+                _ => return,
+            };
+        let multiplier = spell_data()
+            .master_demonologist
+            .effect_at(rank_effect)
+            .multiplier_at(points);
 
-        let buff = |sim: &mut Sim, target: UnitId| {
+        for target in [unit, pet] {
             let aura = sim.register_aura(
                 target,
                 AuraConfig {
                     label: label.to_string(),
                     action_id: Some(crate::contracts::prepared_v2::ActionId {
                         spell_id: 23785,
-                        tag,
+                        tag: rank_effect,
                         ..Default::default()
                     }),
                     duration: NEVER_EXPIRES,
                     ..AuraConfig::default()
                 },
             );
-            sim.attach_multiplicative_pseudo_stat_buff(
-                aura,
-                PseudoStatField::SchoolDamageDealtMultiplier(school_index),
-                1.0 + fraction,
-            );
-            sim.make_permanent(aura)
-        };
-
-        buff(sim, unit);
-        if let Some(active) = self.pets.active {
-            buff(sim, active);
+            for &field in fields {
+                sim.attach_multiplicative_pseudo_stat_buff(aura, field, multiplier);
+            }
+            sim.make_permanent(aura);
         }
     }
 }
