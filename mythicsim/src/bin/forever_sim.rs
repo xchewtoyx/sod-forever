@@ -297,6 +297,9 @@ mod class_option_tests;
 #[path = "forever_sim/druid_tests.rs"]
 mod druid_tests;
 #[cfg(test)]
+#[path = "forever_sim/hunter_tests.rs"]
+mod hunter_tests;
+#[cfg(test)]
 #[path = "forever_sim/levelling_rotation_tests.rs"]
 mod levelling_rotation_tests;
 #[cfg(test)]

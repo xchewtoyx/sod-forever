@@ -142,6 +142,26 @@ const DEMONS: &[Choice] = &[
     (&["Felhunter"], "Felhunter", 30, &[691]),
 ];
 
+const HUNTER_PETS: &[&str] = &[
+    "Cat",
+    "WindSerpent",
+    "Wolf",
+    "Bat",
+    "Bear",
+    "Owl",
+    "Boar",
+    "CarrionBird",
+    "Crab",
+    "Crocolisk",
+    "Gorilla",
+    "Hyena",
+    "Raptor",
+    "Scorpid",
+    "Spider",
+    "Tallstrider",
+    "Turtle",
+];
+
 /// The most targets the engine fights at once (`core::fight::MAX_TARGETS`).
 const MAX_TARGETS: u32 = 5;
 
@@ -191,6 +211,8 @@ pub(super) struct Request<R = Rotation> {
     armor: Option<String>,
     /// The demon a Warlock has out, none when left out.
     summon: Option<String>,
+    /// The tamed pet a Hunter has out, none when left out.
+    pet: Option<String>,
     /// Whether `summon` was sacrificed before the pull, for Demonic Sacrifice.
     #[serde(default)]
     sacrifice_summon: bool,
@@ -297,6 +319,16 @@ impl Request {
                 }
             }
             options[option] = json!(name);
+        }
+        if let Some(pet) = &self.pet {
+            let name = key(pet);
+            let family = HUNTER_PETS
+                .iter()
+                .find(|family| class == "ClassHunter" && key(family) == name)
+                .ok_or_else(|| Error::new("pet", format!("unknown {class} pet {pet:?}")))?;
+            options["petType"] = json!(family);
+            options["petUptime"] = json!(1.0);
+            options["petAttackSpeed"] = json!("Two");
         }
         if self.sacrifice_summon {
             if self.summon.is_none() {
