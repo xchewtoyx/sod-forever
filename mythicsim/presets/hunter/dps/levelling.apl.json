@@ -1,0 +1,63 @@
+{
+  "type": "TypeAPL",
+  "prepullActions": [
+    {
+      "action": {"castSpell": {"spellId": {"spellId": 25296}}},
+      "doAtValue": {"const": {"val": "-10s"}}
+    }
+  ],
+  "priorityList": [
+    {"action": {"move": {"rangeFromTarget": {"const": {"val": "12"}}}}},
+    {
+      "action": {
+        "condition": {"and": {"vals": [
+          {"cmp": {"op": "OpGe", "lhs": {"numberTargets": {}}, "rhs": {"const": {"val": "2"}}}},
+          {"cmp": {"op": "OpGe", "lhs": {"currentManaPercent": {}}, "rhs": {"const": {"val": "50%"}}}}
+        ]}},
+        "castSpell": {"spellId": {"spellId": 14295}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"cmp": {"op": "OpGe", "lhs": {"numberTargets": {}}, "rhs": {"const": {"val": "2"}}}},
+        "castSpell": {"spellId": {"spellId": 2643}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"and": {"vals": [
+          {"not": {"val": {"dotIsActive": {"spellId": {"spellId": 25295}}}}},
+          {"cmp": {"op": "OpGe", "lhs": {"remainingTime": {}}, "rhs": {"const": {"val": "12s"}}}}
+        ]}},
+        "castSpell": {"spellId": {"spellId": 25295}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"spellIsKnown": {"spellId": {"spellId": 1293527}}},
+        "sequence": {
+          "name": "hawks",
+          "actions": [
+            {"castSpell": {"spellId": {"spellId": 1293527}}},
+            {"castSpell": {"spellId": {"spellId": 1293527}}},
+            {"castSpell": {"spellId": {"spellId": 14287}}}
+          ]
+        }
+      }
+    },
+    {
+      "action": {
+        "condition": {"sequenceIsComplete": {"sequenceName": "hawks"}},
+        "resetSequence": {"sequenceName": "hawks"}
+      }
+    },
+    {
+      "action": {
+        "condition": {"cmp": {"op": "OpEq", "lhs": {"numberTargets": {}}, "rhs": {"const": {"val": "1"}}}},
+        "castSpell": {"spellId": {"spellId": 20904}}
+      }
+    },
+    {"action": {"castSpell": {"spellId": {"spellId": 1293527}}}},
+    {"action": {"castSpell": {"spellId": {"spellId": 14287}}}}
+  ]
+}
