@@ -369,17 +369,13 @@ impl Hunter {
             .efficiency
             .effect(dbcenums::A_ADD_PCT_MODIFIER, dbcenums::SPELLMOD_COST)
             .fraction_at(rank);
-        let melee = match sim.rules {
-            Rules::Forever => masks::MELEE,
-            Rules::GoReference => masks::MELEE & !masks::STRIDER_KICK,
+        let affected = match sim.rules {
+            Rules::Forever => masks::SHOTS_AND_STINGS | masks::MELEE | masks::SCATTER_SHOT,
+            Rules::GoReference => masks::SHOTS_AND_STINGS | (masks::MELEE & !masks::STRIDER_KICK),
         };
         sim.add_static_mod(
             self.unit,
-            class_mod(
-                SpellModType::PowerCostPctAdd,
-                masks::SHOTS_AND_STINGS | melee,
-                value,
-            ),
+            class_mod(SpellModType::PowerCostPctAdd, affected, value),
         );
     }
 

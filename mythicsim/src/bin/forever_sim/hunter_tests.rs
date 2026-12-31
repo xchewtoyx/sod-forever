@@ -766,6 +766,29 @@ fn sniper_shot_uses_the_level_appropriate_rank() {
 }
 
 #[test]
+fn efficiency_reduces_scatter_shot_mana_cost_by_three_percent_per_rank() {
+    let cost_modifier = |rank| {
+        let mut request = hunter(&format!("-0550{rank}505000001"), None);
+        request["gear"] = json!([25, 2504]);
+        let prepared = prepare_as(&request, |_| {});
+        spell(&prepared, 19503)
+            .cost
+            .as_ref()
+            .unwrap()
+            .additive_percent_modifier
+    };
+    assert_eq!(cost_modifier(0), 1.0);
+    for rank in 1..=5 {
+        assert_near(
+            cost_modifier(rank),
+            1.0 - 0.03 * f64::from(rank),
+            1e-9,
+            "Scatter Shot",
+        );
+    }
+}
+
+#[test]
 fn scatter_shot_is_a_short_ranged_weapon_attack_only_when_trained() {
     for level in [30, 60] {
         let request = |rank| {
@@ -792,6 +815,27 @@ fn scatter_shot_is_a_short_ranged_weapon_attack_only_when_trained() {
         let untrained = simulate(request(0).to_string().as_bytes()).unwrap();
         assert!(untrained.casts.iter().all(|cast| cast.spell_id != 19503));
     }
+}
+
+#[test]
+fn scatter_shot_does_not_stop_later_auto_shots() {
+    let mut request = hunter("-05500505000001", None);
+    request["gear"] = json!([25, 2504]);
+    request["rotation"] = json!([
+        move_to_shot_range(),
+        cast_if(
+            19503,
+            json!({"cmp": {
+                "op": "OpGe", "lhs": {"currentTime": {}}, "rhs": {"const": {"val": "5s"}}
+            }})
+        )
+    ]);
+    let logs = hunter_logs(prepare_as(&request, |_| {}));
+    let scatter = event_times(&logs, "Casting {SpellID: 19503}");
+    assert_eq!(scatter.len(), 1, "{logs}");
+    let autos = event_times(&logs, "Casting {OtherID: 4}");
+    assert!(autos.iter().any(|&time| time < scatter[0]), "{logs}");
+    assert!(autos.iter().any(|&time| time > scatter[0]), "{logs}");
 }
 
 #[test]

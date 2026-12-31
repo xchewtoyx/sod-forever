@@ -71,8 +71,8 @@ pub(crate) fn scatter_shot<A: Agent>(
         base,
         PhysicalOutcome::RangedHitAndCrit { count: true },
     );
-    fight.cancel_melee_swing(Side::Player);
-    fight.cancel_ranged_swing(Side::Player);
+    fight.stop_melee_until(fight.now);
+    fight.stop_ranged_until(fight.now);
     fight.deal_damage(spell, result, false);
 }
 
