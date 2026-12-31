@@ -94,8 +94,7 @@ and mana cost reductions and has [Fel Domination](sim/warlock/fel_domination.go)
 summoning casts. The Rust simulator has no summoning casts.
 
 The Rust `forever-sim` CLI accepts all 16 Hunter Beast Mastery talents in tiers 1 to 7
-and all 16 Hunter Marksmanship talents in tiers 1 to 7, plus all nine Survival talents
-in tiers 1 to 3.
+and all 16 Hunter Marksmanship talents and 18 Survival talents in tiers 1 to 7.
 Set `"pet": "Cat"` (or another supported family, such as Wind Serpent or Wolf) at level 10
 or higher to start with a tamed pet. Omit `pet` for no pet. Compact pets start active and
 use a two-second base swing. This is an unverified assumption across families, not a
@@ -125,6 +124,12 @@ ability crit, Survivalist's health, Clever Traps' damage and Surefooted's hit. D
 Entrapment, Improved Wing Clip and Deterrence are accepted without effect in supported
 fights. See [Survival tiers 1 to 3](mythicsim/docs/mechanics.md#hunter-survival-tiers-1-to-3)
 for details and omitted effects.
+Later Survival talents improve trap hit and cooldowns, melee critical damage and off-hand
+damage, mana costs and casting regeneration, and Agility. Strider Kick adds a melee strike
+and a movement speed burst. Set `"debuffs": ["Hunter's Mark"]` to start with the target
+marked. With Expose Prey, landed ranged or melee attacks can open Mongoose Bite, which
+bleeds with Lacerating Strikes. Counterattack has no effect in supported fights. See
+[Survival tiers 4 to 7](mythicsim/docs/mechanics.md#hunter-survival-tiers-4-to-7).
 Unchecked Hunter talents are still refused. The generated table below records Go support
 separately.
 

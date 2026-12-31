@@ -149,6 +149,15 @@ const SUPPORTED: &[u32] = &[
     104991, // Clever Traps, damage only (docs/mechanics.md)
     104987, // Surefooted, hit only (docs/mechanics.md)
     104986, // Deterrence, without a cast (docs/mechanics.md)
+    104988, // Survival Tactics
+    110861, // Predator's Edge
+    104989, // Counterattack, without a cast (docs/mechanics.md)
+    104983, // Resourcefulness
+    104985, // Expose Prey
+    110860, // Survivalist's Discipline, trap cooldowns (docs/mechanics.md)
+    104981, // Strider Kick
+    110859, // Lightning Reflexes
+    104984, // Lacerating Strikes
     105958, // Improved Heroic Strike
     105957, // Deflection
     105956, // Improved Rend

@@ -4301,6 +4301,28 @@ spell IDs below refer to the [client spell rows](../data/spells.jsonl) and
 | Surefooted (19290) | Adds 1/2/3 percentage points to physical and spell hit. The 10/20/30% shorter movement impairments have no effect because the target does not apply them. |
 | Deterrence (19263) | A five-minute cooldown granting 25 percentage points of dodge and parry for 10 sec. Accepted without effect: the Hunter engine does not register the cast, and supported Hunter fights have no incoming swings. |
 
+## Hunter Survival tiers 4 to 7
+
+Values come from [ForeverDB's talent text](https://foreverdb.net/data/classes.json)
+(31 December 2026), the [client spell rows](../data/spells.jsonl) and
+[rank curves](../data/spell-extras.json).
+
+| Talent | Verified effect and simulation scope |
+| --- | --- |
+| Survival Tactics (19376, SpellEffect 695689) | Adds 5/10 percentage points of hit to traps. Feign Death is not simulated, and Freezing Trap does not disable its target. |
+| Predator's Edge (1310627, SpellEffects 1340259 and 1340260) | Adds 6/12/18/24/30% to the critical damage bonus of melee abilities and Lacerating Strikes, not auto-attacks, shots or hawk swings. Raptor Strike's bonus compounds twice under Forever rules, as measured in live logs. Adds 10/20/30/40/50% off-hand weapon damage. |
+| Counterattack (19306, 1242634, 20909, 20910) | Accepted without a cast. A parry of an incoming attack would unlock it in game, but the simulator does not implement that trigger or cast, even with optional target swings. Targets do not move, so its root would have no effect. |
+| Resourcefulness (440529, SpellEffects 1134467 and 1134468; 1242688, SpellEffect 1242361) | Reduces trap and melee ability mana costs by 30/60%, including Strider Kick. Melee and ranged ability crits have a 50/100% chance to let 50% of Spirit mana regeneration continue while casting for 30 sec. Trap crits, auto-attacks and hawk swings do not proc it. |
+| Expose Prey (1310532, SpellEffect 1340116; 1310726, SpellEffect 1340463) | Landed melee or ranged attacks on a marked target have a 5/10% chance to open a 10 sec Mongoose Bite window. It is consumed on the bite's cast. |
+| Survivalist's Discipline (1310496, SpellEffect 1340058) | Shortens trap cooldowns by 20/40%. Deterrence is not castable, so its cooldown reduction has no effect. |
+| Strider Kick (1317257, SpellEffects 1350273, 1350274 and 1357611) | Effect 1350273 is type 121 (normalized weapon damage) and has no flat bonus. Effect 1350274 is type 31 (weapon percent damage) at 100%. The kick uses one main-hand weapon roll plus melee AP times normalized weapon speed divided by 14. It increases movement speed by 30% for 3 sec and shares Aimed Shot's and Multi-Shot's cooldown (hotfix 114597). |
+| Lightning Reflexes (19168, SpellEffect 696059) | Adds 3/6/9/12/15% Agility, increasing melee and ranged attack power and physical crit. The generated sheet below level 60 scales both its total Agility and its Agility-derived crit before calibration. It leaves base Agility and spell crit alone. A supplied character sheet already includes its talents. |
+| Lacerating Strikes (1310533, SpellEffect 1340117; 1310536, SpellEffect 1340120) | A landed Mongoose Bite adds 40% of its damage to a bleed that ticks every 3 sec for 21 sec. Refreshing keeps the next tick time and rolls the remaining damage forward. |
+
+The compact request accepts `"debuffs": ["Hunter's Mark"]` as a permanent target debuff,
+not a cast in the rotation. It reuses the raid debuff's rank and ranged attack power rules
+(hotfix 114597). Leave the field out or pass an empty list for no mark.
+
 ## Crusader's Wrath (Lightforge 5 and Soulforge 4)
 
 Both sets use trigger 450625 and buff 27499 (+65 spell damage and healing for 10 seconds).
