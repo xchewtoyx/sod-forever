@@ -116,6 +116,14 @@ const SUPPORTED: &[u32] = &[
     104973, // Pathfinding, without Aspect of the Cheetah or Pack (FOREVER.md)
     104970, // Bestial Swiftness, without its movement bonus (FOREVER.md)
     104969, // Unleashed Fury
+    104968, // Improved Mend Pet, without Mend Pet (docs/mechanics.md)
+    104967, // Ferocity
+    104966, // Summon Hawk
+    104965, // Spirit Bond, without health regeneration (docs/mechanics.md)
+    104964, // Intimidation
+    104963, // Bestial Discipline
+    104962, // Frenzy
+    104961, // Bestial Wrath
     105958, // Improved Heroic Strike
     105957, // Deflection
     105956, // Improved Rend
@@ -630,8 +638,7 @@ mod tests {
             "{}",
             error.message
         );
-        let error = decode("ClassHunter", 43, 0, "5523201505001041").unwrap_err();
-        assert_eq!(error.code, "unsupported_talents");
+        assert!(decode("ClassHunter", 43, 0, "5523201505001041").is_ok());
     }
 
     #[test]
