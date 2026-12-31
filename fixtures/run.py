@@ -125,11 +125,11 @@ def improved_corruption(sim):
 
 def named_refusals(sim):
     cases = [
-        ("warlock", 40, 6222, "-035500320121", "Decimation"),
-        ("warlock", 40, 6222, "-0355003201201", "Fel Domination"),
-        ("warlock", 40, 6222, "-03550032012001", "Demonic Brand"),
-        ("warlock", 40, 6222, "-035500320120001", "Improved Felhunter"),
-        ("warlock", 40, 6222, "-03550032012000001", "Demonic Knowledge"),
+        ("priest", 40, 6060, "1", "Power in Light"),
+        ("priest", 40, 6060, "01", "Wand Specialization"),
+        ("priest", 40, 6060, "001", "Twin Disciplines"),
+        ("priest", 40, 6060, "5001", "Silent Resolve"),
+        ("priest", 40, 6060, "50001", "Holy Precision"),
     ]
     refused = []
     accepted = []
@@ -259,7 +259,7 @@ FIXTURES = [
     ("2. Level scaling", "29.584 → 29.653 DPS; trainer 149.182", level_scaling),
     ("3. Precision (105778)", "+0/2/4/6 pp spell hit; physical unchanged; same-level miss floor 1%", precision),
     ("4. Improved Corruption (105924)", "1.993333 → 2.192667 DPS (1.10×)", improved_corruption),
-    ("5. Named unsupported refusals", "Decimation, Fel Domination, Demonic Brand, Improved Felhunter, Demonic Knowledge refused", named_refusals),
+    ("5. Named unsupported refusals", "Power in Light, Wand Specialization, Twin Disciplines, Silent Resolve, Holy Precision refused", named_refusals),
     ("6. Synthetic Slot A L20/L40", "No public Slot A numeric oracle", slot_a),
     ("7. Levelling target", "L20 target, 852 armor, 30s, trained Frostbolt book", levelling_target),
     ("8. Illegal builds", "Budget, tier, prerequisite, rank and Priest Discipline gate enforced", illegal_builds),

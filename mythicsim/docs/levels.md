@@ -72,7 +72,7 @@ A Mage or Warlock can choose its armor and a Warlock its demons. Each field is l
 | `sacrifice_summon` | Warlock | `true` when `summon` was sacrificed before the pull, so it doesn't fight |
 | `pact_sacrifice` | Warlock | the other demon sacrificed before the pull while `summon` fights, for Demonic Pact |
 
-The sacrifice's bonus comes from the talent Demonic Sacrifice, and `pact_sacrifice` also needs Demonic Pact. `forever-sim` still refuses both talents, so until it accepts them `sacrifice_summon` only takes the demon away and `pact_sacrifice` changes nothing. A value the engine doesn't know or the character is too low for is refused by name, and so is an armor or a demon whose spell `known_spells` leaves out. Not modelled, and refused: Frost Armor before Ice Armor, Demon Skin, Molten Armor, Fel Armor, the Incubus and the Felguard. Two more effects wait on a missing mechanic, so an armor gives its armor and resistance alone: Ice Armor's Chilled, which slows an attacker's swings, and the health Demon Armor restores during a fight.
+The sacrifice's bonus comes from Demonic Sacrifice. `pact_sacrifice` also needs Demonic Pact and a different demon active in `summon`. A value the engine doesn't know or the character is too low for is refused by name, and so is an armor or a demon whose spell `known_spells` leaves out. Not modelled, and refused: Frost Armor before Ice Armor, Demon Skin, Molten Armor, Fel Armor, the Incubus and the Felguard. Two more effects wait on a missing mechanic, so an armor gives its armor and resistance alone: Ice Armor's Chilled, which slows an attacker's swings, and the health Demon Armor restores during a fight.
 
 ## How preparation uses them
 
