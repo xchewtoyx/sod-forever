@@ -839,10 +839,231 @@ fn scatter_shot_does_not_stop_later_auto_shots() {
 }
 
 #[test]
+fn improved_tracking_adds_one_percent_hunter_damage_per_rank_to_trackable_targets() {
+    for level in [25, 60] {
+        for (mob_type, trackable) in [
+            (None, true),
+            (Some("MobTypeBeast"), true),
+            (Some("MobTypeMechanical"), false),
+        ] {
+            let prepare = |rank| {
+                let mut request = hunter(&format!("--{rank}"), None);
+                request["level"] = json!(level);
+                prepare_as(&request, |proto| {
+                    if let Some(mob_type) = mob_type {
+                        proto["encounter"]["targets"][0]["mobType"] = json!(mob_type);
+                    }
+                })
+            };
+            let base = prepare(0).player.attack_table.damage_dealt_multiplier;
+            for rank in 1..=5 {
+                let trained = prepare(rank).player.attack_table.damage_dealt_multiplier;
+                let bonus = if trackable {
+                    f64::from(rank) / 100.0
+                } else {
+                    0.0
+                };
+                assert_near(trained / base, 1.0 + bonus, 1e-9, "Improved Tracking");
+            }
+        }
+    }
+}
+
+#[test]
+fn deflection_is_accepted_but_compact_hunters_cannot_receive_target_swings() {
+    for level in [25, 60] {
+        let run = |rank, swinging| {
+            let mut request = hunter(&format!("--0{rank}"), None);
+            request["level"] = json!(level);
+            if swinging {
+                request["target_swing"] = json!({"min_damage": 10, "max_damage": 10, "speed": 2});
+            }
+            simulate(request.to_string().as_bytes())
+        };
+        let base = serde_json::to_value(run(0, false).unwrap()).unwrap();
+        for rank in 0..=5 {
+            assert_eq!(
+                serde_json::to_value(run(rank, false).unwrap()).unwrap(),
+                base
+            );
+            let error = run(rank, true).err().unwrap();
+            assert_eq!(error.code, "unrepresented");
+            assert_eq!(
+                error.message,
+                "player aura \"Defensive State - Trigger\" reacts to the target's swings"
+            );
+        }
+    }
+}
+
+#[test]
+fn savage_strikes_adds_two_points_of_melee_ability_crit_per_rank() {
+    for (level, raptor, mongoose) in [(25, 14262, 1495), (60, 14266, 14271)] {
+        let prepare = |rank| {
+            let mut request = hunter(&format!("--500{rank}"), None);
+            request["level"] = json!(level);
+            prepare_as(&request, |_| {})
+        };
+        let base = prepare(0);
+        for rank in 1..=2 {
+            let trained = prepare(rank);
+            let raptor_hit = |prepared: &PreparedV2| {
+                prepared
+                    .player
+                    .spells
+                    .iter()
+                    .find(|spell| {
+                        spell
+                            .action_id
+                            .as_ref()
+                            .is_some_and(|id| id.spell_id == raptor && id.tag == 1)
+                    })
+                    .unwrap()
+                    .bonus_crit_percent
+            };
+            let bonus = 2.0 * f64::from(rank);
+            assert_near(
+                raptor_hit(&trained) - raptor_hit(&base),
+                bonus,
+                1e-9,
+                "Raptor Strike",
+            );
+            assert_near(
+                spell(&trained, mongoose).bonus_crit_percent
+                    - spell(&base, mongoose).bonus_crit_percent,
+                bonus,
+                1e-9,
+                "Mongoose Bite",
+            );
+            assert_eq!(
+                auto_shot(&trained).bonus_crit_percent,
+                auto_shot(&base).bonus_crit_percent
+            );
+            assert_eq!(
+                trained.player.stats["PhysicalCritPercent"],
+                base.player.stats["PhysicalCritPercent"]
+            );
+        }
+    }
+}
+
+#[test]
+fn survivalist_adds_two_percent_max_health_per_rank() {
+    for level in [25, 60] {
+        let health = |rank| {
+            let mut request = hunter(&format!("--5000{rank}"), None);
+            request["level"] = json!(level);
+            prepare_as(&request, |_| {}).player.stats["Health"]
+        };
+        let base = health(0);
+        for rank in 1..=5 {
+            assert_near(
+                health(rank) / base,
+                1.0 + 0.02 * f64::from(rank),
+                1e-9,
+                "Survivalist",
+            );
+        }
+    }
+}
+
+#[test]
+fn clever_traps_adds_fifteen_percent_damage_per_rank_to_damaging_traps() {
+    for (level, immolation, explosive) in [(36, 14303, 13813), (60, 14305, 14317)] {
+        let prepare = |rank| {
+            let mut request = hunter(&format!("--550000{rank}"), None);
+            request["level"] = json!(level);
+            prepare_as(&request, |_| {})
+        };
+        let base = prepare(0);
+        for rank in 1..=2 {
+            let trained = prepare(rank);
+            let multiplier = 1.0 + 0.15 * f64::from(rank);
+            for id in [immolation, explosive] {
+                let before = spell(&base, id);
+                let after = spell(&trained, id);
+                assert_near(
+                    after.damage_multiplier / before.damage_multiplier,
+                    multiplier,
+                    1e-9,
+                    "trap damage",
+                );
+                assert_eq!(
+                    after.dot.as_ref().unwrap().base_tick_count,
+                    before.dot.as_ref().unwrap().base_tick_count
+                );
+            }
+            assert_eq!(
+                auto_shot(&trained).damage_multiplier,
+                auto_shot(&base).damage_multiplier
+            );
+        }
+    }
+}
+
+#[test]
+fn surefooted_adds_one_point_of_physical_and_spell_hit_per_rank() {
+    for level in [25, 60] {
+        let prepare = |rank| {
+            let mut request = hunter(&format!("--5500000{rank}"), None);
+            request["level"] = json!(level);
+            prepare_as(&request, |_| {})
+        };
+        let base = prepare(0);
+        for rank in 1..=3 {
+            let trained = prepare(rank);
+            for stat in ["PhysicalHitPercent", "SpellHitPercent"] {
+                assert_near(
+                    trained.player.stats[stat] - base.player.stats[stat],
+                    f64::from(rank),
+                    1e-9,
+                    stat,
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn survival_utility_talents_are_accepted_without_changing_the_fight() {
+    for (level, trap, wing_clip) in [(36, 14303, 2974), (60, 14305, 14268)] {
+        for (prefix, max, spell_id) in [
+            ("--55", 5, Some(trap)),
+            ("--55000", 3, Some(wing_clip)),
+            ("--55000000", 1, None),
+        ] {
+            let run = |rank| {
+                let mut request = hunter(&format!("{prefix}{rank}"), None);
+                request["level"] = json!(level);
+                if let Some(id) = spell_id {
+                    request["rotation"] = json!([cast(id)]);
+                }
+                let result = simulate(request.to_string().as_bytes()).unwrap();
+                assert!(result.dps.unwrap() > 0.0, "L{level} {prefix}{rank}");
+                serde_json::to_value(result).unwrap()
+            };
+            let base = run(0);
+            for rank in 1..=max {
+                assert_eq!(run(rank), base, "L{level} {prefix}{rank}");
+            }
+        }
+    }
+}
+
+#[test]
 fn compact_hunters_still_refuse_talents_outside_the_slice() {
-    let error = simulate(hunter("--1", Some("Cat")).to_string().as_bytes())
-        .err()
-        .unwrap();
-    assert_eq!(error.code, "unsupported_talents");
-    assert_eq!(error.message, "unsupported talents: Improved Tracking");
+    for (ranks, names) in [
+        ("111", "Survival Tactics, Predator's Edge, Counterattack"),
+        (
+            "0001111",
+            "Resourcefulness, Expose Prey, Survivalist's Discipline, Strider Kick",
+        ),
+        ("00000001", "Lightning Reflexes"),
+        ("000020001", "Expose Prey, Lacerating Strikes"),
+    ] {
+        let request = hunter(&format!("--555253231{ranks}"), Some("Cat"));
+        let error = simulate(request.to_string().as_bytes()).err().unwrap();
+        assert_eq!(error.code, "unsupported_talents");
+        assert_eq!(error.message, format!("unsupported talents: {names}"));
+    }
 }

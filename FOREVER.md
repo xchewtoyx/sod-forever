@@ -94,7 +94,8 @@ and mana cost reductions and has [Fel Domination](sim/warlock/fel_domination.go)
 summoning casts. The Rust simulator has no summoning casts.
 
 The Rust `forever-sim` CLI accepts all 16 Hunter Beast Mastery talents in tiers 1 to 7
-and all 16 Hunter Marksmanship talents in tiers 1 to 7.
+and all 16 Hunter Marksmanship talents in tiers 1 to 7, plus all nine Survival talents
+in tiers 1 to 3.
 Set `"pet": "Cat"` (or another supported family, such as Wind Serpent or Wolf) at level 10
 or higher to start with a tamed pet. Omit `pet` for no pet. Compact pets start active and
 use a two-second base swing. This is an unverified assumption across families, not a
@@ -118,6 +119,11 @@ Trueshot Aura adds ranged attack power, Mortal Shots increases ranged critical d
 and Rapid Recuperation lets mana regenerate while casting after Serpent Sting lands.
 Barrage and Ranged Weapon Specialization increase shot damage. Scatter Shot and Sniper Shot
 can be used in a custom rotation. See [Marksmanship tiers 4 to 7](mythicsim/docs/mechanics.md#hunter-marksmanship-tiers-4-to-7)
+for details and omitted effects.
+Survival adds Improved Tracking's damage to trackable targets, Savage Strikes' melee
+ability crit, Survivalist's health, Clever Traps' damage and Surefooted's hit. Deflection,
+Entrapment, Improved Wing Clip and Deterrence are accepted without effect in supported
+fights. See [Survival tiers 1 to 3](mythicsim/docs/mechanics.md#hunter-survival-tiers-1-to-3)
 for details and omitted effects.
 Unchecked Hunter talents are still refused. The generated table below records Go support
 separately.

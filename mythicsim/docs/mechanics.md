@@ -4281,6 +4281,26 @@ and the [Forever hotfix tables](../src/prepare/hotfix_113554.rs) where noted.
 | Ranged Weapon Specialization (19507, SpellEffect 696995) | Adds 1/2/3/4/5% damage to ranged weapon attacks, not Serpent Sting. The row restricts the bonus to bows, guns and crossbows. |
 | Sniper Shot (1310687, 1310785, 1310786) | One talent point unlocks the shot. Spell ranks at levels 40/48/58 add 320/450/590 damage to the normalized ranged weapon shot (3 November hotfix, SpellEffects 1340384/1340617/1340619). Each is a four-second cast before ranged haste, costs 365 mana and has a 15 sec cooldown and a 45-yard base maximum range. The engine does not apply the separate 10-yard bonus for up to three charges within 10 sec (SpellEffects 1358438/1358439/1358440); that would require tracking a temporary range modifier for the affected shots. |
 
+## Hunter Survival tiers 1 to 3
+
+The compact CLI uses the existing Hunter engine. Rank values come from
+[ForeverDB's talent text](https://foreverdb.net/data/classes.json) (31 December 2026).
+The [tree](../../ui/core/talents/trees/hunter.json) supplies talent locations and ranks;
+spell IDs below refer to the [client spell rows](../data/spells.jsonl) and
+[rank curves](../data/spell-extras.json).
+
+| Talent | Verified effect and simulation scope |
+| --- | --- |
+| Improved Tracking (24293) | Adds 1/2/3/4/5% to the Hunter's damage, not the pet's, against Beasts, Demons, Dragonkin, Elementals, Giants, Humanoids and Undead. The sim assumes matching tracking is active and treats an unspecified target type as trackable. Mechanical targets receive no bonus. |
+| Deflection (19295) | Adds 1/2/3/4/5 percentage points to parry in Hunter preparation. Accepted without a fight effect: only incoming swings can be parried, and the simulator refuses Hunter fights with incoming swings because it does not model a dodge triggering Defensive State. |
+| Entrapment (19184) | Triggered traps root affected enemies for 1/2/3/4/5 sec. Accepted without effect: the simulated enemies do not move. |
+| Savage Strikes (19159) | Adds 2/4 percentage points of crit to melee abilities such as Raptor Strike and Mongoose Bite, not to auto-attacks or shots. |
+| Survivalist (19255) | Adds 2/4/6/8/10% to the Hunter's maximum health. The generated levelling sheet includes this bonus so calibration does not remove it. |
+| Improved Wing Clip (19228, 19229) | Adds a 7/13/20% chance for Wing Clip to root the target for 5 sec. Accepted without effect: the target does not move. |
+| Clever Traps (19239) | Adds 15/30% damage to Immolation Trap and Explosive Trap. The 15/30% longer Freezing Trap and Frost Trap control effects are not simulated: Freezing Trap does not disable the target, and Frost Trap is not castable. |
+| Surefooted (19290) | Adds 1/2/3 percentage points to physical and spell hit. The 10/20/30% shorter movement impairments have no effect because the target does not apply them. |
+| Deterrence (19263) | A five-minute cooldown granting 25 percentage points of dodge and parry for 10 sec. Accepted without effect: the Hunter engine does not register the cast, and supported Hunter fights have no incoming swings. |
+
 ## Crusader's Wrath (Lightforge 5 and Soulforge 4)
 
 Both sets use trigger 450625 and buff 27499 (+65 spell damage and healing for 10 seconds).
