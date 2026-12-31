@@ -5270,6 +5270,10 @@ pub enum Effect {
         spell_id: i32,
         flat_bonus: f64,
     },
+    ScatterShot {
+        spell_id: i32,
+        weapon_damage_fraction: f64,
+    },
     /// Multi-Shot: one normalized ranged weapon shot on the one target in scope.
     MultiShot {
         spell_id: i32,
@@ -6307,6 +6311,7 @@ impl Effect {
             Effect::BlackBook { .. } => "black_book",
             Effect::HunterSetManaProc { .. } => "hunter_set_mana_proc",
             Effect::SniperShot { .. } => "sniper_shot",
+            Effect::ScatterShot { .. } => "scatter_shot",
             Effect::MultiShot { .. } => "multi_shot",
             Effect::SerpentSting { .. } => "serpent_sting",
             Effect::AspectOfTheHawk { .. } => "aspect_of_the_hawk",

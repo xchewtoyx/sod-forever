@@ -49,6 +49,7 @@ const EFFECTS: &[&str] = &[
     "intimidation",
     "multi_shot",
     "rapid_fire",
+    "scatter_shot",
     "serpent_sting",
     "sniper_shot",
     "summon_hawk",
@@ -70,6 +71,7 @@ fn spell_capability(spell: &Spell) -> Option<&'static str> {
         "aimed_shot" => Some("aimed_shot"),
         "arcane_shot" => Some("arcane_shot"),
         "sniper_shot" => Some("sniper_shot"),
+        "scatter_shot" => Some("scatter_shot"),
         "multi_shot" => Some("multi_shot"),
         "serpent_sting" if spell.dot.is_some() => Some("serpent_sting"),
         "aspect_of_the_hawk" => Some("aspect_of_the_hawk"),
@@ -232,6 +234,7 @@ const OTHER_TARGET_SPELLS: &[&str] = &[
     "aimed_shot",
     "arcane_shot",
     "multi_shot",
+    "scatter_shot",
     "serpent_sting",
     "sniper_shot",
 ];

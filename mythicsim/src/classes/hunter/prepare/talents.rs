@@ -347,7 +347,7 @@ impl Hunter {
         // Tier 5
         self.register_rapid_recuperation(sim);
         self.register_barrage(sim);
-        // Scatter Shot registers nothing.
+        // Scatter Shot is registered with the other shots.
 
         // Tier 6
         self.register_ranged_weapon_specialization(sim);
@@ -424,9 +424,7 @@ impl Hunter {
         if rank == 0 {
             return;
         }
-        // Client 19485's class mask: Auto Shot, Aimed, Arcane and Multi-Shot, Serpent Sting and
-        // Volley, and since 70450 Sniper Shot (Go `MortalShotsIncludesSniperShot`, MythicSim patch
-        // 172).
+        // Client 19485's class mask includes Scatter Shot and, since 70450, Sniper Shot.
         let bonus = spell_data().mortal_shots.fraction_at(rank);
         sim.add_static_mod(
             self.unit,
@@ -443,6 +441,7 @@ impl Hunter {
                 masks::AIMED_SHOT
                     | masks::ARCANE_SHOT
                     | masks::MULTI_SHOT
+                    | masks::SCATTER_SHOT
                     | masks::SERPENT_STING
                     | masks::VOLLEY
                     | masks::SNIPER_SHOT,

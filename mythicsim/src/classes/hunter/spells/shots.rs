@@ -57,6 +57,25 @@ pub(crate) fn arcane_shot<A: Agent>(
     fight.deal_damage_after_travel(spell, result);
 }
 
+pub(crate) fn scatter_shot<A: Agent>(
+    fight: &mut Fight<A>,
+    spell: SpellId,
+    target: Side,
+    fraction: f64,
+) {
+    let weapon = fight.autos.ranged.weapon.clone();
+    let base = fight.weapon_damage(&weapon, fight.ranged_attack_power()) * fraction;
+    let result = fight.calc_physical_damage(
+        spell,
+        target,
+        base,
+        PhysicalOutcome::RangedHitAndCrit { count: true },
+    );
+    fight.cancel_melee_swing(Side::Player);
+    fight.cancel_ranged_swing(Side::Player);
+    fight.deal_damage(spell, result, false);
+}
+
 /// Go RegisterRangedSpell's `CastConfig.CastTime`, which its `ModifyCast` applies.
 pub(crate) fn cast_time<A: Agent>(fight: &Fight<A>, spell: SpellId) -> Option<i64> {
     let cast_time = fight.spells[spell].default_cast.cast_time;

@@ -39,6 +39,7 @@ pub(crate) enum HunterSpell {
     RenatakisCharm,
     ArcaneShot,
     SniperShot,
+    ScatterShot,
     MultiShot,
     SerpentSting,
     AspectOfTheHawk,
@@ -101,6 +102,7 @@ pub(crate) struct HunterAgent {
     /// The set bonus mana procs, in effect order.
     mana_procs: Vec<ManaProc>,
     sniper_shot_bonus: f64,
+    scatter_shot_fraction: f64,
     serpent_sting: Option<SerpentSting>,
     aspect: Option<Rc<AspectOfTheHawk>>,
     rapid_fire: Option<RapidFire>,
@@ -244,6 +246,7 @@ pub(crate) fn spell_behavior(spell: &ExportedSpell) -> Option<HunterSpell> {
         "aimed_shot" => Some(HunterSpell::AimedShot),
         "arcane_shot" => Some(HunterSpell::ArcaneShot),
         "sniper_shot" => Some(HunterSpell::SniperShot),
+        "scatter_shot" => Some(HunterSpell::ScatterShot),
         "multi_shot" => Some(HunterSpell::MultiShot),
         "serpent_sting" if spell.dot.is_some() => Some(HunterSpell::SerpentSting),
         "aspect_of_the_hawk" => Some(HunterSpell::AspectOfTheHawk),
@@ -460,6 +463,12 @@ impl HunterAgent {
                 }
                 Effect::SniperShot { flat_bonus, .. } => {
                     fight.agent.sniper_shot_bonus = *flat_bonus
+                }
+                Effect::ScatterShot {
+                    weapon_damage_fraction,
+                    ..
+                } => {
+                    fight.agent.scatter_shot_fraction = *weapon_damage_fraction;
                 }
                 Effect::SerpentSting {
                     spell_id,
@@ -769,6 +778,10 @@ impl Agent for HunterAgent {
             HunterSpell::SniperShot => {
                 let bonus = fight.agent.sniper_shot_bonus;
                 shots::apply(fight, spell, target, bonus);
+            }
+            HunterSpell::ScatterShot => {
+                let fraction = fight.agent.scatter_shot_fraction;
+                shots::scatter_shot(fight, spell, target, fraction);
             }
             HunterSpell::MultiShot => shots::multi_shot(fight, spell, target),
             HunterSpell::ArcaneShot => {

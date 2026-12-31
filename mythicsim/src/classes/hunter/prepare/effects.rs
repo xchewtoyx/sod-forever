@@ -142,6 +142,14 @@ impl Hunter {
         if let Some(spell) = self.multi_shot {
             effects.push(json!({"kind": "multi_shot", "spell_id": spell_id_of(sim, spell)}));
         }
+        if let Some(spell) = self.scatter_shot {
+            let id = spell_id_of(sim, spell);
+            effects.push(json!({
+                "kind": "scatter_shot", "spell_id": id,
+                "weapon_damage_fraction": row(crate::prepare::spelldata::must_find(id))
+                    .damage_effect().average(character_level()) / 100.0,
+            }));
+        }
         // serpent_sting.go: a ranged hit roll, then after travel a dot whose ticks add a share
         // of ranged attack power.
         if let Some(spell) = self.serpent_sting {
