@@ -1090,20 +1090,391 @@ fn survival_utility_talents_are_accepted_without_changing_the_fight() {
     }
 }
 
+fn later_survival(level: u32, talents: &str) -> Value {
+    let mut request = hunter(talents, None);
+    request["level"] = json!(level);
+    request["spec"] = json!("survival");
+    request["gear"] = json!([25, 2092]);
+    request
+}
+
 #[test]
-fn compact_hunters_still_refuse_talents_outside_the_slice() {
-    for (ranks, names) in [
-        ("111", "Survival Tactics, Predator's Edge, Counterattack"),
+fn compact_hunters_still_refuse_invalid_talents() {
+    for (ranks, message) in [
+        ("300", "Survival Tactics has 3 ranks, maximum is 2"),
         (
-            "0001111",
-            "Resourcefulness, Expose Prey, Survivalist's Discipline, Strider Kick",
+            "000010001",
+            "Lacerating Strikes requires Expose Prey at rank 2",
         ),
-        ("00000001", "Lightning Reflexes"),
-        ("000020001", "Expose Prey, Lacerating Strikes"),
     ] {
-        let request = hunter(&format!("--555253231{ranks}"), Some("Cat"));
+        let request = later_survival(60, &format!("--555253231{ranks}"));
         let error = simulate(request.to_string().as_bytes()).err().unwrap();
-        assert_eq!(error.code, "unsupported_talents");
-        assert_eq!(error.message, format!("unsupported talents: {names}"));
+        assert_eq!(error.code, "talents");
+        assert!(error.message.contains(message), "{}", error.message);
+    }
+}
+
+#[test]
+fn survival_tactics_and_discipline_change_only_traps() {
+    for (level, traps, mongoose) in [
+        (50, [14304, 14316, 1499], 14270),
+        (60, [14305, 14317, 1499], 14271),
+    ] {
+        let prepare = |tactics, discipline| {
+            let request = later_survival(level, &format!("--555253231{tactics}0000{discipline}"));
+            prepare_as(&request, |_| {})
+        };
+        let base = prepare(0, 0);
+        for rank in 1..=2 {
+            let tactics = prepare(rank, 0);
+            let discipline = prepare(0, rank);
+            for id in traps {
+                let before = spell(&base, id);
+                assert_near(
+                    spell(&tactics, id).bonus_hit_percent - before.bonus_hit_percent,
+                    5.0 * f64::from(rank),
+                    1e-9,
+                    "trap hit",
+                );
+                assert_near(
+                    spell(&discipline, id).cd_multiplier,
+                    1.0 - 0.20 * f64::from(rank),
+                    1e-9,
+                    "trap cooldown",
+                );
+            }
+            assert_eq!(
+                spell(&tactics, mongoose).bonus_hit_percent,
+                spell(&base, mongoose).bonus_hit_percent
+            );
+            assert_eq!(
+                spell(&discipline, mongoose).cd_multiplier,
+                spell(&base, mongoose).cd_multiplier
+            );
+        }
+    }
+}
+
+#[test]
+fn predators_edge_changes_melee_crit_damage_and_off_hand_damage_only() {
+    for (level, mongoose, raptor, wing_clip) in
+        [(55, 14270, 14265, 14267), (60, 14271, 14266, 14268)]
+    {
+        let prepare = |rank| {
+            let request = later_survival(level, &format!("55000005001--5502502310{rank}00001"));
+            prepare_as(&request, |_| {})
+        };
+        let base = prepare(0);
+        for rank in 1..=5 {
+            let trained = prepare(rank);
+            for (before, after) in base.player.spells.iter().zip(&trained.player.spells) {
+                assert_eq!(before.action_id, after.action_id);
+                let share = 0.06 * f64::from(rank);
+                let crit = match after.action_id.as_ref() {
+                    Some(id) if id.spell_id == raptor && id.tag == 1 => {
+                        share + share * (1.0 + share)
+                    }
+                    Some(id)
+                        if [mongoose, 1317257, wing_clip, raptor].contains(&id.spell_id)
+                            && id.tag == 0 =>
+                    {
+                        share
+                    }
+                    _ => 0.0,
+                };
+                let off_hand = after
+                    .proc_mask
+                    .iter()
+                    .any(|mask| mask == "ProcMaskMeleeOHAuto");
+                assert_near(
+                    after.crit_multiplier_additive - before.crit_multiplier_additive,
+                    crit,
+                    1e-9,
+                    &format!("crit damage {:?}", after.action_id),
+                );
+                assert_near(
+                    after.damage_multiplier,
+                    before.damage_multiplier
+                        * if off_hand {
+                            1.0 + 0.10 * f64::from(rank)
+                        } else {
+                            1.0
+                        },
+                    1e-9,
+                    &format!("off hand {:?}", after.action_id),
+                );
+            }
+            assert!(trained.player.spells.iter().any(|spell| spell
+                .proc_mask
+                .iter()
+                .any(|mask| mask == "ProcMaskMeleeOHAuto")));
+        }
+    }
+}
+
+#[test]
+fn resourcefulness_reduces_costs_and_procs_only_from_ability_crits() {
+    for (level, trap, mongoose, arcane) in [(50, 14304, 14270, 14285), (60, 14305, 14271, 14287)] {
+        let prepare = |rank| {
+            let request = later_survival(level, &format!("55000005001--550250221000{rank}001"));
+            prepare_as(&request, |_| {})
+        };
+        let modifier = |prepared: &PreparedV2, id| {
+            spell(prepared, id)
+                .cost
+                .as_ref()
+                .unwrap()
+                .additive_percent_modifier
+        };
+        let base = prepare(0);
+        for rank in 1..=2 {
+            let trained = prepare(rank);
+            for id in [trap, mongoose, 1317257] {
+                assert_near(
+                    modifier(&trained, id) - modifier(&base, id),
+                    -0.30 * f64::from(rank),
+                    1e-9,
+                    "mana cost",
+                );
+            }
+            assert_eq!(modifier(&trained, arcane), modifier(&base, arcane));
+            let (aura, chance, regen, spells) = trained
+                .effects
+                .iter()
+                .find_map(|effect| match effect {
+                    Effect::Resourcefulness {
+                        aura,
+                        proc_chance,
+                        regen,
+                        spells,
+                        ..
+                    } => Some((aura, *proc_chance, *regen, spells)),
+                    _ => None,
+                })
+                .unwrap();
+            assert_eq!((chance, regen), (0.5 * f64::from(rank), 0.5));
+            assert_eq!(
+                trained
+                    .player
+                    .auras
+                    .iter()
+                    .find(|a| &a.label == aura)
+                    .unwrap()
+                    .duration_ns,
+                30_000_000_000
+            );
+            let ids: Vec<_> = spells
+                .iter()
+                .map(|&slot| {
+                    trained.player.spells[slot]
+                        .action_id
+                        .as_ref()
+                        .unwrap()
+                        .spell_id
+                })
+                .collect();
+            for id in [mongoose, arcane, 1317257] {
+                assert!(ids.contains(&id));
+            }
+            for id in [0, trap, 1293527] {
+                assert!(!ids.contains(&id));
+            }
+        }
+    }
+}
+
+#[test]
+fn strider_kick_uses_a_normalized_main_hand_swing_and_shares_the_shot_timer() {
+    const KICK: i32 = 1317257;
+    for (level, aimed) in [(50, 20902), (60, 20904)] {
+        let request = |rank| {
+            let mut request = later_survival(level, &format!("--550250231000000{rank}"));
+            request["rotation"] = json!([cast(KICK as u32)]);
+            request["fight_length"] = json!(6);
+            request
+        };
+        let untrained = simulate(request(0).to_string().as_bytes()).unwrap();
+        assert!(untrained
+            .casts
+            .iter()
+            .all(|cast| cast.spell_id != KICK as u32));
+        let mut prepared = prepare_as(&request(1), |proto| {
+            proto["encounter"]["targets"][0]["stats"][30] = json!(0);
+        });
+        let timer = spell(&prepared, KICK).cd.as_ref().unwrap();
+        assert_eq!(timer.duration_ns, 8_000_000_000);
+        for id in [aimed, 2643] {
+            let shot_timer = spell(&prepared, id).cd.as_ref().unwrap();
+            assert_eq!(shot_timer.timer, timer.timer);
+            assert_eq!(shot_timer.duration_ns, 6_000_000_000);
+        }
+        let aura = prepared
+            .player
+            .auras
+            .iter()
+            .find(|a| a.label == "Strider Kick")
+            .unwrap();
+        assert_eq!(aura.duration_ns, 3_000_000_000);
+        assert!(aura
+            .exclusive_memberships
+            .iter()
+            .any(|effect| effect.category == "ActiveMovementSpeed" && effect.priority == 0.30));
+        prepared
+            .player
+            .stats
+            .insert("PhysicalCritPercent".into(), 0.0);
+        prepared
+            .player
+            .stats
+            .insert("PhysicalHitPercent".into(), 100.0);
+        prepared.melee.in_front_of_target = false;
+        prepared.melee.defender_dodge = 0.0;
+        let weapon = &mut prepared.melee.main_hand;
+        weapon.base_damage_min = 30.0;
+        weapon.base_damage_max = 30.0;
+        weapon.swing_speed = 3.0;
+        weapon.normalized_swing_speed = 1.7;
+        let expected = 30.0 + 1.7 * prepared.player.stats["AttackPower"] / 14.0;
+        let logs = hunter_logs(prepared);
+        let base = logs.lines().find_map(|line| {
+            if !line.contains("{SpellID: 1317257} [DEBUG]") {
+                return None;
+            }
+            let (_, damage) = line.split_once("BaseDamage:")?;
+            damage.split_once(',')?.0.parse::<f64>().ok()
+        });
+        assert_near(
+            base.unwrap_or_else(|| panic!("{logs}")),
+            expected,
+            0.051,
+            "normalized kick damage",
+        );
+    }
+}
+
+#[test]
+fn lightning_reflexes_adds_agility_attack_power_and_physical_crit() {
+    for level in [50, 60] {
+        let stats = |rank| {
+            let request = later_survival(level, &format!("--5502502312212221{rank}"));
+            prepare_as(&request, |_| {}).player.stats
+        };
+        let base = stats(0);
+        for rank in 1..=5 {
+            let trained = stats(rank);
+            let factor = 1.0 + 0.03 * f64::from(rank);
+            let agility_gain = trained["Agility"] - base["Agility"];
+            assert_eq!(trained["Agility"], (base["Agility"] * factor).floor());
+            assert_near(
+                trained["AttackPower"] - base["AttackPower"],
+                agility_gain,
+                1e-9,
+                "melee AP",
+            );
+            assert_near(
+                trained["RangedAttackPower"] - base["RangedAttackPower"],
+                agility_gain * 2.0,
+                1e-9,
+                "ranged AP",
+            );
+            assert!(trained["PhysicalCritPercent"] > base["PhysicalCritPercent"]);
+            assert_eq!(trained["SpellCritPercent"], base["SpellCritPercent"]);
+        }
+    }
+}
+
+#[test]
+fn hunters_mark_opens_mongoose_bite_and_only_a_landed_bite_bleeds() {
+    for (level, mongoose, mark) in [(50, 14270, 14324), (60, 14271, 14325)] {
+        let request = |expose, bleed, marked| {
+            let mut request = later_survival(level, &format!("--5552532310000{expose}000{bleed}"));
+            request["rotation"] = json!([cast(mongoose)]);
+            request["fight_length"] = json!(120);
+            if marked {
+                request["debuffs"] = json!(["Hunter's Mark"]);
+            }
+            request
+        };
+        for rank in 1..=2 {
+            let trained = prepare_as(&request(rank, 0, true), |_| {});
+            assert!(trained.effects.iter().any(|effect| matches!(effect,
+                Effect::ExposePrey { proc_chance, marked: true, .. } if *proc_chance == 0.05 * f64::from(rank))));
+            assert!(trained
+                .player
+                .auras
+                .iter()
+                .any(|aura| aura.label == "Defensive State" && aura.duration_ns == 10_000_000_000));
+        }
+        for (expose, bleed, marked, bite_cast, bleed_cast) in [
+            (2, 1, true, true, true),
+            (2, 1, false, false, false),
+            (2, 0, true, true, false),
+            (0, 0, true, false, false),
+        ] {
+            let request = request(expose, bleed, marked);
+            let result = simulate(request.to_string().as_bytes()).unwrap();
+            assert_eq!(
+                result.casts.iter().any(|cast| cast.spell_id == mongoose),
+                bite_cast
+            );
+            assert_eq!(
+                result.casts.iter().any(|cast| cast.spell_id == 1310536),
+                bleed_cast
+            );
+        }
+        let prepared = prepare_as(&request(2, 1, true), |_| {});
+        let dot = spell(&prepared, 1310536).dot.as_ref().unwrap();
+        assert_eq!(
+            (dot.base_tick_count, dot.base_tick_length_ns),
+            (7, 3_000_000_000)
+        );
+        assert!(prepared.effects.iter().any(|effect| matches!(
+            effect,
+            Effect::MongooseBite {
+                lacerating_share: Some(0.4),
+                ..
+            }
+        )));
+        assert!(prepared.target.auras.iter().any(|aura| {
+            aura.active
+                && aura.tag.as_deref() == Some("HuntersMark")
+                && aura
+                    .action_id
+                    .as_ref()
+                    .is_some_and(|id| id.spell_id == mark)
+        }));
+        let logs = hunter_logs(prepared);
+        let windows = event_times(&logs, "Aura gained: {SpellID: 1310726}");
+        let bites = event_times(&logs, &format!("Casting {{SpellID: {mongoose}}}"));
+        let bleeds = event_times(&logs, "Casting {SpellID: 1310536}");
+        assert!(
+            matches!((windows.first(), bites.first(), bleeds.first()),
+                (Some(window), Some(bite), Some(bleed)) if window <= bite && bite <= bleed),
+            "{logs}"
+        );
+    }
+}
+
+#[test]
+fn compact_debuffs_are_optional_but_unknown_names_are_refused() {
+    let mut request = later_survival(60, "");
+    let run = |request: &Value| simulate(request.to_string().as_bytes());
+    let base = serde_json::to_value(run(&request).unwrap()).unwrap();
+    request["debuffs"] = json!([]);
+    assert_eq!(serde_json::to_value(run(&request).unwrap()).unwrap(), base);
+    request["debuffs"] = json!(["Not a debuff"]);
+    let error = run(&request).err().unwrap();
+    assert_eq!(error.code, "debuffs");
+    assert!(error.message.contains("Not a debuff"));
+}
+
+#[test]
+fn counterattack_has_no_effect_without_incoming_swings() {
+    for level in [50, 60] {
+        let run = |rank| {
+            let request = later_survival(level, &format!("--55525323100{rank}"));
+            serde_json::to_value(simulate(request.to_string().as_bytes()).unwrap()).unwrap()
+        };
+        assert_eq!(run(1), run(0));
     }
 }

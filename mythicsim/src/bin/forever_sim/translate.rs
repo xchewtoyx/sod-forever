@@ -199,6 +199,7 @@ pub(super) struct Request<R = Rotation> {
     seed: Option<u64>,
     rotation: Option<R>,
     targets: Option<u32>,
+    debuffs: Option<Vec<String>>,
     target_swing: Option<TargetSwing>,
     /// Whether the player stands behind the target, where it can't parry or block.
     #[serde(default)]
@@ -533,6 +534,14 @@ impl Request {
                 let survivalist = points(2, 4).unwrap_or(0.0);
                 sheet["health"] =
                     json!(sheet["health"].as_f64().unwrap_or(0.0) * (1.0 + 0.02 * survivalist));
+                let reflexes = points(2, 16).unwrap_or(0.0);
+                if reflexes > 0.0 {
+                    let multiplier = 1.0 + 0.03 * reflexes;
+                    sheet["attributes"][1] =
+                        json!(sheet["attributes"][1].as_f64().unwrap_or(0.0) * multiplier);
+                    sheet["meleeCrit"] =
+                        json!(sheet["meleeCrit"].as_f64().unwrap_or(0.0) * multiplier);
+                }
             }
             if class.name == "ClassWarlock" {
                 // Calibration treats the default sheet's mana as the total after talents.
@@ -550,6 +559,12 @@ impl Request {
         let mut stats = [0.0; 31];
         stats[30] = armor;
         let mut raid = json!({"parties": [{"players": [player]}]});
+        for debuff in self.debuffs.iter().flatten() {
+            match key(debuff).as_str() {
+                "huntersmark" => raid["debuffs"]["huntersMark"] = json!(true),
+                _ => return Err(Error::new("debuffs", format!("unknown debuff {debuff:?}"))),
+            }
+        }
         let mut target = json!({"level": target_level, "stats": stats});
         if let Some(swing) = &self.target_swing {
             if swing.min_damage <= 0.0 || swing.max_damage < swing.min_damage {
