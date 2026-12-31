@@ -108,6 +108,14 @@ const SUPPORTED: &[u32] = &[
     105877, // Fire and Brimstone
     105875, // Shadow and Flame, without Soul Shards (docs/mechanics.md)
     105874, // Incinerate
+    104960, // Deadly Aspects
+    104976, // Endurance Training, pet health only (FOREVER.md)
+    104975, // Focused Fire
+    104974, // Improved Aspect of the Monkey, without Aspect of the Monkey (FOREVER.md)
+    104972, // Improved Revive Pet, without Revive Pet (FOREVER.md)
+    104973, // Pathfinding, without Aspect of the Cheetah or Pack (FOREVER.md)
+    104970, // Bestial Swiftness, without its movement bonus (FOREVER.md)
+    104969, // Unleashed Fury
     105958, // Improved Heroic Strike
     105957, // Deflection
     105956, // Improved Rend
