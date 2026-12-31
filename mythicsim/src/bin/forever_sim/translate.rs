@@ -636,7 +636,7 @@ mod tests {
             assert!(!error.message.contains("Precision"));
         }
         let request: Request = serde_json::from_value(json!({
-            "class": "warlock", "level": 36, "talents_string": "055-1-0550050011"
+            "class": "warlock", "level": 36, "talents_string": "055-111-055005"
         }))
         .unwrap();
         let error = request.to_protojson().unwrap_err();
@@ -644,14 +644,14 @@ mod tests {
         assert!(error.message.contains("budget"));
         assert!(error.message.contains("Improved Health Funnel"));
         let request: Request = serde_json::from_value(json!({
-            "class": "warlock", "level": 37, "talents_string": "055-1-0550050011"
+            "class": "warlock", "level": 37, "talents_string": "055-111-055005"
         }))
         .unwrap();
         let error = request.to_protojson().unwrap_err();
         assert_eq!(error.code, "unsupported_talents");
         assert_eq!(
             error.message,
-            "unsupported talents: Improved Health Funnel, Intensity, Agonizing Flames"
+            "unsupported talents: Improved Health Funnel, Improved Imp, Demonic Embrace"
         );
     }
 }
