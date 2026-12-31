@@ -60,6 +60,22 @@ fn levelling_beast_mastery_at_level_30() {
         "no Explosive Trap before 34"
     );
     assert!(!spells(&pack).contains(&1510), "no Volley before 40");
+
+    // Explosive Trap needs five yards and the shots need twelve, so the preset leaves it out:
+    // over 120 seconds against a pack it must not cast at all.
+    let long_pack = run(json!({
+        "class": "hunter", "spec": "beast mastery", "level": 34, "talents_string": "55000015001",
+        "rotation": "levelling", "fight_length": 120, "iterations": 1, "seed": 42, "gear": gear,
+        "targets": 3
+    }));
+    assert!(
+        spells(&long_pack).contains(&2643),
+        "Multi-Shot in a long pack"
+    );
+    assert!(
+        !spells(&long_pack).contains(&13813),
+        "no Explosive Trap at shot range"
+    );
 }
 
 #[test]

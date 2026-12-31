@@ -87,8 +87,11 @@ spellbook. Other specs do not get a levelling preset.
   its talent at 25 in a two-hawk sequence that ends with Arcane Shot, Aimed
   Shot holds for a single target from 20, and Serpent Sting waits for at
   least 12 seconds left. Mend Pet has no engine spell and Intimidation has
-  no condition for a mob turning on the Hunter, so both are left out. A pack
-  is two targets or more: Multi-Shot from 18, Explosive Trap from 34 and
+  no condition for a mob turning on the Hunter, so both are left out.
+  Explosive Trap is left out too: the engine only allows it within five
+  yards, and at the 12 yards the shots need it cast only once, during the
+  opening walk in, in a level 34 pack run over 120 seconds, and never in a
+  level 40 one. A pack is two targets or more: Multi-Shot from 18 and
   Volley from 40 at half mana or more. The sim cannot assign the pet to the
   most dangerous mob or tell that the pet holds a pack.
 
