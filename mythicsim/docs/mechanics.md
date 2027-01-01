@@ -1551,9 +1551,10 @@ the Go goldens and exporter uses. The departures:
   33/66/100% of Intellect into attack power. Shamanistic Focus (1223030) takes 45% off
   Shock and Lightning Shield mana. Elemental Weapons (16266) raises Rockbiter Weapon's
   attack power by 7/13/20%, Windfury Weapon's effect by 13/27/40% and Flametongue and
-  Frostbrand Weapon damage by 5/10/15%. A `forever-sim` request cannot name a weapon imbue
-  yet, so in a command-line run Elemental Weapons' points change no damage; the rank test
-  sets Flametongue Weapon inside the engine to read the 5/10/15%. Stormstrike (17364)
+  Frostbrand Weapon damage by 5/10/15%. A `forever-sim` request names a weapon imbue with
+  `imbue_mh` and, for Enhancement, `imbue_oh`, so in a command-line run Elemental Weapons'
+  points raise the imbued damage; the rank test also sets Flametongue Weapon inside the
+  engine to read the 5/10/15%. Stormstrike (17364)
   strikes for 100% weapon damage and raises the next Lightning Bolt, Chain Lightning or
   Earth Shock by 20%. Earth Shock takes that bonus without spending one of the debuff's
   charges, while Lightning Bolt and Chain Lightning each spend one (`STORMSTRIKE_CONSUMERS`).

@@ -62,7 +62,7 @@ A `forever-sim` request can also set up its targets, at any level. `targets` is 
 
 `execute_phase`, `false` when left out, makes the target's health fall evenly to nothing over the fight. The last fifth is then below 20% health, where Execute and Hammer of Wrath can be cast, and a rotation's `isExecutePhase` reads true. The other health levels a spell or a rotation can ask about, 25%, 35%, 45% and 90%, follow the same line. Without it the target stays at full health until the fight ends.
 
-A Mage or Warlock can choose its armor and a Warlock its demons. Each field is left out by default, which means none:
+A Mage or Warlock can choose its armor, a Warlock its demons and a Shaman its weapon imbues. Each field is left out by default, which means none:
 
 | Field | Class | Values, with the level each is learned at |
 | --- | --- | --- |
@@ -71,8 +71,10 @@ A Mage or Warlock can choose its armor and a Warlock its demons. Each field is l
 | `summon` | Warlock | the demon that fights: `Imp` (1), `Voidwalker` (10), `Succubus` (20), `Felhunter` (30) |
 | `sacrifice_summon` | Warlock | `true` when `summon` was sacrificed before the pull, so it doesn't fight |
 | `pact_sacrifice` | Warlock | the other demon sacrificed before the pull while `summon` fights, for Demonic Pact |
+| `imbue_mh` | Shaman | the main hand weapon's imbue: `Rockbiter Weapon` (1), `Flametongue Weapon` (10), `Frostbrand Weapon` (20), `Windfury Weapon` (30) |
+| `imbue_oh` | Shaman, Enhancement only | the off hand weapon's imbue, with the same values as `imbue_mh` |
 
-The sacrifice's bonus comes from Demonic Sacrifice. `pact_sacrifice` also needs Demonic Pact and a different demon active in `summon`. A value the engine doesn't know or the character is too low for is refused by name, and so is an armor or a demon whose spell `known_spells` leaves out. Not modelled, and refused: Frost Armor before Ice Armor, Demon Skin, Molten Armor, Fel Armor, the Incubus and the Felguard. Two more effects wait on a missing mechanic, so an armor gives its armor and resistance alone: Ice Armor's Chilled, which slows an attacker's swings, and the health Demon Armor restores during a fight.
+The sacrifice's bonus comes from Demonic Sacrifice. `pact_sacrifice` also needs Demonic Pact and a different demon active in `summon`. A value the engine doesn't know or the character is too low for is refused by name, and so is an armor, a demon or an imbue whose spell `known_spells` leaves out. An off hand imbue for a Shaman spec other than Enhancement is refused too, because the engine reads it only there. Not modelled, and refused: Frost Armor before Ice Armor, Demon Skin, Molten Armor, Fel Armor, the Incubus and the Felguard. Two more effects wait on a missing mechanic, so an armor gives its armor and resistance alone: Ice Armor's Chilled, which slows an attacker's swings, and the health Demon Armor restores during a fight.
 
 ## How preparation uses them
 
