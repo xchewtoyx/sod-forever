@@ -1652,6 +1652,18 @@ the Go goldens and exporter uses. The departures:
   request, so builds with either are byte-identical to the same build without, and both
   are accepted on that basis. Setup and Heightened Senses are not accepted: the engine
   models nothing for either, and this build takes neither. No Subtlety rotation is added.
+- The eleven Rogue talents the level 60 compared builds spend that no levelling slice
+  took, accepted so every build ForeverDB compares runs (see `docs/rogue-builds.md`):
+  Mutilate (1241584), the talent spell those builds build with; Seal Fate (a builder
+  crit adds a Combo Point at 33/66/100%, under spell 14195); Relentless Strikes (a
+  finisher restores 25 Energy at 4/8/12/16/20% a Combo Point, under spell 14179);
+  Improved Expose Armor (5/10 Energy off Expose Armor, 1/2 Combo Points back on a five
+  point spend, under spell 14169); and Improved Kidney Shot (its stun takes 5/10% more
+  damage from the Rogue). Six more a fight cannot show are accepted as byte-identical
+  builds without them: Improved Gouge (Gouge cannot be cast), Endurance and Improved
+  Sprint (neither Sprint nor Evasion exists in the sim), Vile Poisons (a request cannot
+  name a poison), Camouflage and Master of Deception (stealth only). At level 60 only
+  the known rank of a spell resolves in a rotation; a lower rank's id casts nothing.
 - The last eight Retribution talents that `forever-sim` accepts, from ForeverDB's per-rank data.
   Two wait on a missing mechanic, so their points change nothing: Turn Evil (1328370) makes Turn
   Undead 0.5/1 seconds quicker with 5/10 seconds less cooldown, and Repentance (20066)

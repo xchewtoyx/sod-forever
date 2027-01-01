@@ -584,7 +584,7 @@ fn adrenaline_rush_casts_only_with_the_talent_and_feeds_strikes() {
 /// The whole level 46 build runs, and a Combat talent outside this slice (Improved
 /// Sprint, which this build never takes) is still refused by name beside it.
 #[test]
-fn whole_level_46_build_runs_and_improved_sprint_is_still_refused() {
+fn whole_level_46_build_runs_and_improved_kick_is_still_refused() {
     let result = simulate(
         past(46, BUILD_46, &[cast(SINISTER_STRIKE)], 20)
             .to_string()
@@ -593,14 +593,10 @@ fn whole_level_46_build_runs_and_improved_sprint_is_still_refused() {
     .unwrap();
     assert!(result.dps.is_some_and(|dps| dps > 0.0));
 
-    let request = past(47, "-3203331012012321551-", &[cast(SINISTER_STRIKE)], 1);
+    let request = past(47, "-3203330012112321551-", &[cast(SINISTER_STRIKE)], 1);
     let error = simulate(request.to_string().as_bytes()).err().unwrap();
     assert_eq!(error.code, "unsupported_talents");
-    assert!(
-        error.message.contains("Improved Sprint"),
-        "{}",
-        error.message
-    );
+    assert!(error.message.contains("Improved Kick"), "{}", error.message);
 }
 
 /// The `levelling` rotation's pack steps follow the guide's levels: Blade Flurry from
@@ -1414,4 +1410,225 @@ fn whole_subtlety_build_runs_and_heightened_senses_is_still_refused() {
         "{}",
         error.message
     );
+}
+
+/// Mutilate, the Assassination finisher-builder (1241584 at level 60).
+const MUTILATE: u32 = 1241584;
+/// Eviscerate as a level 60 Rogue knows it (11300).
+const EVISCERATE_60: u32 = 11300;
+/// Expose Armor as a level 60 Rogue knows it (11198).
+const EXPOSE_ARMOR: u32 = 11198;
+/// Kidney Shot as a level 60 Rogue knows it (8643).
+const KIDNEY_SHOT: u32 = 8643;
+/// Sinister Strike as a level 60 Rogue knows it (11294). At 60 only the known rank
+/// resolves in a rotation; a lower rank's id casts nothing.
+const SINISTER_STRIKE_60: u32 = 11294;
+
+/// The level 60 Mutilate build ForeverDB compares (31 Assassination, 19 Combat,
+/// 1 Subtlety), with the digit at one Assassination position replaced.
+fn mutilate_build(position: usize, rank: char) -> String {
+    let mut talents: Vec<char> = "00530311231251031-32030302020103-001".chars().collect();
+    talents[position] = rank;
+    talents.into_iter().collect()
+}
+
+/// Mutilate is the talent spell: without the point it never casts, with it it strikes
+/// with both daggers.
+#[test]
+fn mutilate_casts_only_with_the_talent() {
+    let rotation = [cast(MUTILATE), cast(SINISTER_STRIKE_60)];
+    let casts_of = |talents: &str| {
+        let mut request = past(60, talents, &rotation, 20);
+        request["gear"] = json!([DAGGER, DAGGER]);
+        simulate(request.to_string().as_bytes())
+            .unwrap()
+            .casts
+            .iter()
+            .filter(|cast| cast.spell_id == MUTILATE)
+            .map(|cast| cast.casts)
+            .sum::<u64>()
+    };
+    assert_eq!(casts_of(&mutilate_build(16, '0')), 0);
+    assert!(casts_of(&mutilate_build(16, '1')) > 0);
+}
+
+/// "Your critical strikes from abilities that add Combo Points have a 33/66/100%
+/// chance to add an additional Combo Point": the grants land under spell 14195 beside
+/// Sinister Strike crits at that rate a rank.
+#[test]
+fn seal_fate_adds_combo_points_to_builder_crits_a_rank() {
+    for rank in 1..=3 {
+        // Lowering Seal Fate would drop Mutilate's tier gate, so Improved Poisons
+        // takes the points back (the compared build spends them there anyway).
+        let talents = format!(
+            "00530311231{}510{}1-32030302020103-001",
+            2 + (3 - rank),
+            rank
+        );
+        let request = past(60, &talents, &[cast(SINISTER_STRIKE_60)], 500);
+        let result = fight(&request, &[]);
+        assert_near(
+            combo_grants(&result, 14195)
+                / number(&hit_action(&result, SINISTER_STRIKE_60)["crits"]),
+            [0.0, 0.33, 0.67, 1.0][rank as usize],
+            0.08,
+            "seal fate",
+        );
+    }
+}
+
+/// "Your finishing moves have a 4/8/12/16/20% chance per Combo Point to restore 25
+/// "Your finishing moves have a 4/8/12/16/20% chance per Combo Point to restore 25
+/// Energy": the refunds land under spell 14179 beside five-Combo-Point Eviscerates, and
+/// Energy per Eviscerate attempt scales with the rank (five times rank 1 at rank 5),
+/// since the chance a rank is the only thing that changes between the builds.
+#[test]
+fn relentless_strikes_restores_energy_to_finishers_a_rank() {
+    let rotation = [
+        cast_if(
+            EVISCERATE_60,
+            json!({"cmp": {
+                "op": "OpGe", "lhs": {"currentComboPoints": {}}, "rhs": {"const": {"val": "5"}}
+            }}),
+        ),
+        cast(SINISTER_STRIKE_60),
+    ];
+    let rate = |rank: u32| {
+        // Lowering Relentless Strikes would drop Seal Fate's tier gate, so Improved
+        // Poisons and Vile Poisons take the points back.
+        let moved: u32 = 5 - rank;
+        let talents = format!(
+            "005303112{}1{}{}1031-32030302020103-001",
+            3 + moved.saturating_sub(3),
+            2 + moved.min(3),
+            rank
+        );
+        let request = past(60, &talents, &rotation, 500);
+        let response = simulate(request.to_string().as_bytes()).unwrap();
+        let eviscerates: u64 = response
+            .casts
+            .iter()
+            .filter(|cast| cast.spell_id == EVISCERATE_60)
+            .map(|cast| cast.casts)
+            .sum();
+        let result = fight(&request, &[]);
+        let restored = player(&result)["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|resource| resource["id"]["spellId"] == 14179)
+            .map_or(0.0, |resource| number(&resource["gain"]));
+        restored / eviscerates as f64
+    };
+    let rank_one = rate(1);
+    assert!(rank_one > 0.0, "relentless strikes rank 1 restored nothing");
+    for rank in 2..=5 {
+        assert_near(
+            rate(rank) / rank_one,
+            f64::from(rank),
+            0.2 * f64::from(rank),
+            "relentless strikes",
+        );
+    }
+}
+
+/// "Reduces the Energy cost of your Expose Armor ability by 5/10, and refunds 1/2
+/// Combo Point": an Expose Armor costs that much less a rank and gives that many
+/// Combo Points back.
+#[test]
+fn improved_expose_armor_cheapens_expose_armor_and_refunds_combo_points() {
+    // The refund hands Combo Points back on a full (five point) spend, so Expose Armor
+    // waits for five.
+    let rotation = [
+        cast_if(
+            EXPOSE_ARMOR,
+            json!({"cmp": {
+                "op": "OpGe", "lhs": {"currentComboPoints": {}}, "rhs": {"const": {"val": "5"}}
+            }}),
+        ),
+        cast(SINISTER_STRIKE_60),
+    ];
+    let run = |rank: u32| fight(&past(60, &format!("0053{rank}"), &rotation, 50), &[]);
+    let base = cost(&run(0), EXPOSE_ARMOR);
+    for rank in 1..=2 {
+        let result = run(rank);
+        assert_near(
+            cost(&result, EXPOSE_ARMOR),
+            base - 5.0 * f64::from(rank),
+            1e-9,
+            "improved expose armor cost",
+        );
+        // The refund hands Combo Points back under spell 14169 on a five point spend;
+        // Expose Armor's own ledger counts its landed casts in its events.
+        let ledger = player(&result)["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|resource| {
+                resource["type"] == "ResourceTypeComboPoints"
+                    && resource["id"]["spellId"] == EXPOSE_ARMOR
+            })
+            .unwrap()
+            .clone();
+        assert_near(
+            combo_grants(&result, 14169) / number(&ledger["events"]),
+            f64::from(rank),
+            1e-9,
+            "improved expose armor refund",
+        );
+    }
+}
+
+/// "Enemies Stunned by your Kidney Shot ability take 5/10% increased damage": a build
+/// whose rotation stuns with Kidney Shot out-damages the same build without the two
+/// points.
+#[test]
+fn improved_kidney_shot_strengthens_damage_into_the_stun() {
+    let rotation = [
+        cast_if(
+            KIDNEY_SHOT,
+            json!({"cmp": {
+                "op": "OpGe", "lhs": {"currentComboPoints": {}}, "rhs": {"const": {"val": "5"}}
+            }}),
+        ),
+        cast(SINISTER_STRIKE_60),
+    ];
+    // Both builds are the compared Assassination build without Seal Fate or Mutilate
+    // (this rotation builds with Sinister Strike), differing only in the Kidney Shot
+    // points.
+    let dps = |talents: &str| {
+        let mut request = past(60, talents, &rotation, 1000);
+        request["gear"] = json!([DAGGER, DAGGER]);
+        simulate(request.to_string().as_bytes())
+            .unwrap()
+            .dps
+            .unwrap()
+    };
+    let without = dps("005303112312510-32030302020103-001");
+    let with = dps("005303112312512-32030302020103-001");
+    assert!(with > without, "{with} against {without}");
+}
+
+/// Talents a `forever-sim` fight at level 60 cannot show, accepted on the same basis
+/// as the levelling ones: Improved Gouge lengthens Gouge, which the sim cannot cast;
+/// Endurance shortens Sprint's and Evasion's cooldowns, and neither spell exists in
+/// the sim; Vile Poisons only moves Poisons, which a request cannot name; Improved
+/// Sprint only removes movement effects on Sprint; Camouflage only moves Stealth's
+/// speed and cooldown; Master of Deception only moves stealth detection. Builds with
+/// any of them are byte-identical to the same build without.
+#[test]
+fn level_sixty_talents_a_fight_cannot_show_do_not_move_it() {
+    let rotation = [cast(SINISTER_STRIKE_60)];
+    for (talents, bare) in [
+        ("3--", "-"),
+        ("-32032002", "-32032"),
+        ("0053032123", "005303212"),
+        ("-3200002", "-32000"),
+        ("--00503", "--005"),
+        ("--03", "--"),
+    ] {
+        let with = simulate(past(60, talents, &rotation, 20).to_string().as_bytes()).unwrap();
+        let without = simulate(past(60, bare, &rotation, 20).to_string().as_bytes()).unwrap();
+        assert_eq!(with.dps, without.dps, "{talents}");
+    }
 }
