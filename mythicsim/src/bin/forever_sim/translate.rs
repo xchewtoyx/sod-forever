@@ -142,6 +142,35 @@ const DEMONS: &[Choice] = &[
     (&["Felhunter"], "Felhunter", 30, &[691]),
 ];
 
+/// The Shaman weapon imbues, with ForeverDB's learned levels and spell ranks
+/// (https://foreverdb.net/data/classes.json).
+const SHAMAN_IMBUES: &[Choice] = &[
+    (
+        &["Rockbiter", "Rockbiter Weapon"],
+        "RockbiterWeapon",
+        1,
+        &[8017, 8018, 8019, 10399, 16314, 16315, 16316],
+    ),
+    (
+        &["Flametongue", "Flametongue Weapon"],
+        "FlametongueWeapon",
+        10,
+        &[8024, 8027, 8030, 16339, 16341, 16342],
+    ),
+    (
+        &["Frostbrand", "Frostbrand Weapon"],
+        "FrostbrandWeapon",
+        20,
+        &[8033, 8038, 10456, 16355, 16356],
+    ),
+    (
+        &["Windfury", "Windfury Weapon"],
+        "WindfuryWeapon",
+        30,
+        &[8232, 8235, 10486, 16362],
+    ),
+];
+
 const HUNTER_PETS: &[&str] = &[
     "Cat",
     "WindSerpent",
@@ -219,6 +248,10 @@ pub(super) struct Request<R = Rotation> {
     sacrifice_summon: bool,
     /// The other demon sacrificed before the pull, for Demonic Pact.
     pact_sacrifice: Option<String>,
+    /// The imbue on a Shaman's main hand weapon, none when left out.
+    imbue_mh: Option<String>,
+    /// The imbue on a Shaman's off hand weapon, Enhancement only, none when left out.
+    imbue_oh: Option<String>,
 }
 
 impl Request {
@@ -250,9 +283,10 @@ impl Request {
     fn class_options(
         &self,
         class: &str,
+        spec: &str,
         levelling: bool,
         known_spells: Option<&[u32]>,
-    ) -> Result<Value, Error> {
+    ) -> Result<(Value, Option<&'static str>), Error> {
         let (armors, demons): (_, &[Choice]) = match class {
             "ClassMage" => (MAGE_ARMORS, &[]),
             "ClassWarlock" => (WARLOCK_ARMORS, DEMONS),
@@ -341,7 +375,51 @@ impl Request {
             }
             options["sacrificeSummon"] = json!(true);
         }
-        Ok(options)
+        let imbues: &[Choice] = if class == "ClassShaman" {
+            SHAMAN_IMBUES
+        } else {
+            &[]
+        };
+        let mut imbue_oh = None;
+        for (field, requested) in [("imbue_mh", &self.imbue_mh), ("imbue_oh", &self.imbue_oh)] {
+            let Some(value) = requested.as_deref() else {
+                continue;
+            };
+            let refuse = |reason: String| Err(Error::new(field, reason));
+            let Some((_, name, level, ranks)) = imbues
+                .iter()
+                .find(|(names, ..)| names.iter().any(|name| key(name) == key(value)))
+            else {
+                return refuse(format!("unknown {class} {field} {value:?}"));
+            };
+            if self.level < *level {
+                return refuse(format!(
+                    "{value:?} is learned at level {level}, the character is {}",
+                    self.level
+                ));
+            }
+            if let Some(known) = known_spells {
+                if !ranks.iter().any(|rank| known.contains(rank)) {
+                    return refuse(format!("known_spells has no rank of {value:?}"));
+                }
+            }
+            if spec != "enhancementShaman" {
+                let hand = if field == "imbue_oh" {
+                    "an off-hand"
+                } else {
+                    "a main-hand"
+                };
+                return refuse(format!(
+                    "{hand} imbue is only for an enhancement shaman, not {spec:?}"
+                ));
+            }
+            if field == "imbue_oh" {
+                imbue_oh = Some(*name);
+            } else {
+                options["imbueMh"] = json!(name);
+            }
+        }
+        Ok((options, imbue_oh))
     }
 
     fn levelling_rotation(&self, class: &str) -> Result<Value, Error> {
@@ -504,9 +582,13 @@ impl Request {
             });
         }
         let known_spells = levelling_book.as_deref().or(self.known_spells.as_deref());
-        player[spec] = json!({"options": {
-            "classOptions": self.class_options(class.name, levelling, known_spells)?
-        }});
+        let (class_options, imbue_oh) =
+            self.class_options(class.name, spec, levelling, known_spells)?;
+        let mut spec_options = json!({"classOptions": class_options});
+        if let Some(imbue_oh) = imbue_oh {
+            spec_options["imbueOh"] = json!(imbue_oh);
+        }
+        player[spec] = json!({"options": spec_options});
         if let Some(spells) = known_spells {
             player["knownSpells"] = json!(spells);
         }

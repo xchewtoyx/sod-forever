@@ -309,9 +309,7 @@ pub(crate) fn new_shaman(
         .sdm
         .add_stat_dependency(Stat::Strength, Stat::AttackPower, 2.0);
     // 16361, 333 at 60.
-    let windfury_ap_bonus = spell_data()
-        .windfury_weapon_triggered
-        .highest()
+    let windfury_ap_bonus = spell_data::windfury_weapon_triggered()
         .effect_n(1)
         .average(crate::prepare::levels::character_level());
 

@@ -31,6 +31,15 @@ pub(crate) struct SpellData {
     pub fire_nova_triggered: Ladder,
     pub flame_shock: Ladder,
     pub flametongue_totem: Ladder,
+    /// Rockbiter Weapon's ranks, the imbue a spellbook lists; each rank's passive is the row
+    /// [`rockbiter_weapon_passive`] pairs with it.
+    pub rockbiter_weapon: Ladder,
+    /// Frostbrand Weapon's ranks, the imbue a spellbook lists; each rank's hit is the attack
+    /// row [`frostbrand_weapon_attack`] pairs with it.
+    pub frostbrand_weapon: Ladder,
+    /// Windfury Weapon's ranks, the imbue a spellbook lists; each rank's effect is the row
+    /// [`windfury_weapon_triggered`] pairs with it.
+    pub windfury_weapon: Ladder,
     /// Flametongue Weapon's ranks, the imbue a spellbook lists; each rank's hit is the proc row
     /// [`flametongue_weapon_proc`] pairs with it.
     pub flametongue_weapon: Ladder,
@@ -97,10 +106,47 @@ fn paired_rank(ladder: &Ladder, triggered: &[i32]) -> i32 {
 
 /// Each Flametongue Weapon rank's hit, "Flametongue Weapon Proc" ranks 1 to 6.
 const FLAMETONGUE_WEAPON_PROCS: [i32; 6] = [8026, 8028, 8029, 10445, 16343, 16344];
+/// Each Rockbiter Weapon rank's passive, "Rockbiter Weapon (Passive)" ranks 1 to 7: the
+/// client rows carry the same rank and spell level as the imbue's own ranks 1 to 7.
+const ROCKBITER_WEAPON_PASSIVES: [i32; 7] = [10400, 15567, 15568, 15569, 16311, 16312, 16313];
+/// Each Frostbrand Weapon rank's hit, "Frostbrand Attack" ranks 1 to 5: the same rank and
+/// spell level as the imbue's own ranks 1 to 5.
+const FROSTBRAND_WEAPON_ATTACKS: [i32; 5] = [8034, 8037, 10458, 16352, 16353];
+/// Each Windfury Weapon rank's triggered row, ranks 1 to 4: the same rank and spell level
+/// as the imbue's own ranks 1 to 4.
+const WINDFURY_WEAPON_TRIGGERED: [i32; 4] = [8233, 8236, 10484, 16361];
 /// Each Magma Totem rank's pulse (Magma Totem 8187 and on, 20 to 73 a pulse).
 const MAGMA_TOTEM_PULSES: [i32; 4] = [8187, 10579, 10580, 10581];
 /// Each Lightning Shield rank's orb (13 to 178 a discharge).
 const LIGHTNING_SHIELD_ORBS: [i32; 7] = [26364, 26365, 26366, 26367, 26369, 26370, 26363];
+
+/// The passive of the Rockbiter Weapon rank the character knows: rank 7's (16313) at level 60.
+pub(crate) fn rockbiter_weapon_passive() -> &'static Spell {
+    let data = spell_data();
+    data.rockbiter_weapon_triggered.by_id(paired_rank(
+        &data.rockbiter_weapon,
+        &ROCKBITER_WEAPON_PASSIVES,
+    ))
+}
+
+/// The hit of the Frostbrand Weapon rank the character knows: rank 5's (16353) at level 60.
+pub(crate) fn frostbrand_weapon_attack() -> &'static Spell {
+    let data = spell_data();
+    data.frostbrand_weapon_triggered.by_id(paired_rank(
+        &data.frostbrand_weapon,
+        &FROSTBRAND_WEAPON_ATTACKS,
+    ))
+}
+
+/// The triggered row of the Windfury Weapon rank the character knows: rank 4's (16361) at
+/// level 60.
+pub(crate) fn windfury_weapon_triggered() -> &'static Spell {
+    let data = spell_data();
+    data.windfury_weapon_triggered.by_id(paired_rank(
+        &data.windfury_weapon,
+        &WINDFURY_WEAPON_TRIGGERED,
+    ))
+}
 
 /// The hit of the Flametongue Weapon rank the character knows: rank 6's (16344) at level 60.
 pub(crate) fn flametongue_weapon_proc() -> &'static Spell {
@@ -161,6 +207,9 @@ pub(crate) fn spell_data() -> &'static SpellData {
         fire_nova_triggered: Ladder::ranked(&[408423, 408424, 408426, 408427, 408428]),
         flame_shock: Ladder::ranked(&[8050, 8052, 8053, 10447, 10448, 29228]),
         flametongue_totem: Ladder::ranked(&[8227, 8249, 10526, 16387]),
+        rockbiter_weapon: Ladder::ranked(&[8017, 8018, 8019, 10399, 16314, 16315, 16316]),
+        frostbrand_weapon: Ladder::ranked(&[8033, 8038, 10456, 16355, 16356]),
+        windfury_weapon: Ladder::ranked(&[8232, 8235, 10486, 16362]),
         flametongue_weapon: Ladder::ranked(&[8024, 8027, 8030, 16339, 16341, 16342]),
         flametongue_weapon_triggered: Ladder::ranked(&[
             8026, 8028, 8029, 10444, 10445, 16343, 16344, 29469, 29470,
@@ -255,5 +304,26 @@ mod tests {
             )),
             (8026, 26364)
         );
+    }
+
+    /// Each imbue's triggered row is the known rank's: the top rank at level 60, the level's
+    /// rank below it, and the trained rank when a spellbook names an older one.
+    #[test]
+    fn an_imbues_triggered_row_is_the_known_ranks() {
+        let ids = || {
+            (
+                rockbiter_weapon_passive().id,
+                frostbrand_weapon_attack().id,
+                windfury_weapon_triggered().id,
+            )
+        };
+        assert_eq!(ids(), (16313, 16353, 16361));
+        assert_eq!(at(30, None, ids), (15569, 8037, 8233));
+        // A level 26 shaman whose book lists only Rockbiter Weapon rank 1 (8017).
+        assert_eq!(at(26, Some(&[8017]), ids).0, 10400);
+        // A level 40 shaman whose book lists only Frostbrand Weapon rank 1 (8033).
+        assert_eq!(at(40, Some(&[8033]), ids).1, 8034);
+        // A level 50 shaman whose book lists only Windfury Weapon rank 1 (8232).
+        assert_eq!(at(50, Some(&[8232]), ids).2, 8233);
     }
 }

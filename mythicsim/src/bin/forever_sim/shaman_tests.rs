@@ -407,6 +407,135 @@ fn whole_level_26_builds_run() {
     assert!(number(&action(&result, STORMSTRIKE)["casts"]) > 0.0);
 }
 
+/// A named imbue reaches the engine where it reads it: the main hand in the class options,
+/// the off hand beside them for Enhancement, and no field leaves both unset.
+#[test]
+fn a_named_imbue_reaches_the_engine_on_each_hand() {
+    for (name, engine) in [
+        ("Rockbiter Weapon", "RockbiterWeapon"),
+        ("Flametongue", "FlametongueWeapon"),
+        ("Frostbrand Weapon", "FrostbrandWeapon"),
+    ] {
+        let mut request = enhancement("-0550300", &[], 1);
+        request["imbue_mh"] = json!(name);
+        request["imbue_oh"] = json!(name);
+        let request: translate::Request = serde_json::from_value(request).unwrap();
+        let (proto, _) = request.to_protojson().unwrap();
+        let options = &proto["raid"]["parties"][0]["players"][0]["enhancementShaman"]["options"];
+        assert_eq!(options["classOptions"]["imbueMh"], json!(engine), "{name}");
+        assert_eq!(options["imbueOh"], json!(engine), "{name}");
+    }
+    let mut request = enhancement("-0550300", &[], 1);
+    request["level"] = json!(30);
+    request["imbue_mh"] = json!("Windfury Weapon");
+    let request: translate::Request = serde_json::from_value(request).unwrap();
+    let (proto, _) = request.to_protojson().unwrap();
+    let options = &proto["raid"]["parties"][0]["players"][0]["enhancementShaman"]["options"];
+    assert_eq!(options["classOptions"]["imbueMh"], json!("WindfuryWeapon"));
+    let request: translate::Request =
+        serde_json::from_value(enhancement("-0550300", &[], 1)).unwrap();
+    let (data, _) = request.to_protojson().unwrap();
+    let player = &data["raid"]["parties"][0]["players"][0];
+    assert_eq!(
+        player["enhancementShaman"]["options"]["classOptions"],
+        json!({})
+    );
+    assert!(player["enhancementShaman"]["options"]
+        .get("imbueOh")
+        .is_none());
+}
+
+/// At level 26 each imbue the build can know raises its damage, and each rank of Elemental
+/// Weapons raises it again. Windfury Weapon is learned at 30, so it is refused here.
+#[test]
+fn each_known_imbue_raises_damage_with_elemental_weapons() {
+    let dps = |imbue: Option<&str>, rank: u32| {
+        let mut request = enhancement(&format!("-055030{rank}"), &[], 200);
+        if let Some(imbue) = imbue {
+            request["imbue_mh"] = json!(imbue);
+        }
+        simulate(request.to_string().as_bytes())
+            .unwrap()
+            .dps
+            .unwrap()
+    };
+    let bare = dps(None, 0);
+    assert_eq!(dps(None, 3), bare, "Elemental Weapons with no imbue");
+    for imbue in [
+        "Rockbiter Weapon",
+        "Flametongue Weapon",
+        "Frostbrand Weapon",
+    ] {
+        let mut last = dps(Some(imbue), 0);
+        assert!(last > bare, "{imbue}: {last} over no imbue {bare}");
+        for rank in 1..=3 {
+            let trained = dps(Some(imbue), rank);
+            assert!(trained > last, "{imbue} rank {rank}: {trained} over {last}");
+            last = trained;
+        }
+    }
+}
+
+/// The imbue hit is the known rank's: at 26 Flametongue Weapon rank 3 (8030) hits with its
+/// rank 3 proc (8029), as the spellbook ladder's highest rank for the level.
+#[test]
+fn a_level_26_flametongue_imbue_hits_with_its_known_rank() {
+    let mut request = enhancement("-0550300", &[], 200);
+    request["imbue_mh"] = json!("Flametongue Weapon");
+    let result = fight(&request, &[]);
+    // Rank 3's proc is 8029, and no other rank's proc lands a hit.
+    for proc in [8026, 8028, 8029, 10445, 16343, 16344] {
+        let landed = player(&result)["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|action| action["id"]["spellId"] == proc)
+            .flat_map(|action| action["targets"].as_array().unwrap())
+            .any(|target| target["hitRange"].is_object());
+        assert_eq!(landed, proc == FLAMETONGUE_HIT, "proc {proc}");
+    }
+    // Rank 3's fixed hit at level 26, where a lower rank's reads smaller.
+    assert_near(
+        number(&hit_action(&result, FLAMETONGUE_HIT)["hitRange"]["max"]),
+        16.468,
+        0.001,
+        "flametongue rank 3 hit",
+    );
+}
+
+/// A spellbook that lists only an older imbue rank gets that rank's effect, not the
+/// level's: Rockbiter's attack power, Frostbrand's hit and Windfury's bonus all follow
+/// the trained rank, while no spellbook keeps the level's rank.
+#[test]
+fn an_imbue_uses_the_trained_rank_not_the_levels() {
+    let dps = |level: u32, imbue: &str, book: Option<u32>| {
+        let mut request = json!({
+            "class": "shaman", "level": level, "spec": "enhancement", "gear": [AXE],
+            "talents_string": "-0550300", "fight_length": 60,
+            "rotation": [], "iterations": 200, "imbue_mh": imbue
+        });
+        if let Some(spell) = book {
+            request["known_spells"] = json!([spell]);
+        }
+        simulate(request.to_string().as_bytes())
+            .unwrap()
+            .dps
+            .unwrap()
+    };
+    // Rockbiter rank 1 (8017) at 26, where the level knows rank 4 (10399).
+    assert!(dps(26, "Rockbiter Weapon", Some(8017)) < dps(26, "Rockbiter Weapon", None));
+    assert_near(
+        dps(26, "Rockbiter Weapon", Some(10399)),
+        dps(26, "Rockbiter Weapon", None),
+        1e-9,
+        "rockbiter trained rank 4",
+    );
+    // Frostbrand rank 1 (8033) at 40, where the level knows rank 3 (10456).
+    assert!(dps(40, "Frostbrand Weapon", Some(8033)) < dps(40, "Frostbrand Weapon", None));
+    // Windfury rank 1 (8232) at 50, where the level knows rank 3 (10486).
+    assert!(dps(50, "Windfury Weapon", Some(8232)) < dps(50, "Windfury Weapon", None));
+}
+
 /// A Shaman talent outside the accepted twelve is still refused by name.
 #[test]
 fn unsupported_talents_are_still_refused_by_name() {

@@ -293,7 +293,7 @@ impl Shaman {
 
     /// Go `newFrostbrandImbueSpell`.
     fn new_frostbrand_imbue_spell(&self, sim: &mut Sim, unit: UnitId) {
-        let imbue = spell_data().frostbrand_weapon_triggered.highest();
+        let imbue = super::spell_data::frostbrand_weapon_attack();
         sim.register_spell(
             unit,
             SpellConfig {
@@ -408,7 +408,7 @@ impl Shaman {
         self.register_rockbiter_threat(sim, unit);
 
         let data = spell_data();
-        let imbue = data.rockbiter_weapon_triggered.highest();
+        let imbue = super::spell_data::rockbiter_weapon_passive();
         let attack_power = imbue
             .effect(dbcenums::A_MOD_ATTACK_POWER, 0)
             .average(character_level())
