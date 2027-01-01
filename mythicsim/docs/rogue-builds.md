@@ -15,7 +15,9 @@ ForeverDB publishes for the tree in
 [sim-defaults](https://foreverdb.net/data/sim-defaults.json), except that Assassination's
 two weapons are daggers here (272843 and 234582 in place of its sword and axe), so
 Mutilate itself casts where a build takes it. The rotation is ForeverDB's modelled
-priority list for the tree, transcribed in the script. The fight is 250 seconds against
+priority list for the tree, transcribed in the script, except that Assassination's
+builder follows the build: Mutilate for the two builds that take it, Sinister Strike
+for the one that does not. The fight is 250 seconds against
 a level 62 target from behind; ForeverDB's boss is level 63. The error is the standard
 error of ten runs of 500 fights, and builds within three errors of the difference share
 a rank. "Never cast" means less than one cast in ten fights.
@@ -24,8 +26,8 @@ a rank. "Never cast" means less than one cast in ten fights.
 
 | Build | Talents | Here | ForeverDB | Rank here | Rank there | Never cast |
 | --- | --- | --- | --- | --- | --- | --- |
-| Icy Veins, Wowhead PvE | `00530311231251031-32030302020103-001` | 257.1 ± 0.1 | 763.31 | 1 | 1 |  |
-| Wowhead PvP 2 | `30520021251301231-3203-0250300011` | 189.7 ± 0.1 | 596.71 | 2 | 2 |  |
+| Icy Veins, Wowhead PvE | `00530311231251031-32030302020103-001` | 294.6 ± 0.1 | 763.31 | 1 | 1 |  |
+| Wowhead PvP 2 | `30520021251301231-3203-0250300011` | 228.5 ± 0.1 | 596.71 | 2 | 2 |  |
 | Wowhead PvP 1 | `32501020201-3203002202-023213231020101` | 176.0 ± 0.1 | 514.76 | 3 | 3 |  |
 
 ### Combat

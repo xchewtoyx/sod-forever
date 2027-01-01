@@ -36,9 +36,11 @@ def cast(spell, when=None):
 # 1 January 2027), at level 60 spell ranks. Its poisons, raid buffs and consumables have
 # no field in a forever-sim request and are left out (the doc has the list). Slice and
 # Dice is 6774, Eviscerate 11300, Sinister Strike 11294, Backstab 11281, Shank 1329549.
-def assassination():
+# Assassination's builder is per build: Mutilate (1241584) where the build takes it and
+# wears the daggers, Sinister Strike where it does not.
+def assassination(builder):
     return [cast(14177, points("OpGe", 5)), cast(11300, points("OpGe", 5)),
-            cast(6774, every(no(up(6774)), points("OpGe", 4))), cast(1329549), cast(11294)]
+            cast(6774, every(no(up(6774)), points("OpGe", 4))), cast(1329549), cast(builder)]
 
 
 def combat(builder):
@@ -71,9 +73,9 @@ GEAR = {
 # publish with the same talents share a row.
 BUILDS = {
     "Assassination": [
-        ("Icy Veins, Wowhead PvE", "00530311231251031-32030302020103-001", 763.31, assassination()),
-        ("Wowhead PvP 2", "30520021251301231-3203-0250300011", 596.71, assassination()),
-        ("Wowhead PvP 1", "32501020201-3203002202-023213231020101", 514.76, assassination()),
+        ("Icy Veins, Wowhead PvE", "00530311231251031-32030302020103-001", 763.31, assassination(1241584)),
+        ("Wowhead PvP 2", "30520021251301231-3203-0250300011", 596.71, assassination(1241584)),
+        ("Wowhead PvP 1", "32501020201-3203002202-023213231020101", 514.76, assassination(11294)),
     ],
     "Combat": [
         ("Icy Veins Sinister Strike", "00530320201-3200132202012321551", 639.5, combat(11294)),
@@ -99,12 +101,23 @@ class Sim:
 
     def __call__(self, request):
         means, casts = [], collections.Counter()
-        for seed in range(1, 10 * self.iterations, self.iterations):
+        for seed in [1 + step * self.iterations for step in range(10)]:
             body = {"iterations": self.iterations, "seed": seed, **request}
             run = subprocess.run(
                 [self.binary], input=json.dumps(body), capture_output=True, text=True
             )
-            result = json.loads(run.stdout)
+            if run.returncode:
+                raise SystemExit(
+                    f"{request['talents_string']}: simulator exited {run.returncode}: "
+                    f"{run.stderr.strip()}"
+                )
+            try:
+                result = json.loads(run.stdout)
+            except json.JSONDecodeError:
+                raise SystemExit(
+                    f"{request['talents_string']}: simulator printed no JSON: "
+                    f"{run.stdout.strip()[:200]}"
+                ) from None
             if result["error"]:
                 raise SystemExit(f"{request['talents_string']}: {result['error']}")
             means.append(result["dps"])
