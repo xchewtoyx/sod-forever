@@ -1613,8 +1613,11 @@ the Go goldens and exporter uses. The departures:
   Endurance and Improved Kick) stay refused.
 - The ten Assassination Rogue talents that `forever-sim` accepts, the levelling build that
   reaches Venom at level 30, from ForeverDB's per-rank data. Malice (14138) adds 1/2/3/4/5%
-  crit; read at level 60 in the test, where the prepared crit states the percent as the
-  talent writes it, because below 60 the engine's crit curve scales every source of crit.
+  crit. Below level 60 the generated character sheet carries Malice's crit too
+  (`translate.rs`), so calibrating crit per Agility does not solve the talent away; the
+  tests read the prepared crit at level 30 and at level 60. The levelling Shank threshold
+  also follows the bar: 80, lowered by 3 a Flash of Steel point and raised by 5 a Vigor
+  point, so a cast never overflows it.
   Ruthlessness (14161) gives a finisher a 20/40/60% chance to add a Combo Point, and
   Improved Slice and Dice adds 15/30/45% to Slice and Dice's duration. Vigor adds 5/10
   maximum Energy. Blood Splatter (1329256) adds 6 sec to Rupture and 9 sec to Garrote.

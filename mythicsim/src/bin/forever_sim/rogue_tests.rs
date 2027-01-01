@@ -667,6 +667,60 @@ fn levelling_shank_threshold_follows_flash_of_steel() {
         );
     }
 }
+/// The same rule with Vigor: each rank adds 5 Energy to the bar, so it raises the
+/// threshold by 5 (90 with two and no Flash of Steel, 75 with two and five).
+#[test]
+fn levelling_shank_threshold_follows_vigor() {
+    for (talents, level, expected) in [
+        ("0151032-3203330012012321501-", 53, "90"),
+        ("0151032-3203330012012321551-", 58, "75"),
+    ] {
+        let mut request = past(level, talents, &[], 1);
+        request["rotation"] = json!("levelling");
+        let request: super::translate::Request = serde_json::from_value(request).unwrap();
+        let (proto, _) = request.to_protojson().unwrap();
+        let lines = proto["raid"]["parties"][0]["players"][0]["rotation"]["priorityList"]
+            .as_array()
+            .unwrap();
+        let shank = lines
+            .iter()
+            .find(|line| {
+                line.pointer("/action/castSpell/spellId/spellId")
+                    .and_then(Value::as_u64)
+                    == Some(1329549)
+            })
+            .unwrap();
+        assert_eq!(
+            shank["action"]["condition"]["cmp"]["rhs"]["const"]["val"],
+            json!(expected),
+            "{talents}"
+        );
+    }
+}
+
+/// Malice below level 60: the generated character sheet carries the talent's crit, so
+/// calibrating crit per Agility does not solve Malice away, and the prepared player's
+/// crit rises a rank at level 30 as it does at level 60.
+#[test]
+fn malice_adds_crit_below_level_60() {
+    let crit = |rank: u32| {
+        stats(&assassination(
+            &format!("00{rank}--"),
+            &[cast(SINISTER_STRIKE)],
+            1,
+        ))("PhysicalCritPercent")
+    };
+    let untalented = crit(0);
+    for rank in 1..=5 {
+        assert_near(
+            crit(rank) - untalented,
+            f64::from(rank),
+            1e-9,
+            "malice below 60",
+        );
+    }
+}
+
 /// Cold Blood, the Assassination cooldown.
 const COLD_BLOOD: u32 = 14177;
 /// The Venom aura Venom puts up (1310703).
@@ -687,9 +741,7 @@ fn assassination(talents: &str, rotation: &[Value], iterations: u32) -> Value {
 const ASSASSINATION_30: &str = "01510321201401--";
 
 /// "Increases your critical strike chance with all attacks and Poisons by 1/2/3/4/5%":
-/// the prepared player's crit rises a rank. Read at level 60, where the prepared crit
-/// states the percent as the talent writes it; below 60 the engine's crit curve scales
-/// every source of crit, Malice and Agility alike.
+/// the prepared player's crit rises a rank.
 #[test]
 fn malice_adds_crit_a_rank() {
     let crit = |rank: u32| {

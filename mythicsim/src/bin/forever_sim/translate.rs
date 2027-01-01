@@ -471,15 +471,23 @@ impl Request {
             // The guide's Shank rule is "won't overflow your bar": rank two with no
             // Flash of Steel nets 20 Energy, so the preset casts below 80. Each Flash of
             // Steel point adds 3 to what a cast brings back, so the same rule lowers the
-            // threshold by 3 a point (65 with five). Combat is the second tree and Flash
-            // of Steel its eighteenth talent in the decoded string.
+            // threshold by 3 a point (65 with five). Each Vigor point adds 5 to the bar
+            // itself, so it raises the threshold by 5 a point. Combat is the second tree
+            // and Flash of Steel its eighteenth talent in the decoded string; Vigor is
+            // Assassination's seventh.
             let flash = talents
                 .split('-')
                 .nth(1)
                 .and_then(|tree| tree.chars().nth(17))
                 .and_then(|digit| digit.to_digit(10))
                 .unwrap_or(0);
-            if flash > 0 {
+            let vigor = talents
+                .split('-')
+                .next()
+                .and_then(|tree| tree.chars().nth(6))
+                .and_then(|digit| digit.to_digit(10))
+                .unwrap_or(0);
+            if flash > 0 || vigor > 0 {
                 if let Some(actions) = rotation["priorityList"].as_array_mut() {
                     for line in actions.iter_mut() {
                         if line
@@ -488,7 +496,7 @@ impl Request {
                             == Some(1329549)
                         {
                             line["action"]["condition"]["cmp"]["rhs"]["const"]["val"] =
-                                json!((80 - 3 * flash).to_string());
+                                json!((80 - 3 * flash + 5 * vigor).to_string());
                         }
                     }
                 }
@@ -660,6 +668,10 @@ impl Request {
                 "ClassPaladin" => {
                     let conviction = 2.0 * points(2, 3).unwrap_or(0.0); // Conviction
                     (conviction, conviction)
+                }
+                "ClassRogue" => {
+                    let malice = points(0, 2).unwrap_or(0.0); // Malice
+                    (malice, malice)
                 }
                 _ => (0.0, 0.0),
             };
