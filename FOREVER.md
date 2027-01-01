@@ -312,19 +312,19 @@ separately.
 | Assassination | Remorseless Attacks | 105723 |  | modelled |
 | Assassination | Malice | 105722 |  | modelled |
 | Assassination | Ruthlessness | 105721 |  | modelled |
-| Assassination | Improved Expose Armor | 105717 |  | not modelled |
+| Assassination | Improved Expose Armor | 105717 |  | modelled |
 | Assassination | Improved Slice and Dice | 105739 |  | modelled |
 | Assassination | Vigor | 105720 |  | modelled |
 | Assassination | Blood Splatter | 105718 | yes | modelled |
 | Assassination | Lethality | 105716 |  | modelled |
-| Assassination | Vile Poisons | 105714 |  | not modelled |
+| Assassination | Vile Poisons | 105714 |  | modelled |
 | Assassination | Cold Blood | 105715 |  | modelled |
 | Assassination | Improved Poisons | 105713 |  | modelled |
-| Assassination | Relentless Strikes | 113633 |  | not modelled |
+| Assassination | Relentless Strikes | 113633 |  | modelled |
 | Assassination | Venom | 105712 | yes | modelled |
-| Assassination | Improved Kidney Shot | 105711 |  | not modelled |
-| Assassination | Seal Fate | 105710 |  | not modelled |
-| Assassination | Mutilate | 105709 |  | not modelled |
+| Assassination | Improved Kidney Shot | 105711 |  | modelled |
+| Assassination | Seal Fate | 105710 |  | modelled |
+| Assassination | Mutilate | 105709 |  | modelled |
 | Combat | Coup de Grace | 105708 |  | modelled |
 | Combat | Efficient Strikes | 105741 |  | modelled |
 | Combat | Lightning Reflexes | 113398 |  | not modelled |
@@ -332,7 +332,7 @@ separately.
 | Combat | Deflection | 105738 |  | modelled |
 | Combat | Precision | 105737 |  | modelled |
 | Combat | Improved Sprint | 105732 |  | no sim effect |
-| Combat | Endurance | 105736 |  | not modelled |
+| Combat | Endurance | 105736 |  | no sim effect |
 | Combat | Riposte | 105735 |  | modelled |
 | Combat | Composure | 105759 | yes | modelled |
 | Combat | Improved Kick | 105733 |  | no sim effect |

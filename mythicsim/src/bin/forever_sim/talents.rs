@@ -346,6 +346,17 @@ const SUPPORTED: &[u32] = &[
     105748, // Hemorrhage
     105750, // Boot Knife
     110866, // Death Mark
+    105742, // Improved Gouge
+    105717, // Improved Expose Armor
+    105714, // Vile Poisons, poisons only (docs/mechanics.md)
+    113633, // Relentless Strikes
+    105711, // Improved Kidney Shot
+    105710, // Seal Fate
+    105709, // Mutilate
+    105732, // Improved Sprint, movement only (docs/mechanics.md)
+    105736, // Endurance
+    105761, // Master of Deception, stealth detection only (docs/mechanics.md)
+    105756, // Camouflage, stealth only (docs/mechanics.md)
 ];
 
 #[derive(Deserialize)]
