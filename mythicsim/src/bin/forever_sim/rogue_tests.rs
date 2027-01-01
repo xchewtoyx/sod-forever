@@ -773,9 +773,8 @@ fn ruthlessness_returns_combo_points_a_rank() {
     }
 }
 
-/// Remorseless Attacks (after a kill) and Improved Poisons (poisons only) have no fight
-/// to show in a `forever-sim` request: the target never dies, and a request cannot name a
-/// poison. A build with either is byte-identical to one without.
+/// Remorseless Attacks (after a kill) has no fight to show, and Improved Poisons changes
+/// nothing when a request names no poison. A build with either is byte-identical to one without.
 #[test]
 fn remorseless_and_improved_poisons_do_not_move_a_fight() {
     let rotation = [cast(SINISTER_STRIKE)];
@@ -946,9 +945,8 @@ fn cold_blood_casts_only_with_the_talent_and_guarantees_a_crit() {
 }
 
 /// "Causes your Shank ability to increase your Poison damage by 30% and your chance to
-/// apply Poisons by 20% for 6 sec": with the point, Shank puts the Venom aura up. The
-/// poison half cannot show in a `forever-sim` request (a request cannot name a poison);
-/// it is read at engine level in `tests/rogue_rework_20261104.rs`.
+/// apply Poisons by 20% for 6 sec": with the point, Shank puts the Venom aura up. With
+/// poisons named below, the same point also raises fight damage.
 #[test]
 fn venom_puts_its_aura_up_after_shank_only_with_the_talent() {
     let procs = |talents: &str| {
@@ -1609,13 +1607,12 @@ fn improved_kidney_shot_strengthens_damage_into_the_stun() {
     assert!(with > without, "{with} against {without}");
 }
 
-/// Talents a `forever-sim` fight at level 60 cannot show, accepted on the same basis
-/// as the levelling ones: Improved Gouge lengthens Gouge, which the sim cannot cast;
-/// Endurance shortens Sprint's and Evasion's cooldowns, and neither spell exists in
-/// the sim; Vile Poisons only moves Poisons, which a request cannot name; Improved
-/// Sprint only removes movement effects on Sprint; Camouflage only moves Stealth's
-/// speed and cooldown; Master of Deception only moves stealth detection. Builds with
-/// any of them are byte-identical to the same build without.
+/// Talents a `forever-sim` fight at level 60 cannot show without poisons: Improved Gouge
+/// lengthens Gouge, which the sim cannot cast; Endurance shortens Sprint's and Evasion's
+/// cooldowns, and neither spell exists in the sim; Vile Poisons only moves Poisons when
+/// named; Improved Sprint only removes movement effects on Sprint; Camouflage only moves
+/// Stealth's speed and cooldown; Master of Deception only moves stealth detection. With no
+/// poison named, builds with any of them are byte-identical to the same build without.
 #[test]
 fn level_sixty_talents_a_fight_cannot_show_do_not_move_it() {
     let rotation = [cast(SINISTER_STRIKE_60)];
@@ -1630,5 +1627,133 @@ fn level_sixty_talents_a_fight_cannot_show_do_not_move_it() {
         let with = simulate(past(60, talents, &rotation, 20).to_string().as_bytes()).unwrap();
         let without = simulate(past(60, bare, &rotation, 20).to_string().as_bytes()).unwrap();
         assert_eq!(with.dps, without.dps, "{talents}");
+    }
+}
+
+/// A named poison reaches the engine in `consumables.mhImbueId` and `ohImbueId`, and no
+/// field leaves `consumables` absent.
+#[test]
+fn a_named_poison_reaches_the_engine_on_each_hand() {
+    for (name, imbue_id) in [
+        ("Instant Poison", 26891),
+        ("Instant", 26891),
+        ("Deadly Poison", 27186),
+        ("Wound Poison", 27188),
+    ] {
+        let mut req = past(32, "-", &[], 1);
+        req["imbue_mh"] = json!(name);
+        req["imbue_oh"] = json!(name);
+        let typed: translate::Request = serde_json::from_value(req).unwrap();
+        let (proto, _) = typed.to_protojson().unwrap();
+        let consumables = &proto["raid"]["parties"][0]["players"][0]["consumables"];
+        assert_eq!(consumables["mhImbueId"], json!(imbue_id), "{name}");
+        assert_eq!(consumables["ohImbueId"], json!(imbue_id), "{name}");
+    }
+    let typed: translate::Request = serde_json::from_value(past(32, "-", &[], 1)).unwrap();
+    let (proto, _) = typed.to_protojson().unwrap();
+    assert!(proto["raid"]["parties"][0]["players"][0]
+        .get("consumables")
+        .is_none());
+}
+
+/// A level 25 Combat build with Instant Poison on both weapons does more damage than without
+/// (hitting with rank 1, 8680), a level 30 build runs with Deadly Poison in the off hand
+/// (rank 1, 2818), and a level 32 build runs with Wound Poison (rank 1, 13218).
+#[test]
+fn instant_deadly_and_wound_poisons_run_at_their_learned_levels() {
+    let has_metric = |result: &Value, spell: u32, metric: &str| {
+        player(result)["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|action| action["id"]["spellId"] == spell)
+            .flat_map(|action| action["targets"].as_array().unwrap())
+            .any(|target| number(&target[metric]) > 0.0)
+    };
+    let sim_dps = |req: &Value| simulate(req.to_string().as_bytes()).unwrap().dps.unwrap();
+
+    let base_25 = json!({
+        "class": "rogue", "spec": "combat", "level": 25, "gear": [SWORD, DAGGER],
+        "talents_string": "-3203320012", "fight_length": 60,
+        "rotation": "levelling", "iterations": 200
+    });
+    let mut poisoned_25 = base_25.clone();
+    poisoned_25["imbue_mh"] = json!("Instant Poison");
+    poisoned_25["imbue_oh"] = json!("Instant Poison");
+    assert!(sim_dps(&poisoned_25) > sim_dps(&base_25));
+    let instant_fight = fight(&poisoned_25, &[]);
+    for rank in [8680, 8685, 8689, 11335, 11336, 11337] {
+        assert_eq!(has_metric(&instant_fight, rank, "hits"), rank == 8680);
+    }
+
+    let base_30 = assassination(ASSASSINATION_30, &[cast(1760)], 200);
+    let mut deadly_30 = base_30.clone();
+    deadly_30["imbue_oh"] = json!("Deadly Poison");
+    assert!(sim_dps(&deadly_30) > sim_dps(&base_30));
+    let deadly_fight = fight(&deadly_30, &[]);
+    for rank in [2818, 2819, 11353, 11354] {
+        assert_eq!(has_metric(&deadly_fight, rank, "ticks"), rank == 2818);
+    }
+
+    let mut wound_32 = past(32, "-", &[], 100);
+    wound_32["imbue_oh"] = json!("Wound Poison");
+    assert!(has_metric(&fight(&wound_32, &[]), 13218, "hits"));
+}
+
+/// Damage rises with each rank of Vile Poisons (4/8/12/16/20%) and each rank of Improved
+/// Poisons (+2/4/6/8/10% proc chance), and Venom raises poisoned Shank damage.
+#[test]
+fn vile_poisons_improved_poisons_and_venom_raise_damage_with_poisons() {
+    let dps = |talents: &str, rotation: &[Value]| {
+        let mut req = assassination(talents, rotation, 400);
+        req["imbue_mh"] = json!("Instant Poison");
+        req["imbue_oh"] = json!("Deadly Poison");
+        simulate(req.to_string().as_bytes()).unwrap().dps.unwrap()
+    };
+    let mut last_vile = dps("0151032120--", &[]);
+    let mut last_improved = dps("015103212000--", &[]);
+    for rank in 1..=5 {
+        let vile = dps(&format!("015103212{rank}--"), &[]);
+        assert!(
+            vile > last_vile,
+            "Vile Poisons {rank}: {vile} <= {last_vile}"
+        );
+        last_vile = vile;
+        let improved = dps(&format!("01510321200{rank}--"), &[]);
+        assert!(
+            improved > last_improved,
+            "Improved Poisons {rank}: {improved} <= {last_improved}"
+        );
+        last_improved = improved;
+    }
+    assert!(
+        dps("01510321201401--", &[cast(SHANK_RANK_ONE)])
+            > dps("01510321201400--", &[cast(SHANK_RANK_ONE)])
+    );
+}
+
+/// When `known_spells` names only an older poison rank, both levelling and level 60 fights
+/// use that rank rather than the level's highest.
+#[test]
+fn a_poison_uses_the_trained_rank_when_known_spells_lists_one() {
+    let dps = |level: u32, imbue: &str, hand: &str, book: Option<u32>| {
+        let mut req = past(level, "-", &[], 200);
+        req[hand] = json!(imbue);
+        if let Some(spell) = book {
+            req["known_spells"] = json!([spell]);
+        }
+        simulate(req.to_string().as_bytes()).unwrap().dps.unwrap()
+    };
+    for (level, imbue, hand, older, top) in [
+        (30, "Instant Poison", "imbue_mh", 8680, 8685),
+        (60, "Instant Poison", "imbue_mh", 8680, 11337),
+        (60, "Deadly Poison", "imbue_oh", 2818, 11354),
+    ] {
+        let none = dps(level, imbue, hand, None);
+        assert!(
+            dps(level, imbue, hand, Some(older)) < none,
+            "{imbue} L{level}"
+        );
+        assert_near(dps(level, imbue, hand, Some(top)), none, 1e-9, imbue);
     }
 }

@@ -33,8 +33,9 @@ def cast(spell, when=None):
 
 
 # ForeverDB's modelled priority lists (foreverdb.net/data/sim-defaults.json, read
-# 1 January 2027), at level 60 spell ranks. Its poisons, raid buffs and consumables have
-# no field in a forever-sim request and are left out (the doc has the list). Slice and
+# 1 January 2027), at level 60 spell ranks. Its poisons (Instant Poison on the main hand,
+# Deadly Poison on the off hand) are set on every request; its raid buffs and consumables
+# have no field in a forever-sim request and are left out (the doc has the list). Slice and
 # Dice is 6774, Eviscerate 11300, Sinister Strike 11294, Backstab 11281, Shank 1329549.
 # Assassination's builder is per build: Mutilate (1241584) where the build takes it and
 # wears the daggers, Sinister Strike where it does not.
@@ -148,6 +149,8 @@ def main():
                 "fight_length": 250,
                 "behind_target": True,
                 "gear": GEAR[spec],
+                "imbue_mh": "Instant Poison",
+                "imbue_oh": "Deadly Poison",
                 "talents_string": talents,
                 "rotation": preset,
             }

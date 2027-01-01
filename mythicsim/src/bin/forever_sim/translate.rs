@@ -171,6 +171,30 @@ const SHAMAN_IMBUES: &[Choice] = &[
     ),
 ];
 
+/// The Rogue weapon poisons, with the client rows' learned levels and hit-spell ranks
+/// (`classes/rogue/prepare/poisons.rs`). Deadly Poison V (25349) is an Ahn'Qiraj 20 book
+/// rank and is left out under Forever's rules. Each engine value is the consumable imbue ID.
+const ROGUE_IMBUES: &[Choice] = &[
+    (
+        &["Instant", "Instant Poison"],
+        "26891",
+        20,
+        &[8680, 8685, 8689, 11335, 11336, 11337],
+    ),
+    (
+        &["Deadly", "Deadly Poison"],
+        "27186",
+        30,
+        &[2818, 2819, 11353, 11354],
+    ),
+    (
+        &["Wound", "Wound Poison"],
+        "27188",
+        32,
+        &[13218, 13222, 13223, 13224],
+    ),
+];
+
 const HUNTER_PETS: &[&str] = &[
     "Cat",
     "WindSerpent",
@@ -248,9 +272,11 @@ pub(super) struct Request<R = Rotation> {
     sacrifice_summon: bool,
     /// The other demon sacrificed before the pull, for Demonic Pact.
     pact_sacrifice: Option<String>,
-    /// The imbue on a Shaman's main hand weapon, Enhancement only, none when left out.
+    /// The imbue on the main hand weapon (a Shaman Enhancement imbue or a Rogue poison), none when
+    /// left out.
     imbue_mh: Option<String>,
-    /// The imbue on a Shaman's off hand weapon, Enhancement only, none when left out.
+    /// The imbue on the off hand weapon (a Shaman Enhancement imbue or a Rogue poison), none when
+    /// left out.
     imbue_oh: Option<String>,
 }
 
@@ -279,14 +305,15 @@ impl Request {
         self.targets.is_some() || self.target_swing.is_some()
     }
 
-    /// The engine's class options, including defaults only for the named preset.
+    /// The engine's class options, including defaults only for the named preset, plus a
+    /// Shaman's off-hand imbue and a Rogue's poison consumables when requested.
     fn class_options(
         &self,
         class: &str,
         spec: &str,
         levelling: bool,
         known_spells: Option<&[u32]>,
-    ) -> Result<(Value, Option<&'static str>), Error> {
+    ) -> Result<(Value, Option<&'static str>, Option<Value>), Error> {
         let (armors, demons): (_, &[Choice]) = match class {
             "ClassMage" => (MAGE_ARMORS, &[]),
             "ClassWarlock" => (WARLOCK_ARMORS, DEMONS),
@@ -375,12 +402,13 @@ impl Request {
             }
             options["sacrificeSummon"] = json!(true);
         }
-        let imbues: &[Choice] = if class == "ClassShaman" {
-            SHAMAN_IMBUES
-        } else {
-            &[]
+        let imbues: &[Choice] = match class {
+            "ClassShaman" => SHAMAN_IMBUES,
+            "ClassRogue" => ROGUE_IMBUES,
+            _ => &[],
         };
         let mut imbue_oh = None;
+        let mut consumables = serde_json::Map::new();
         for (field, requested) in [("imbue_mh", &self.imbue_mh), ("imbue_oh", &self.imbue_oh)] {
             let Some(value) = requested.as_deref() else {
                 continue;
@@ -403,23 +431,50 @@ impl Request {
                     return refuse(format!("known_spells has no rank of {value:?}"));
                 }
             }
-            if spec != "enhancementShaman" {
-                let hand = if field == "imbue_oh" {
-                    "an off-hand"
+            if class == "ClassRogue" {
+                let id: i32 = name.parse().expect("rogue poison imbue ID");
+                let target = if field == "imbue_oh" {
+                    "ohImbueId"
                 } else {
-                    "a main-hand"
+                    "mhImbueId"
                 };
-                return refuse(format!(
-                    "{hand} imbue is only for an enhancement shaman, not {spec:?}"
-                ));
-            }
-            if field == "imbue_oh" {
-                imbue_oh = Some(*name);
+                consumables.insert(target.into(), json!(id));
             } else {
-                options["imbueMh"] = json!(name);
+                if spec != "enhancementShaman" {
+                    let hand = if field == "imbue_oh" {
+                        "an off-hand"
+                    } else {
+                        "a main-hand"
+                    };
+                    return refuse(format!(
+                        "{hand} imbue is only for an enhancement shaman, not {spec:?}"
+                    ));
+                }
+                if field == "imbue_oh" {
+                    imbue_oh = Some(*name);
+                } else {
+                    options["imbueMh"] = json!(name);
+                }
             }
         }
-        Ok((options, imbue_oh))
+        let consumables = (!consumables.is_empty()).then_some(Value::Object(consumables));
+        Ok((options, imbue_oh, consumables))
+    }
+
+    /// Refuse an off-hand poison when the character wears no off-hand weapon.
+    /// Checked after `sheet::wear` so equipment coming from `characterSheet` is read too.
+    pub(super) fn check_imbue_weapons(&self, proto: &Value) -> Result<(), Error> {
+        let player = &proto["raid"]["parties"][0]["players"][0];
+        if player["consumables"].get("ohImbueId").is_none() {
+            return Ok(());
+        }
+        if !forever_engine::levelling::has_off_hand_weapon(&player["equipment"])? {
+            return Err(Error::new(
+                "imbue_oh",
+                "an off-hand imbue needs an off-hand weapon",
+            ));
+        }
+        Ok(())
     }
 
     fn levelling_rotation(&self, class: &str, talents: &str) -> Result<Value, Error> {
@@ -636,13 +691,16 @@ impl Request {
             });
         }
         let known_spells = levelling_book.as_deref().or(self.known_spells.as_deref());
-        let (class_options, imbue_oh) =
+        let (class_options, imbue_oh, consumables) =
             self.class_options(class.name, spec, levelling, known_spells)?;
         let mut spec_options = json!({"classOptions": class_options});
         if let Some(imbue_oh) = imbue_oh {
             spec_options["imbueOh"] = json!(imbue_oh);
         }
         player[spec] = json!({"options": spec_options});
+        if let Some(consumables) = consumables {
+            player["consumables"] = consumables;
+        }
         if let Some(spells) = known_spells {
             player["knownSpells"] = json!(spells);
         }

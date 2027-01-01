@@ -124,6 +124,7 @@ fn simulate(input: &[u8]) -> Result<Response, Error> {
     if let Some(sheet) = sheet {
         sheet::wear(&mut proto, sheet, request.gear.as_deref())?;
     }
+    request.check_imbue_weapons(&proto)?;
     let bytes =
         serde_json::to_vec(&proto).map_err(|error| Error::new("request", error.to_string()))?;
     let prepared = forever_engine::levelling::prepare_with_sheet(

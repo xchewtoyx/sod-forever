@@ -91,6 +91,21 @@ fn has_slot(id: i32) -> bool {
         .is_some_and(|item| item.item_type != "ItemTypeUnknown")
 }
 
+/// Whether a protojson `EquipmentSpec` puts a weapon (not a shield or held off-hand) in the
+/// off-hand slot under Forever's rules.
+pub fn has_off_hand_weapon(equipment: &Value) -> Result<bool, PrepareError> {
+    let spec = crate::contracts::request::Message::from_json_text(
+        "proto.EquipmentSpec",
+        &equipment.to_string(),
+    )
+    .map_err(|err| PrepareError::Invalid(err.to_string()))?;
+    let worn = items::equipment(Some(&spec), &[], Rules::Forever).map_err(PrepareError::Refused)?;
+    let off_hand = &worn[items::slot::OFF_HAND];
+    Ok(!off_hand.is_empty()
+        && off_hand.weapon_type != "WeaponTypeShield"
+        && off_hand.weapon_type != "WeaponTypeOffHand")
+}
+
 /// Split a sheet item into its usable ItemSpec and any modifiers that could not be
 /// applied. Keep strict preparation unchanged for callers with an exported sheet.
 pub fn sheet_item(id: u32, suffix: i32, enchant: i32) -> (Value, Option<Value>) {
