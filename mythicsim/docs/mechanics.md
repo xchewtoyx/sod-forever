@@ -4499,3 +4499,20 @@ during the fixed fight, so the spread on death has no opportunity to fire.
 Darkness multiplies Shadow damage by another 2% per point. Vampiric Embrace returns
 20% to the simulated Priest, twice the 10% party share. It and Shadowform are
 single-point talents. Their spell rows alone would delay them past the guide's levels.
+
+### Shadow builds at 60
+
+Dark Inspiration increases the Priest's Spirit by 3% per point for 10 seconds after
+Mind Blast or a full Mind Flay. Early Demise adds 15/30 percentage points to Death's
+crit chance during the last 20% of health. Twin Disciplines raises instant spell
+damage by 1% per point. Mental Strength multiplies Intellect by 1.02 to 1.10 before
+rounding down. Meditation retains 17/33/50% of Spirit regeneration during casts.
+Inner Focus makes the next spell free and adds 25 percentage points of crit chance
+to eligible casts. It needs activation in the rotation.
+
+In an uninterrupted stationary damage fight, Silent Resolve cuts threat by 10/20/30%
+without changing damage. No enemy control effects run, so its duration reduction,
+Improved Psychic Scream's fear cooldown and Martyrdom's Focused Casting proc have
+no damage effect. Twilight Focus supplies 23/47/70% pushback resistance, which needs
+incoming damage to matter. Improved Power Word: Shield adds 7/14/20% to the prepull
+absorb without increasing damage.

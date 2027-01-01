@@ -1,4 +1,4 @@
-//! Every rank of the Shadow Priest talents `forever-sim` accepts through level 44, fought at
+//! Every rank of the Shadow Priest talents `forever-sim` accepts through level 60, fought at
 //! levels 10 to 60 and held against ForeverDB's per-rank text
 //! (<https://foreverdb.net/data/classes.json>, read 1 January 2027).
 
@@ -525,4 +525,148 @@ fn embrace_returns_twice_the_party_share_to_the_priest() {
     assert!(effect("--505520012", "vampiric_embrace").is_null());
     let embrace = effect("--50552001201", "vampiric_embrace");
     assert_eq!(embrace["heal_fraction"], 0.20);
+}
+
+#[test]
+fn inspiration_bids_for_spirit_for_ten_seconds() {
+    for rank in 0..=5 {
+        let build = format!("--505520012{rank}");
+        let prepared = prepare_as(&request(60, &build, &[cast(10947)], 1), |_| {});
+        let aura = prepared
+            .player
+            .auras
+            .iter()
+            .find(|a| a.label == "Dark Inspiration");
+        if rank == 0 {
+            assert!(aura.is_none());
+        } else {
+            let aura = aura.unwrap();
+            assert_eq!(aura.duration_ns, 10_000_000_000);
+            assert_near(
+                aura.exclusive_memberships[0].priority,
+                1.0 + 0.03 * rank as f64,
+                1e-6,
+                "Spirit",
+            );
+        }
+    }
+}
+
+#[test]
+fn early_demise_adds_crit_only_during_execute() {
+    let crit = |rank, execute| {
+        let mut input = request(
+            60,
+            &format!("--50552001201310{rank}"),
+            &[once(10947), cast(1309636)],
+            2000,
+        );
+        input["fight_length"] = json!(5);
+        let result = super::warrior_tests::fight_as(&input, |p| {
+            for threshold in [90, 45, 35, 25, 20] {
+                p["encounter"][format!("executeProportion{threshold}")] = json!(execute);
+            }
+        });
+        let death = action(&result, 1309636);
+        number(&death["crits"]) / number(&death["casts"])
+    };
+    let base = crit(0, 0.0);
+    for rank in 0..=2 {
+        assert_eq!(crit(rank, 0.0), base);
+        assert_near(
+            crit(rank, 1.0) - base,
+            rank as f64 * 0.15,
+            0.035,
+            "Death crit",
+        );
+    }
+}
+
+#[test]
+fn scream_and_martyrdom_change_no_damage() {
+    same_damage((0..=2).map(|r| format!("--550000{r}")));
+    same_damage((0..=2).map(|r| format!("005000{r}")));
+}
+
+#[test]
+fn twin_disciplines_only_boosts_instants() {
+    for rank in 0..=5 {
+        let build = format!("00{rank}");
+        let pain = spell(&build, 10894);
+        assert_near(
+            pain.damage_multiplier_additive,
+            1.0 + rank as f64 * 0.01,
+            1e-6,
+            "Pain",
+        );
+        assert_eq!(spell(&build, 10947).damage_multiplier_additive, 1.0);
+    }
+}
+
+#[test]
+fn threat_and_pushback_resistance_do_not_change_uninterrupted_damage() {
+    same_damage((0..=3).map(|r| format!("005{r}")));
+    same_damage((0..=3).map(|r| format!("-{r}")));
+    for (rank, resist) in [0.0, 0.23, 0.47, 0.70].into_iter().enumerate() {
+        let threat = spell(&format!("005{rank}"), 10947).threat_multiplier;
+        assert_near(
+            threat / spell("005", 10947).threat_multiplier,
+            1.0 - 0.1 * rank as f64,
+            1e-6,
+            "threat",
+        );
+        assert_near(
+            spell(&format!("-{rank}"), 10947).pushback_resist,
+            resist,
+            1e-6,
+            "pushback",
+        );
+    }
+}
+
+#[test]
+fn mental_strength_and_meditation_affect_intellect_and_regeneration() {
+    let intellect = |rank| {
+        super::druid_tests::stats(&request(60, &format!("00500{rank}"), &[cast(10947)], 1))(
+            "Intellect",
+        )
+    };
+    let base = intellect(0);
+    for rank in 0..=5 {
+        assert_eq!(intellect(rank), (base * (1.0 + 0.02 * rank as f64)).floor());
+    }
+    for (rank, regen) in [0.0, 0.17, 0.33, 0.50].into_iter().enumerate() {
+        let input = request(60, &format!("0053020000{rank}"), &[cast(10947)], 1);
+        let player = prepare_as(&input, |_| {}).player;
+        assert_near(
+            player.pseudo_stats.spirit_regen_rate_casting,
+            regen,
+            1e-6,
+            "regen",
+        );
+    }
+}
+
+#[test]
+fn inner_focus_makes_one_spell_free_with_extra_crit() {
+    assert!(effect("005302000", "inner_focus").is_null());
+    let focus = effect("005302001", "inner_focus");
+    assert_eq!(focus["cost_percent"], -100);
+    assert_eq!(focus["crit_percent"], 25.0);
+}
+
+#[test]
+fn improved_shield_increases_only_the_prepull_absorb() {
+    let run = |rank| levelling(60, &format!("005302000{rank}"), 1, 15);
+    let bare = run(0);
+    for (rank, bonus) in [0.0, 0.07, 0.14, 0.20].into_iter().enumerate() {
+        let trained = run(rank);
+        assert_eq!(trained.dps, bare.dps);
+        assert_near(
+            trained.hps.unwrap() / bare.hps.unwrap(),
+            1.0 + bonus,
+            0.001,
+            "shield",
+        );
+    }
 }
