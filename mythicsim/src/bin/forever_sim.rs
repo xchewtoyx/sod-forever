@@ -309,6 +309,9 @@ mod mage_tests;
 #[path = "forever_sim/paladin_tests.rs"]
 mod paladin_tests;
 #[cfg(test)]
+#[path = "forever_sim/priest_tests.rs"]
+mod priest_tests;
+#[cfg(test)]
 #[path = "forever_sim/shaman_tests.rs"]
 mod shaman_tests;
 #[cfg(test)]

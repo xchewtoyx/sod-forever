@@ -898,7 +898,7 @@ fn affliction_all_seven_tiers_run() {
 fn unsupported_talents_are_still_refused_by_name() {
     for (talents, name) in [
         ("1", "Power in Light"),
-        ("01", "Wand Specialization"),
+        ("-3", "Twilight Focus"),
         ("001", "Twin Disciplines"),
     ] {
         let r = json!({"class": "priest", "level": 40, "talents_string": talents});

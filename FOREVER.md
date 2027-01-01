@@ -402,18 +402,18 @@ separately.
 | Holy | Spiritual Guidance | 105853 |  | not modelled |
 | Holy | Spiritual Healing | 105852 |  | not modelled |
 | Holy | Prayer of Mending | 105851 |  | not modelled |
-| Shadow | Shadow Focus | 110851 |  | not modelled |
+| Shadow | Shadow Focus | 110851 |  | modelled |
 | Shadow | Blackout | 105832 |  | no sim effect |
 | Shadow | Spirit Tap | 105833 |  | not modelled |
 | Shadow | Improved Mind Blast | 105831 |  | modelled |
 | Shadow | Improved Shadow Word: Pain | 105830 |  | modelled |
 | Shadow | Shadow Reach | 105829 |  | no sim effect |
 | Shadow | Improved Psychic Scream | 105828 |  | no sim effect |
-| Shadow | Mind Flay | 105826 |  | not modelled |
-| Shadow | Improved Mind Flay | 105825 | yes | not modelled |
+| Shadow | Mind Flay | 105826 |  | modelled |
+| Shadow | Improved Mind Flay | 105825 | yes | modelled |
 | Shadow | Dark Inspiration | 105823 | yes | not modelled |
-| Shadow | Vampiric Embrace | 105820 |  | not modelled |
-| Shadow | Shadow Weaving | 105821 |  | not modelled |
+| Shadow | Vampiric Embrace | 105820 |  | modelled |
+| Shadow | Shadow Weaving | 105821 |  | modelled |
 | Shadow | Silence | 105824 |  | no sim effect |
 | Shadow | Devouring Contagion | 105819 | yes | not modelled |
 | Shadow | Early Demise | 110854 | yes | not modelled |

@@ -298,6 +298,15 @@ const SUPPORTED: &[u32] = &[
     104750, // Elemental Weapons
     104743, // Stormstrike
     104729, // Tidal Focus
+    105850, // Wand Specialization, without wand attacks (docs/mechanics.md)
+    110851, // Shadow Focus
+    105833, // Spirit Tap, without a kill (docs/mechanics.md)
+    105831, // Improved Mind Blast
+    105830, // Improved Shadow Word: Pain
+    105826, // Mind Flay
+    105825, // Improved Mind Flay
+    105820, // Vampiric Embrace, healing only (docs/mechanics.md)
+    105821, // Shadow Weaving
 ];
 
 #[derive(Deserialize)]
