@@ -78,10 +78,10 @@ three standard errors of the ten paired differences here. Nothing was tuned.
 | Icy Veins | `00530400003-3-50042101251312051` | 674.74 ± 0.235 | 390.47 ± 0.010 |
 | Wowhead raid | `00530200103-3-50042201251312051` | 668.88 ± 0.236 | 389.05 ± 0.007 |
 | Wowhead dungeon | `00530200003--40542201251312051` | 661.80 ± 0.243 | 389.05 ± 0.007 |
-| Wowhead PvP | `00530020033-3-45002221211312051` | 654.20 ± 0.230 | 377.61 ± 0.007 |
+| Wowhead PvP | `00530020033-3-45002221211312051` | 654.20 ± 0.230 | 377.62 ± 0.007 |
 | ForeverDB dungeon | `005004--50552201251312251` | 564.24 ± 0.230 | 295.74 ± 0.006 |
 
-Nine of ten separated pairs agree. Wowhead raid leads Wowhead dungeon by 7.08 DPS
+After checking Dark Inspiration at the final channel tick, 9 of 10 separated pairs agree. Wowhead raid leads Wowhead dungeon by 7.08 DPS
 on ForeverDB (three standard errors of the difference are 1.016). Here they tie.
 Every seed returned identical DPS and cast records. The prepared gear gives both
 8.6% spell hit before Shadow Focus adds 5% or 4%. Either already covers a level 62

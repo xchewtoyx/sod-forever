@@ -670,3 +670,32 @@ fn improved_shield_increases_only_the_prepull_absorb() {
         );
     }
 }
+
+#[test]
+fn inspiration_checks_the_channel_at_the_tick() {
+    let flay = 18807;
+    for (clipped, seconds) in [(true, 8), (false, 8), (false, 60)] {
+        let action = if clipped {
+            json!({"action":{"channelSpell":{"spellId":{"spellId":flay},"allowRecast":true,
+                "interruptIf":{"cmp":{"op":"OpGe","lhs":{"spellChanneledTicks":{"spellId":{"spellId":flay}}},
+                    "rhs":{"const":{"val":"2"}}}}}}})
+        } else {
+            cast(flay)
+        };
+        let mut input = request(60, "--5055200125", &[action], 1);
+        input["fight_length"] = json!(seconds);
+        let result = fight(&input, &[]);
+        let target = ticking(&result, flay);
+        let ticks = number(&target["ticks"]) + number(&target["critTicks"]);
+        let buffs = super::warrior_tests::procs(&result, 1326168, 1.0);
+        let casts = number(&super::warrior_tests::action(&result, flay)["casts"]);
+        println!("seconds={seconds} clipped={clipped} casts={casts} ticks={ticks} buffs={buffs}");
+        if clipped {
+            assert_eq!((casts, ticks, buffs), (5.0, 8.0, 0.0));
+        } else {
+            assert!(casts >= 3.0);
+            assert!(ticks >= 6.0);
+            assert_eq!(buffs, (ticks / 3.0).floor());
+        }
+    }
+}

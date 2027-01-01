@@ -1003,9 +1003,14 @@ impl Agent for PriestAgent {
             PriestAura::SearingLightTrigger => {
                 Self::searing_light(fight).on_periodic_damage_dealt(fight, spell, result);
             }
-            // Go's proc trigger runs its handler a spell batch window later.
+            // A recast can reset the channel before the batch handler runs.
+            // Queue only the tick that finished this channel.
             PriestAura::DarkInspirationMindFlay
-                if fight.spells[spell].class_spell.as_deref() == Some("mind_flay") =>
+                if fight.spells[spell].class_spell.as_deref() == Some("mind_flay")
+                    && fight.spells[spell].dot.is_some_and(|dot| {
+                        let dot = fight.dot_on(dot, result.target);
+                        fight.dots[dot].remaining_ticks == 0
+                    }) =>
             {
                 fight.schedule_delayed_proc(aura, spell, *result);
             }
@@ -1017,24 +1022,13 @@ impl Agent for PriestAgent {
         fight: &mut Fight<Self>,
         _aura: AuraRef,
         kind: PriestAura,
-        spell: SpellId,
+        _spell: SpellId,
         result: SpellResult,
     ) {
         match kind {
-            PriestAura::DarkInspirationMindBlast => {
+            PriestAura::DarkInspirationMindBlast | PriestAura::DarkInspirationMindFlay => {
                 let aura = fight.agent.dark_inspiration.expect("bound");
                 fight.activate_aura(aura);
-            }
-            // A full channel: the last tick saw no ticks left.
-            PriestAura::DarkInspirationMindFlay => {
-                let full = fight.spells[spell].dot.is_some_and(|dot| {
-                    let dot = fight.dot_on(dot, result.target);
-                    fight.dots[dot].remaining_ticks == 0
-                });
-                if full {
-                    let aura = fight.agent.dark_inspiration.expect("bound");
-                    fight.activate_aura(aura);
-                }
             }
             PriestAura::ShadowfiendManaRestore => {
                 let bound = fight
