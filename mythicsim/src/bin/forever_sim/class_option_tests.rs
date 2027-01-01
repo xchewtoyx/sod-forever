@@ -461,62 +461,55 @@ fn refuses_invalid_rogue_poisons_by_name() {
         assert!(err.message.contains(why), "{opt}: {}", err.message);
     };
     let dw: &[u32] = &[1829, 2766];
-    let bad = |lvl, hand: &str, poison: &str, gear: &[u32], book: Option<&[u32]>, why: &str| {
+    let bad = |lvl, hand: &str, poison: &str, gear: &[u32], why: &str| {
         let mut opt = json!({hand: poison});
         if !gear.is_empty() {
             opt["gear"] = json!(gear);
-        }
-        if let Some(spells) = book {
-            opt["known_spells"] = json!(spells);
         }
         check("rogue", lvl, opt, hand, why);
     };
     let (mh, oh) = ("imbue_mh", "imbue_oh");
     check("mage", 60, json!({mh: "Instant Poison"}), mh, "ClassMage");
-    bad(
-        60,
-        mh,
-        "Mind-numbing Poison",
-        &[],
-        None,
-        "unknown ClassRogue",
-    );
-    bad(60, oh, "Crippling Poison", dw, None, "unknown ClassRogue");
-    bad(60, mh, "Rockbiter Weapon", &[], None, "unknown ClassRogue");
-    bad(19, mh, "Instant Poison", &[], None, "learned at level 20");
-    bad(29, oh, "Deadly Poison", dw, None, "learned at level 30");
-    bad(31, oh, "Wound Poison", dw, None, "learned at level 32");
-    bad(60, mh, "Instant Poison", &[], Some(&[2818]), "no rank");
-    bad(60, oh, "Deadly Poison", dw, Some(&[8680]), "no rank");
-    // Deadly Poison V (25349) is an Ahn'Qiraj 20 book rank, not a Forever rank.
-    bad(60, oh, "Deadly Poison", dw, Some(&[25349]), "no rank");
-    bad(60, oh, "Wound Poison", dw, Some(&[8680]), "no rank");
-    bad(
-        30,
-        oh,
-        "Deadly Poison",
-        &[],
-        None,
-        "needs an off-hand weapon",
-    );
-    bad(30, oh, "Deadly Poison", &[1829], None, "off-hand weapon");
-    bad(
-        60,
-        oh,
-        "Deadly Poison",
-        &[1829, 17106],
-        None,
-        "off-hand weapon",
-    );
+    bad(60, mh, "Mind-numbing Poison", &[], "unknown ClassRogue");
+    bad(60, oh, "Crippling Poison", dw, "unknown ClassRogue");
+    bad(60, mh, "Rockbiter Weapon", &[], "unknown ClassRogue");
+    bad(19, mh, "Instant Poison", &[], "learned at level 20");
+    bad(29, oh, "Deadly Poison", dw, "learned at level 30");
+    bad(31, oh, "Wound Poison", dw, "learned at level 32");
+    bad(30, mh, "Instant Poison", &[], "needs a main-hand weapon");
+    bad(30, oh, "Deadly Poison", &[], "needs an off-hand weapon");
+    bad(30, oh, "Deadly Poison", &[1829], "off-hand weapon");
+    bad(60, oh, "Deadly Poison", &[1829, 17106], "off-hand weapon");
+    // An unarmed Rogue with no poison still runs.
+    let bare = json!({"class": "rogue", "level": 30, "rotation": [], "iterations": 10});
+    assert!(simulate(bare.to_string().as_bytes()).is_ok());
 
-    let req = |gear: &[u32]| {
+    let sheet_req = |gear: &[u32], hand: &str, poison: &str| {
         let raw =
             serde_json::to_vec(&json!({"class": "rogue", "level": 30, "gear": gear})).unwrap();
         let sheet = sheet_response(&raw).unwrap().character_sheet.unwrap();
-        json!({"class": "rogue", "level": 30, "characterSheet": sheet, "rotation": [], "iterations": 10, "imbue_oh": "Deadly Poison"})
+        json!({"class": "rogue", "level": 30, "characterSheet": sheet, "rotation": [], "iterations": 10, hand: poison})
     };
-    let err = simulate(req(&[1829]).to_string().as_bytes()).err().unwrap();
-    assert_eq!(err.code, oh);
-    assert!(err.message.contains("needs an off-hand weapon"));
-    assert!(simulate(req(dw).to_string().as_bytes()).is_ok());
+    let mh_err = simulate(sheet_req(&[], mh, "Instant Poison").to_string().as_bytes())
+        .err()
+        .unwrap();
+    assert_eq!(mh_err.code, mh);
+    assert!(mh_err.message.contains("needs a main-hand weapon"));
+    assert!(simulate(
+        sheet_req(&[1829], mh, "Instant Poison")
+            .to_string()
+            .as_bytes()
+    )
+    .is_ok());
+
+    let oh_err = simulate(
+        sheet_req(&[1829], oh, "Deadly Poison")
+            .to_string()
+            .as_bytes(),
+    )
+    .err()
+    .unwrap();
+    assert_eq!(oh_err.code, oh);
+    assert!(oh_err.message.contains("needs an off-hand weapon"));
+    assert!(simulate(sheet_req(dw, oh, "Deadly Poison").to_string().as_bytes()).is_ok());
 }

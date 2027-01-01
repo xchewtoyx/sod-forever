@@ -263,19 +263,6 @@ pub(crate) fn spell_level_share(caster_level: i32, spell_level: i32) -> f64 {
     (f64::from(spell_level + 32 - caster_level) / 20.0).clamp(0.0, 1.0)
 }
 
-/// The highest rank in `ranks` that the character's spellbook explicitly lists, if any.
-pub(crate) fn book_rank<'a>(ranks: &[&'a Spell]) -> Option<&'a Spell> {
-    CURRENT.with(|current| {
-        let character = current.borrow();
-        let book = character.known_spells.as_ref()?;
-        ranks
-            .iter()
-            .rev()
-            .find(|rank| book.contains(&rank.id))
-            .copied()
-    })
-}
-
 /// Which of a ladder's ranks the character knows, highest first wins.
 ///
 /// With a spellbook the character knows the ranks it lists. A ladder none of whose ranks the

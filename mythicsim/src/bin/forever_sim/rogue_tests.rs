@@ -1732,28 +1732,29 @@ fn vile_poisons_improved_poisons_and_venom_raise_damage_with_poisons() {
     );
 }
 
-/// When `known_spells` names only an older poison rank, both levelling and level 60 fights
-/// use that rank rather than the level's highest.
+/// A captured addon spellbook never lists poison hit spells; a Rogue request with that
+/// spellbook and a main-hand poison still runs and matches the same request without the
+/// spellbook.
 #[test]
-fn a_poison_uses_the_trained_rank_when_known_spells_lists_one() {
-    let dps = |level: u32, imbue: &str, hand: &str, book: Option<u32>| {
-        let mut req = past(level, "-", &[], 200);
-        req[hand] = json!(imbue);
-        if let Some(spell) = book {
-            req["known_spells"] = json!([spell]);
+fn a_captured_spellbook_still_runs_with_a_rogue_poison() {
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../fixtures/levels/combat-rogue-L38-shank-rank-1.request.json"
+    ))
+    .unwrap();
+    let book = fixture["raid"]["parties"][0]["players"][0]["knownSpells"].clone();
+    let dps = |poison: Option<&str>, spells: Option<&Value>| {
+        let mut req = past(38, "-", &[], 200);
+        if let Some(poison) = poison {
+            req["imbue_mh"] = json!(poison);
+        }
+        if let Some(spells) = spells {
+            req["known_spells"] = spells.clone();
         }
         simulate(req.to_string().as_bytes()).unwrap().dps.unwrap()
     };
-    for (level, imbue, hand, older, top) in [
-        (30, "Instant Poison", "imbue_mh", 8680, 8685),
-        (60, "Instant Poison", "imbue_mh", 8680, 11337),
-        (60, "Deadly Poison", "imbue_oh", 2818, 11354),
-    ] {
-        let none = dps(level, imbue, hand, None);
-        assert!(
-            dps(level, imbue, hand, Some(older)) < none,
-            "{imbue} L{level}"
-        );
-        assert_near(dps(level, imbue, hand, Some(top)), none, 1e-9, imbue);
-    }
+    let bare = dps(None, Some(&book));
+    let without_book = dps(Some("Instant Poison"), None);
+    let with_book = dps(Some("Instant Poison"), Some(&book));
+    assert!(with_book > bare, "{with_book} over {bare}");
+    assert_eq!(with_book, without_book);
 }

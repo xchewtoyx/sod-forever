@@ -5,7 +5,7 @@
 
 use crate::prepare::aura_helpers::{CallbackMask, HitOutcome, ProcTrigger};
 use crate::prepare::items::slot as item_slot;
-use crate::prepare::levels::{book_rank, character_level, known_rank, MAX_LEVEL};
+use crate::prepare::levels::{character_level, known_rank, MAX_LEVEL};
 use crate::prepare::sim::{AuraConfig, Rules, Sim, UnitId, SECOND};
 use crate::prepare::spell::{school, DefenseType, DotConfig, ProcMask, SpellConfig, SpellFlag};
 use crate::prepare::spelldata::{book_ranks, must_find, Spell};
@@ -23,10 +23,9 @@ const DEADLY_POISON_SPELL_ID: i32 = 25347;
 const WOUND_POISON_SPELL_ID: i32 = 13227;
 
 /// Each poison's ranks, lowest first: the spells a hit casts, whose spell level is the level the
-/// rogue learns to brew the rank at. Deadly Poison V (25349) is an Ahn'Qiraj 20 book, never
-/// brewed under Forever's rules.
+/// rogue learns to brew the rank at.
 const INSTANT_POISON_RANKS: [i32; 6] = [8680, 8685, 8689, 11335, 11336, 11337];
-const DEADLY_POISON_RANKS: [i32; 4] = [2818, 2819, 11353, 11354];
+const DEADLY_POISON_RANKS: [i32; 5] = [2818, 2819, 11353, 11354, 25349];
 const WOUND_POISON_RANKS: [i32; 4] = [13218, 13222, 13223, 13224];
 /// The Instant Poison a level 60 rogue brews: rank VI's hit.
 pub(super) const INSTANT_POISON_TOP_RANK: i32 = 11337;
@@ -48,17 +47,14 @@ pub(super) enum PoisonRank {
 }
 
 fn poison_rank(ranks: &[i32]) -> PoisonRank {
+    if character_level() == MAX_LEVEL {
+        return PoisonRank::Top;
+    }
     let rows: Vec<&'static Spell> = ranks
         .iter()
         .filter(|id| !book_ranks::is_book_rank(**id))
         .map(|id| must_find(*id))
         .collect();
-    if character_level() == MAX_LEVEL {
-        return match book_rank(&rows) {
-            Some(rank) => PoisonRank::Known(rank),
-            None => PoisonRank::Top,
-        };
-    }
     match known_rank(&rows) {
         Some(rank) => PoisonRank::Known(rank),
         None => PoisonRank::Unknown,

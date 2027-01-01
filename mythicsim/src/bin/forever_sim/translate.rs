@@ -171,28 +171,14 @@ const SHAMAN_IMBUES: &[Choice] = &[
     ),
 ];
 
-/// The Rogue weapon poisons, with the client rows' learned levels and hit-spell ranks
-/// (`classes/rogue/prepare/poisons.rs`). Deadly Poison V (25349) is an Ahn'Qiraj 20 book
-/// rank and is left out under Forever's rules. Each engine value is the consumable imbue ID.
+/// The Rogue weapon poisons, with the client rows' learned levels
+/// (`classes/rogue/prepare/poisons.rs`). Poisons are crafted consumables, never listed in an
+/// exported spellbook, so `known_spells` does not gate them and level decides. Each engine
+/// value is the consumable imbue ID.
 const ROGUE_IMBUES: &[Choice] = &[
-    (
-        &["Instant", "Instant Poison"],
-        "26891",
-        20,
-        &[8680, 8685, 8689, 11335, 11336, 11337],
-    ),
-    (
-        &["Deadly", "Deadly Poison"],
-        "27186",
-        30,
-        &[2818, 2819, 11353, 11354],
-    ),
-    (
-        &["Wound", "Wound Poison"],
-        "27188",
-        32,
-        &[13218, 13222, 13223, 13224],
-    ),
+    (&["Instant", "Instant Poison"], "26891", 20, &[]),
+    (&["Deadly", "Deadly Poison"], "27186", 30, &[]),
+    (&["Wound", "Wound Poison"], "27188", 32, &[]),
 ];
 
 const HUNTER_PETS: &[&str] = &[
@@ -427,7 +413,7 @@ impl Request {
                 ));
             }
             if let Some(known) = known_spells {
-                if !ranks.iter().any(|rank| known.contains(rank)) {
+                if !ranks.is_empty() && !ranks.iter().any(|rank| known.contains(rank)) {
                     return refuse(format!("known_spells has no rank of {value:?}"));
                 }
             }
@@ -461,14 +447,23 @@ impl Request {
         Ok((options, imbue_oh, consumables))
     }
 
-    /// Refuse an off-hand poison when the character wears no off-hand weapon.
+    /// Refuse a Rogue poison on a hand that holds no weapon.
     /// Checked after `sheet::wear` so equipment coming from `characterSheet` is read too.
     pub(super) fn check_imbue_weapons(&self, proto: &Value) -> Result<(), Error> {
         let player = &proto["raid"]["parties"][0]["players"][0];
-        if player["consumables"].get("ohImbueId").is_none() {
+        let mh = player["consumables"].get("mhImbueId").is_some();
+        let oh = player["consumables"].get("ohImbueId").is_some();
+        if !mh && !oh {
             return Ok(());
         }
-        if !forever_engine::levelling::has_off_hand_weapon(&player["equipment"])? {
+        let (has_mh, has_oh) = forever_engine::levelling::has_weapons(&player["equipment"])?;
+        if mh && !has_mh {
+            return Err(Error::new(
+                "imbue_mh",
+                "a main-hand imbue needs a main-hand weapon",
+            ));
+        }
+        if oh && !has_oh {
             return Err(Error::new(
                 "imbue_oh",
                 "an off-hand imbue needs an off-hand weapon",
