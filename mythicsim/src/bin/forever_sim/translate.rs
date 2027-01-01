@@ -552,7 +552,7 @@ impl Request {
                                 && self.targets.unwrap_or(1) > 1
                                 && points("vampiric_embrace") > 0
                         }
-                        Some(1309636) => self.level >= 32,
+                        Some(1309636) => self.execute_phase && self.level >= 32,
                         Some(15473) => self.level >= 42 && points("shadowform") > 0,
                         _ => true,
                     }
@@ -850,7 +850,7 @@ impl Request {
         }
         let mut encounter =
             json!({"duration": fight_length, "targets": vec![target; targets as usize]});
-        if self.execute_phase || shadow_levelling {
+        if self.execute_phase {
             // The share of the fight below each health the engine can ask about.
             for percent in [20, 25, 35, 45, 90] {
                 encounter[format!("executeProportion{percent}")] =
@@ -1102,7 +1102,7 @@ fn shadow_priority_at_every_level_and_talent_combination() {
     for level in 10..=60 {
         for targets in 1..=MAX_TARGETS {
             let input: Request = serde_json::from_value(json!({
-                "class":"priest", "spec":"shadow", "level":level, "targets":targets
+                "class":"priest", "spec":"shadow", "level":level, "targets":targets, "execute_phase":true
             }))
             .unwrap();
             for flags in 0..8 {

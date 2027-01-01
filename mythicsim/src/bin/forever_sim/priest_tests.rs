@@ -505,9 +505,19 @@ fn embrace_is_for_packs_and_death_is_a_finisher() {
             expected
         );
     }
-    assert_eq!(casts_of(&levelling(31, build, 1, 30), 1309595), 0);
-    assert_eq!(casts_of(&levelling(32, build, 1, 4), 1309595), 0);
-    assert!(casts_of(&levelling(32, build, 1, 12), 1309595) > 0);
+    let death = |level, seconds, execute: Option<bool>| {
+        let mut input = json!({"class":"priest","spec":"shadow","level":level,
+            "talents_string":build,"rotation":"levelling","fight_length":seconds,"iterations":20});
+        if let Some(enabled) = execute {
+            input["execute_phase"] = json!(enabled);
+        }
+        casts_of(&simulate(input.to_string().as_bytes()).unwrap(), 1309595)
+    };
+    assert_eq!(death(31, 12, Some(true)), 0);
+    assert_eq!(death(32, 4, Some(true)), 0);
+    assert_eq!(death(32, 12, None), 0);
+    assert_eq!(death(32, 12, Some(false)), 0);
+    assert!(death(32, 12, Some(true)) > 0);
 }
 
 #[test]

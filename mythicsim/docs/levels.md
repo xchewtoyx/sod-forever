@@ -60,7 +60,7 @@ A `forever-sim` request can also set up its targets, at any level. `targets` is 
 
 `behind_target`, `false` when left out, puts the player behind the target. From there the target can't parry or block, and Shred and Backstab land; from the front they never do. The response adds `hps`, healing a second, whenever the player heals. No `hps` means no healing.
 
-`execute_phase`, `false` when left out, makes the target's health fall evenly to nothing over the fight. The last fifth is then below 20% health, where Execute and Hammer of Wrath can be cast, and a rotation's `isExecutePhase` reads true. The other health levels a spell or a rotation can ask about, 25%, 35%, 45% and 90%, follow the same line. Without it the target stays at full health until the fight ends.
+`execute_phase`, `false` when left out, makes the target's health fall evenly to nothing over the fight. The last fifth is then below 20% health, where Execute, Hammer of Wrath and the Shadow levelling finisher Shadow Word: Death can be cast, and a rotation's `isExecutePhase` reads true. The other health levels a spell or a rotation can ask about, 25%, 35%, 45% and 90%, follow the same line. Without it the target stays at full health until the fight ends.
 
 A Mage or Warlock can choose its armor, a Warlock its demons, and a Shaman or Rogue its weapon imbues. Each field is left out by default, which means none:
 

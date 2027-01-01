@@ -48,7 +48,8 @@ for all its ticks. Existing level 60 presets stay separate.
 ## Levels 27 to 44
 
 On packs, use Vampiric Embrace on the primary target from 27 if trained. From 32
-the preset uses Shadow Word: Death in the final fifth of the fight, after the opener.
+the preset uses Shadow Word: Death after the opener in the final fifth only with
+`"execute_phase":true`. Omitting the flag or setting it to false leaves the target at full health.
 At 42 a trained Shadowform goes up before Shield. These are guide thresholds, separate
 from the talent tree's legal point budget. The CLI uses the existing combat model
 for the target's health, with time remaining as the estimate of time to live.
