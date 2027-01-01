@@ -667,3 +667,324 @@ fn levelling_shank_threshold_follows_flash_of_steel() {
         );
     }
 }
+/// The same rule with Vigor: each rank adds 5 Energy to the bar, so it raises the
+/// threshold by 5 (90 with two and no Flash of Steel, 75 with two and five).
+#[test]
+fn levelling_shank_threshold_follows_vigor() {
+    for (talents, level, expected) in [
+        ("0151032-3203330012012321501-", 53, "90"),
+        ("0151032-3203330012012321551-", 58, "75"),
+    ] {
+        let mut request = past(level, talents, &[], 1);
+        request["rotation"] = json!("levelling");
+        let request: super::translate::Request = serde_json::from_value(request).unwrap();
+        let (proto, _) = request.to_protojson().unwrap();
+        let lines = proto["raid"]["parties"][0]["players"][0]["rotation"]["priorityList"]
+            .as_array()
+            .unwrap();
+        let shank = lines
+            .iter()
+            .find(|line| {
+                line.pointer("/action/castSpell/spellId/spellId")
+                    .and_then(Value::as_u64)
+                    == Some(1329549)
+            })
+            .unwrap();
+        assert_eq!(
+            shank["action"]["condition"]["cmp"]["rhs"]["const"]["val"],
+            json!(expected),
+            "{talents}"
+        );
+    }
+}
+
+/// Malice below level 60: the generated character sheet carries the talent's crit, so
+/// calibrating crit per Agility does not solve Malice away, and the prepared player's
+/// crit rises a rank at level 30 as it does at level 60.
+#[test]
+fn malice_adds_crit_below_level_60() {
+    let crit = |rank: u32| {
+        stats(&assassination(
+            &format!("00{rank}--"),
+            &[cast(SINISTER_STRIKE)],
+            1,
+        ))("PhysicalCritPercent")
+    };
+    let untalented = crit(0);
+    for rank in 1..=5 {
+        assert_near(
+            crit(rank) - untalented,
+            f64::from(rank),
+            1e-9,
+            "malice below 60",
+        );
+    }
+}
+
+/// Cold Blood, the Assassination cooldown.
+const COLD_BLOOD: u32 = 14177;
+/// The Venom aura Venom puts up (1310703).
+const VENOM_AURA: u32 = 1310703;
+/// Rupture as a level 30 Rogue knows it (8639).
+const RUPTURE: u32 = 8639;
+
+/// An Assassination request at level 30, the level Venom is taught.
+fn assassination(talents: &str, rotation: &[Value], iterations: u32) -> Value {
+    let mut request = request(talents, rotation, iterations);
+    request["level"] = json!(30);
+    request
+}
+
+/// The level 30 Assassination build that reaches Venom: Remorseless Attacks 1, Malice 5,
+/// Ruthlessness 1, Improved Slice and Dice 3, Vigor 2, Blood Splatter 1, Lethality 2,
+/// Cold Blood 1, Improved Poisons 4 and Venom 1 (21 points).
+const ASSASSINATION_30: &str = "01510321201401--";
+
+/// "Increases your critical strike chance with all attacks and Poisons by 1/2/3/4/5%":
+/// the prepared player's crit rises a rank.
+#[test]
+fn malice_adds_crit_a_rank() {
+    let crit = |rank: u32| {
+        stats(&past(60, &format!("00{rank}--"), &[cast(1760)], 1))("PhysicalCritPercent")
+    };
+    let untalented = crit(0);
+    for rank in 1..=5 {
+        assert_near(crit(rank) - untalented, f64::from(rank), 1e-9, "malice");
+    }
+}
+
+/// "Gives your finishing moves a 20/40/60% chance to add a Combo Point to your target":
+/// the triggered Combo Point spell (14161) lands beside that share of Eviscerates.
+#[test]
+fn ruthlessness_returns_combo_points_a_rank() {
+    for rank in 1..=3 {
+        let result = fight(
+            &assassination(&format!("005{rank}--"), &eviscerate_rotation(), 200),
+            &[],
+        );
+        let grants = player(&result)["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|resource| resource["id"]["spellId"] == 14161)
+            .map_or(0.0, |resource| number(&resource["gain"]));
+        assert_near(
+            grants / landed(hit_action(&result, EVISCERATE)),
+            0.20 * f64::from(rank),
+            0.06,
+            "ruthlessness",
+        );
+    }
+}
+
+/// Remorseless Attacks (after a kill) and Improved Poisons (poisons only) have no fight
+/// to show in a `forever-sim` request: the target never dies, and a request cannot name a
+/// poison. A build with either is byte-identical to one without.
+#[test]
+fn remorseless_and_improved_poisons_do_not_move_a_fight() {
+    let rotation = [cast(SINISTER_STRIKE)];
+    let bare = simulate(assassination("-", &rotation, 20).to_string().as_bytes()).unwrap();
+    // Improved Poisons is compared against the same build without its five points.
+    let no_poisons = simulate(
+        assassination("015103212010--", &rotation, 20)
+            .to_string()
+            .as_bytes(),
+    )
+    .unwrap();
+    for (talents, expected) in [("02--", bare.dps), ("015103212015--", no_poisons.dps)] {
+        let result =
+            simulate(assassination(talents, &rotation, 20).to_string().as_bytes()).unwrap();
+        assert_eq!(result.dps, expected, "{talents}");
+    }
+}
+
+/// "Increases the duration of your Slice and Dice ability by 15/30/45%": one Slice and
+/// Dice at three Combo Points (15 seconds) stays up that much longer a rank.
+#[test]
+fn improved_slice_and_dice_lengthens_slice_and_dice_a_rank() {
+    let condition: Value = serde_json::from_str(
+        "{\"and\": {\"vals\": [{\"cmp\": {\"op\": \"OpGe\", \"lhs\": {\"currentComboPoints\": {}}, \"rhs\": {\"const\": {\"val\": \"3\"}}}}, {\"cmp\": {\"op\": \"OpLt\", \"lhs\": {\"currentTime\": {}}, \"rhs\": {\"const\": {\"val\": \"10s\"}}}}]}}",
+    )
+    .unwrap();
+    for rank in 0..=3 {
+        let result = fight(
+            &assassination(
+                &format!("00500{rank}--"),
+                &[
+                    cast_if(SLICE_AND_DICE, condition.clone()),
+                    cast(SINISTER_STRIKE),
+                ],
+                50,
+            ),
+            &[],
+        );
+        let aura = player(&result)["auras"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|aura| aura["id"]["spellId"] == SLICE_AND_DICE)
+            .unwrap();
+        assert_near(
+            number(&aura["uptimeSecondsAvg"]),
+            15.0 * (1.0 + 0.15 * f64::from(rank)),
+            1.5,
+            "improved slice and dice",
+        );
+    }
+}
+
+/// "Increases your maximum Energy by 5/10": the prepared player's Energy maximum.
+#[test]
+fn vigor_raises_maximum_energy_a_rank() {
+    for (rank, expected) in [(0, 100.0), (1, 105.0), (2, 110.0)] {
+        let prepared = super::warrior_tests::prepare_as(
+            &assassination(&format!("015103{rank}--"), &[cast(SINISTER_STRIKE)], 1),
+            |_| {},
+        );
+        assert_near(
+            prepared.player.energy.unwrap().max_energy,
+            expected,
+            1e-9,
+            "vigor",
+        );
+    }
+}
+
+/// "Increases the duration of your Rupture ability by 6 sec and your Garrote ability by
+/// 9 sec": Garrote's prepared ticks go from six to nine, and one Rupture at five Combo
+/// Points stays up six seconds longer.
+#[test]
+fn blood_splatter_lengthens_garrote_and_rupture() {
+    for (talents, ticks) in [("015103--", 6), ("01510301--", 9)] {
+        let prepared = super::warrior_tests::prepare_as(
+            &assassination(talents, &[cast(SINISTER_STRIKE)], 1),
+            |_| {},
+        );
+        let garrote = prepared
+            .player
+            .spells
+            .iter()
+            .find(|spell| spell.class_spell.as_deref() == Some("garrote"))
+            .unwrap();
+        assert_eq!(garrote.dot.as_ref().unwrap().base_tick_count, ticks);
+    }
+
+    let condition: Value = serde_json::from_str(
+        "{\"and\": {\"vals\": [{\"cmp\": {\"op\": \"OpGe\", \"lhs\": {\"currentComboPoints\": {}}, \"rhs\": {\"const\": {\"val\": \"5\"}}}}, {\"cmp\": {\"op\": \"OpLt\", \"lhs\": {\"currentTime\": {}}, \"rhs\": {\"const\": {\"val\": \"35s\"}}}}]}}",
+    )
+    .unwrap();
+    let uptime = |talents: &str| {
+        let result = fight(
+            &assassination(
+                talents,
+                &[cast_if(RUPTURE, condition.clone()), cast(SINISTER_STRIKE)],
+                50,
+            ),
+            &[],
+        );
+        let aura = result["encounterMetrics"]["targets"][0]["auras"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|aura| aura["id"]["spellId"] == RUPTURE)
+            .unwrap();
+        number(&aura["uptimeSecondsAvg"])
+    };
+    assert_near(
+        uptime("01510301--") - uptime("015103--"),
+        6.0,
+        1.5,
+        "blood splatter rupture",
+    );
+}
+
+/// "Increases the critical strike damage bonus of your Sinister Strike, Gouge, Backstab,
+/// Mutilate, Ghostly Strike, and Hemorrhage abilities by 10/20%": Sinister Strike's crit
+/// range scales by that much a rank.
+#[test]
+fn lethality_strengthens_sinister_strike_crits_a_rank() {
+    // At level 30 Sinister Strike is rank 5 (1760).
+    let run = |rank: u32| {
+        fight(
+            &assassination(&format!("01510321{rank}--"), &[cast(1760)], 200),
+            &[],
+        )
+    };
+    let untalented = run(0);
+    for rank in 1..=2 {
+        let result = run(rank);
+        for end in ["min", "max"] {
+            let ratio = number(&hit_action(&result, 1760)["critRange"][end])
+                / number(&hit_action(&untalented, 1760)["critRange"][end]);
+            assert_near(ratio, 1.0 + 0.05 * f64::from(rank), 0.01, "lethality");
+        }
+    }
+}
+
+/// Cold Blood is the talent spell: without the point it never casts, with it the next
+/// Sinister Strike always crits.
+#[test]
+fn cold_blood_casts_only_with_the_talent_and_guarantees_a_crit() {
+    let rotation = [
+        cast(COLD_BLOOD),
+        cast_if(
+            SINISTER_STRIKE,
+            json!({"cmp": {
+                "op": "OpLt", "lhs": {"currentTime": {}}, "rhs": {"const": {"val": "3s"}}
+            }}),
+        ),
+    ];
+    let without = fight(&assassination("0151032120--", &rotation, 50), &[]);
+    assert_eq!(number(&action(&without, COLD_BLOOD)["casts"]), 0.0);
+
+    let with = fight(&assassination("01510321201--", &rotation, 50), &[]);
+    assert!(number(&action(&with, COLD_BLOOD)["casts"]) > 0.0);
+    // At level 30 Sinister Strike is rank 5 (1760). One Sinister Strike a fight is
+    // guaranteed, so crits land far oftener than the untalented share.
+    let share = |result: &Value| {
+        let strikes = hit_action(result, 1760);
+        number(&strikes["crits"]) / landed(strikes)
+    };
+    assert!(share(&with) > 0.2, "{}", share(&with));
+    assert!(share(&without) < 0.1, "{}", share(&without));
+}
+
+/// "Causes your Shank ability to increase your Poison damage by 30% and your chance to
+/// apply Poisons by 20% for 6 sec": with the point, Shank puts the Venom aura up. The
+/// poison half cannot show in a `forever-sim` request (a request cannot name a poison);
+/// it is read at engine level in `tests/rogue_rework_20261104.rs`.
+#[test]
+fn venom_puts_its_aura_up_after_shank_only_with_the_talent() {
+    let procs = |talents: &str| {
+        let result = fight(&assassination(talents, &[cast(SHANK_RANK_ONE)], 20), &[]);
+        player(&result)["auras"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|aura| aura["id"]["spellId"] == VENOM_AURA)
+            .map_or(0.0, |aura| number(&aura["procsAvg"]))
+    };
+    assert_eq!(procs("0151032120140--"), 0.0);
+    assert!(procs("01510321201401--") > 0.0);
+}
+
+/// The whole level 30 Assassination build runs, and a Combat talent the build never
+/// takes is still refused by name beside it.
+#[test]
+fn whole_assassination_build_runs_and_combat_is_still_refused() {
+    let result = simulate(
+        assassination(ASSASSINATION_30, &[cast(SINISTER_STRIKE)], 20)
+            .to_string()
+            .as_bytes(),
+    )
+    .unwrap();
+    assert!(result.dps.is_some_and(|dps| dps > 0.0));
+
+    // The same build at level 46, plus a Combat build that reaches Improved Kick
+    // (position 10), a talent no slice has accepted.
+    let mut request = assassination("01510321201401-32033300101-", &[cast(SINISTER_STRIKE)], 1);
+    request["level"] = json!(46);
+    let error = simulate(request.to_string().as_bytes()).err().unwrap();
+    assert_eq!(error.code, "unsupported_talents");
+    assert!(error.message.contains("Improved Kick"), "{}", error.message);
+}
