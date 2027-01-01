@@ -543,13 +543,21 @@ impl Request {
                         json!(format!("{duration}s"));
                 }
             }
-            rotation["priorityList"]
-                .as_array_mut()
-                .unwrap()
-                .retain(|line| {
-                    line["action"]["castSpell"]["spellId"]["spellId"] != 18807
-                        || (self.level >= 22 && points("mind_flay") > 0)
+            for list in ["prepullActions", "priorityList"] {
+                rotation[list].as_array_mut().unwrap().retain(|line| {
+                    match line["action"]["castSpell"]["spellId"]["spellId"].as_u64() {
+                        Some(18807) => self.level >= 22 && points("mind_flay") > 0,
+                        Some(15286) => {
+                            self.level >= 27
+                                && self.targets.unwrap_or(1) > 1
+                                && points("vampiric_embrace") > 0
+                        }
+                        Some(1309636) => self.level >= 32,
+                        Some(15473) => self.level >= 42 && points("shadowform") > 0,
+                        _ => true,
+                    }
                 });
+            }
         }
         if class == "ClassRogue" {
             // The guide's Shank rule is "won't overflow your bar": rank two with no
@@ -842,7 +850,7 @@ impl Request {
         }
         let mut encounter =
             json!({"duration": fight_length, "targets": vec![target; targets as usize]});
-        if self.execute_phase {
+        if self.execute_phase || shadow_levelling {
             // The share of the fight below each health the engine can ask about.
             for percent in [20, 25, 35, 45, 90] {
                 encounter[format!("executeProportion{percent}")] =
@@ -1082,6 +1090,68 @@ mod tests {
                 error.message,
                 "unsupported talents: Power in Light, Twin Disciplines"
             );
+        }
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn shadow_priority_at_every_level_and_talent_combination() {
+    // Exercise the preset directly, including combinations that the point budget
+    // would reject upstream. The three toggles are Flay, Embrace and Shadowform.
+    for level in 10..=60 {
+        for targets in 1..=MAX_TARGETS {
+            let input: Request = serde_json::from_value(json!({
+                "class":"priest", "spec":"shadow", "level":level, "targets":targets
+            }))
+            .unwrap();
+            for flags in 0..8 {
+                for pain in 0..=2 {
+                    let flay = flags & 1;
+                    let embrace = (flags >> 1) & 1;
+                    let form = flags >> 2;
+                    let build = format!("--1000{pain}00{flay}00{embrace}00000{form}");
+                    let apl = input.levelling_rotation("ClassPriest", &build).unwrap();
+                    let mut expected = vec![];
+                    if level >= 42 && form == 1 {
+                        expected.push(15473);
+                    }
+                    expected.extend([10901, 10947, 10894]);
+                    if level >= 20 {
+                        expected.push(19280);
+                    }
+                    if targets > 1 && level >= 27 && embrace == 1 {
+                        expected.push(15286);
+                    }
+                    if level >= 32 {
+                        expected.push(1309636);
+                    }
+                    expected.extend([10894, 10947]);
+                    if level >= 22 && flay == 1 {
+                        expected.push(18807);
+                    }
+                    let mut actual = vec![];
+                    for key in ["prepullActions", "priorityList"] {
+                        for line in apl[key].as_array().unwrap() {
+                            let action = &line["action"];
+                            let cast = if action["multidot"].is_object() {
+                                assert_eq!(
+                                    action["condition"]["cmp"]["rhs"]["const"]["val"],
+                                    format!("{}s", 18 + 3 * pain)
+                                );
+                                &action["multidot"]
+                            } else {
+                                &action["castSpell"]
+                            };
+                            actual.push(cast["spellId"]["spellId"].as_u64().unwrap());
+                        }
+                    }
+                    assert_eq!(
+                        actual, expected,
+                        "level {level}, {targets} targets, {build}"
+                    );
+                }
+            }
         }
     }
 }

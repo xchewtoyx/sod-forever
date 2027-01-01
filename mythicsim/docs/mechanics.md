@@ -4489,3 +4489,13 @@ For a DPS Priest explicitly casting Power Word: Shield before the pull, preparat
 registers just the shield ranks from the healing spellbook. The self cast spends mana
 and counts its absorb in healing metrics. This does not give the damage rotation a
 healing priority list or model damage prevented by a shield on a tank.
+
+### Shadow levelling through 44
+
+Blackout and Silence change no damage because the simulator has no stun or enemy
+spellcasts for these talents to interrupt. Shadow Reach adds 10/20% range without
+moving the target. Devouring Contagion reduces Plague's cost by 25/50%. No target dies
+during the fixed fight, so the spread on death has no opportunity to fire.
+Darkness multiplies Shadow damage by another 2% per point. Vampiric Embrace returns
+20% to the simulated Priest, twice the 10% party share. It and Shadowform are
+single-point talents. Their spell rows alone would delay them past the guide's levels.

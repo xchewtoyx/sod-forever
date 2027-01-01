@@ -298,6 +298,12 @@ const SUPPORTED: &[u32] = &[
     104750, // Elemental Weapons
     104743, // Stormstrike
     104729, // Tidal Focus
+    105832, // Blackout, without stuns
+    105824, // Silence, without enemy casts
+    105829, // Shadow Reach
+    105818, // Darkness
+    105819, // Devouring Contagion, mana cost only
+    105817, // Shadowform
     105850, // Wand Specialization, without wand attacks (docs/mechanics.md)
     110851, // Shadow Focus
     105833, // Spirit Tap, without a kill (docs/mechanics.md)
@@ -759,8 +765,7 @@ mod tests {
         assert!(error
             .message
             .contains("Improved Mind Flay requires Mind Flay at rank 1"));
-        let error = decode("ClassPriest", 21, 0, "--550000011").unwrap_err();
-        assert_eq!(error.code, "unsupported_talents");
+        assert!(decode("ClassPriest", 21, 0, "--550000011").is_ok());
     }
 
     #[test]
