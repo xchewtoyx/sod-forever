@@ -1563,6 +1563,20 @@ the Go goldens and exporter uses. The departures:
   takes 2% a rank off healing mana and adds 1% a rank to melee and spell hit; a damage
   rotation casts no heal, so only its hit shows in damage, and its healing half shows in a
   heal's mana cost.
+- The nine Shadow Priest talents that `forever-sim` accepts up to level 35, from ForeverDB's
+  per-rank data. Shadow Focus (15260) adds 1% a rank to Shadow hit. Improved Mind Blast
+  (15273) takes 0.5 seconds a rank off Mind Blast's 8 second cooldown, read on the prepared
+  spell because a minute of Mind Blast alone is mana bound. Improved Shadow Word: Pain
+  (15275) adds 3 seconds a rank, one more 3 second tick. Mind Flay (15407) is the talent
+  channel itself, and Improved Mind Flay (1225139) makes each tick deal 18/35% more than
+  the tick before it, compounding. Shadow Weaving (15257) gives Shadow spells a 33/67/100%
+  chance to raise the Shadow damage the target takes from the priest by 3% a stack, to
+  five. Three talents change no damage in a `forever-sim` fight. Wand Specialization
+  (14524) adds 13/25% wand damage, but the fight has no wand attack. Spirit Tap (15270)
+  needs a kill, or an enemy afflicted by the priest's Vampiric Embrace to die, and the
+  fight's one target never dies, so its Spirit and mana regeneration never start, in a
+  short fight or a long one. Vampiric Embrace (15286) only heals the party for a share of
+  the Shadow damage dealt, so its points change no damage.
 - The last eight Retribution talents that `forever-sim` accepts, from ForeverDB's per-rank data.
   Two wait on a missing mechanic, so their points change nothing: Turn Evil (1328370) makes Turn
   Undead 0.5/1 seconds quicker with 5/10 seconds less cooldown, and Repentance (20066)

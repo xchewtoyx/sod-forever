@@ -248,7 +248,7 @@ pub(super) struct Request<R = Rotation> {
     sacrifice_summon: bool,
     /// The other demon sacrificed before the pull, for Demonic Pact.
     pact_sacrifice: Option<String>,
-    /// The imbue on a Shaman's main hand weapon, none when left out.
+    /// The imbue on a Shaman's main hand weapon, Enhancement only, none when left out.
     imbue_mh: Option<String>,
     /// The imbue on a Shaman's off hand weapon, Enhancement only, none when left out.
     imbue_oh: Option<String>,
@@ -928,7 +928,7 @@ mod tests {
             assert_eq!(error.code, "unsupported_talents");
             assert_eq!(
                 error.message,
-                "unsupported talents: Power in Light, Wand Specialization, Twin Disciplines"
+                "unsupported talents: Power in Light, Twin Disciplines"
             );
         }
     }

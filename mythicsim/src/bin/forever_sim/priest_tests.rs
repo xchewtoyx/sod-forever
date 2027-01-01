@@ -1,0 +1,295 @@
+//! Every rank of the Shadow Priest talents `forever-sim` accepts up to level 35, fought at
+//! level 26 or 35 and held against ForeverDB's per-rank text
+//! (<https://foreverdb.net/data/classes.json>, read 1 January 2027).
+
+use super::warrior_tests::{action, assert_near, cast, cast_if, fight, number, player, prepare_as};
+use super::*;
+use serde_json::json;
+
+/// Mind Blast rank 3, known at level 22 and the highest a level 26 Priest knows.
+const MIND_BLAST: u32 = 8103;
+/// Shadow Word: Pain rank 4, known at level 26.
+const SWP: u32 = 992;
+/// Mind Flay rank 1, the talent spell itself.
+const MIND_FLAY: u32 = 15407;
+/// Vampiric Embrace, the talent spell itself.
+const VAMPIRIC_EMBRACE: u32 = 15286;
+
+fn request(level: u32, talents: &str, rotation: &[Value], iterations: u32) -> Value {
+    json!({
+        "class": "priest", "spec": "shadow", "level": level, "talents_string": talents,
+        "fight_length": 60, "rotation": rotation, "iterations": iterations
+    })
+}
+
+fn dps(request: &Value) -> f64 {
+    simulate(request.to_string().as_bytes())
+        .unwrap()
+        .dps
+        .unwrap()
+}
+
+/// Casts a spell in the first second and never again, so all its ticks run.
+fn once(spell: u32) -> Value {
+    cast_if(
+        spell,
+        json!({"cmp": {
+            "op": "OpLt", "lhs": {"currentTime": {}}, "rhs": {"const": {"val": "1s"}}
+        }}),
+    )
+}
+
+/// A spell's target that landed ticks, among its tagged actions.
+fn ticking(result: &Value, spell: u32) -> &Value {
+    player(result)["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|action| action["id"]["spellId"] == spell)
+        .flat_map(|action| action["targets"].as_array().unwrap())
+        .find(|target| target["ticks"].is_number())
+        .unwrap()
+}
+
+/// "Increases your damage with Wands by 13/25%": a `forever-sim` fight has no wand attack,
+/// so at every rank the points change no damage (docs/mechanics.md).
+#[test]
+fn wand_specialization_changes_no_damage() {
+    let rotation = [cast(MIND_BLAST), cast(SWP)];
+    let untalented = dps(&request(26, "0--", &rotation, 50));
+    for rank in 1..=2 {
+        assert_eq!(
+            dps(&request(26, &format!("0{rank}--"), &rotation, 50)),
+            untalented,
+            "rank {rank}"
+        );
+    }
+}
+
+/// "Gives you a 20/40/60/80/100% chance to increase your Spirit by 100% for 15 sec after
+/// killing a non-trivial target or when an enemy afflicted by your Vampiric Embrace dies":
+/// the fight's one target never dies, so at every rank the points change no damage, in a
+/// short fight or a long one (docs/mechanics.md).
+#[test]
+fn spirit_tap_changes_no_damage() {
+    let rotation = [cast(MIND_BLAST), cast(SWP)];
+    let untalented = dps(&request(26, "--000", &rotation, 50));
+    for rank in 1..=5 {
+        assert_eq!(
+            dps(&request(26, &format!("--00{rank}"), &rotation, 50)),
+            untalented,
+            "rank {rank}"
+        );
+    }
+    let mut long = request(26, "--005", &rotation, 20);
+    long["fight_length"] = json!(600);
+    let mut bare = request(26, "--000", &rotation, 20);
+    bare["fight_length"] = json!(600);
+    assert_eq!(dps(&long), dps(&bare), "long fight");
+}
+
+/// "Improves your chance to hit with Shadow spells by 1/2/3/4/5%", read on the prepared
+/// player's Shadow bonus hit.
+#[test]
+fn shadow_focus_adds_shadow_hit_a_rank() {
+    for rank in 0..=5 {
+        let prepared = prepare_as(
+            &request(26, &format!("--{rank}"), &[cast(MIND_BLAST)], 1),
+            |_| {},
+        );
+        assert_eq!(
+            prepared.player.pseudo_stats.school_bonus_hit_chance.shadow,
+            f64::from(rank),
+            "rank {rank}"
+        );
+    }
+}
+
+/// "Reduces the cooldown of your Mind Blast spell by 0.5/1/1.5/2/2.5 sec", read on the
+/// prepared Mind Blast's cooldown (8 sec untalented).
+#[test]
+fn improved_mind_blast_shortens_mind_blasts_cooldown() {
+    let cooldown = |rank: u32| {
+        let prepared = prepare_as(
+            &request(26, &format!("--005{rank}"), &[cast(MIND_BLAST)], 1),
+            |_| {},
+        );
+        let spell = prepared
+            .player
+            .spells
+            .iter()
+            .find(|spell| {
+                spell
+                    .action_id
+                    .as_ref()
+                    .is_some_and(|id| id.spell_id == MIND_BLAST as i32)
+                    && spell.cd.is_some()
+            })
+            .unwrap();
+        spell.cd.as_ref().unwrap().duration_ns
+    };
+    assert_eq!(cooldown(0), 8_000_000_000, "rank 0");
+    for rank in 1..=5 {
+        assert_eq!(
+            cooldown(rank),
+            8_000_000_000 - i64::from(rank) * 500_000_000,
+            "rank {rank}"
+        );
+    }
+}
+
+/// "Increases the duration of your Shadow Word: Pain spell by 3/6 sec": one more 3 second
+/// tick a rank.
+#[test]
+fn improved_shadow_word_pain_adds_a_tick_a_rank() {
+    let ticks = |rank: u32| {
+        let mut request = request(26, &format!("--0050{rank}"), &[once(SWP)], 20);
+        request["fight_length"] = json!(30);
+        let result = fight(&request, &[]);
+        let target = ticking(&result, SWP);
+        number(&target["ticks"]) / number(&action(&result, SWP)["casts"])
+    };
+    let untalented = ticks(0);
+    for rank in 1..=2 {
+        assert_near(
+            ticks(rank) - untalented,
+            f64::from(rank),
+            0.25,
+            "shadow word pain ticks",
+        );
+    }
+}
+
+/// Mind Flay is the talent spell (63 Shadow damage over 3 sec at rank 1): without the point
+/// it never casts, with it the channel ticks.
+#[test]
+fn mind_flay_channels_only_with_the_talent() {
+    let without = fight(&request(26, "--00550000", &[cast(MIND_FLAY)], 50), &[]);
+    assert_eq!(number(&action(&without, MIND_FLAY)["casts"]), 0.0);
+    let with = fight(&request(26, "--00550001", &[cast(MIND_FLAY)], 50), &[]);
+    assert!(number(&action(&with, MIND_FLAY)["casts"]) > 0.0);
+    assert!(number(&ticking(&with, MIND_FLAY)["ticks"]) > 0.0);
+}
+
+/// "Each instance of damage of Mind Flay deals 18/35% more damage than its previous instance
+/// of damage", compounding: the mean tick is (1 + (1+r) + (1+r) squared) / 3 of the
+/// untalented tick.
+#[test]
+fn improved_mind_flay_ramps_each_tick() {
+    let mean_tick = |rank: u32| {
+        let result = fight(
+            &request(26, &format!("--00550001{rank}"), &[cast(MIND_FLAY)], 500),
+            &[],
+        );
+        let target = ticking(&result, MIND_FLAY);
+        number(&target["tickRange"]["total"]) / number(&target["tickRange"]["count"])
+    };
+    let untalented = mean_tick(0);
+    for (rank, step) in [(1, 0.18), (2, 0.35)] {
+        let expected = (1.0 + (1.0 + step) + (1.0 + step) * (1.0 + step)) / 3.0;
+        assert_near(
+            mean_tick(rank) / untalented,
+            expected,
+            0.01,
+            "mind flay ramp",
+        );
+    }
+}
+
+/// Vampiric Embrace heals the party for a share of Shadow damage dealt: it changes no
+/// damage, and its own cast lands (docs/mechanics.md).
+#[test]
+fn vampiric_embrace_changes_no_damage() {
+    let rotation = [cast(VAMPIRIC_EMBRACE), cast(MIND_BLAST), cast(SWP)];
+    let with = fight(&request(35, "--50552001201", &rotation, 100), &[]);
+    assert!(number(&action(&with, VAMPIRIC_EMBRACE)["casts"]) > 0.0);
+    let trained = dps(&request(
+        35,
+        "--50552001201",
+        &[cast(MIND_BLAST), cast(SWP)],
+        100,
+    ));
+    let untalented = dps(&request(
+        35,
+        "--50552001200",
+        &[cast(MIND_BLAST), cast(SWP)],
+        100,
+    ));
+    assert_near(trained / untalented, 1.0, 0.002, "vampiric embrace damage");
+}
+
+/// "Your Shadow damage spells have a 33/67/100% chance to increase the Shadow damage the
+/// target takes from you by 3% for 15 sec, stacking up to 5 times": more chance and more
+/// stacks raise a long fight's damage rank by rank.
+#[test]
+fn shadow_weaving_raises_shadow_damage_rank_by_rank() {
+    let run = |rank: u32| {
+        let mut request = request(
+            35,
+            &format!("--50552001200{rank}"),
+            &[cast(MIND_BLAST), cast(SWP)],
+            200,
+        );
+        request["fight_length"] = json!(120);
+        dps(&request)
+    };
+    let mut last = run(0);
+    for rank in 1..=3 {
+        let trained = run(rank);
+        assert!(trained > last, "rank {rank}: {trained} over {last}");
+        last = trained;
+    }
+    assert!(run(3) > run(0) * 1.02, "rank 3 over rank 0");
+}
+
+/// The level 26 build (Wand Specialization 2, Spirit Tap 5, Improved Mind Blast 5,
+/// Improved Shadow Word: Pain 2, Mind Flay 1, Improved Mind Flay 2) and the level 35 build
+/// (the same, plus Shadow Focus 5, Vampiric Embrace 1 and Shadow Weaving 3) run with no
+/// unsupported talent.
+#[test]
+fn whole_level_26_and_35_builds_run() {
+    let level26 = simulate(
+        request(
+            26,
+            "02--005520012",
+            &[cast(MIND_BLAST), cast(MIND_FLAY)],
+            50,
+        )
+        .to_string()
+        .as_bytes(),
+    )
+    .unwrap();
+    assert!(level26
+        .casts
+        .iter()
+        .any(|cast| cast.spell_id == MIND_FLAY && cast.casts > 0));
+    let level35 = simulate(
+        request(
+            35,
+            "02--505520012013",
+            &[cast(MIND_BLAST), cast(MIND_FLAY)],
+            50,
+        )
+        .to_string()
+        .as_bytes(),
+    )
+    .unwrap();
+    assert!(level35
+        .casts
+        .iter()
+        .any(|cast| cast.spell_id == MIND_FLAY && cast.casts > 0));
+}
+
+/// A Priest talent outside the accepted nine is still refused by name.
+#[test]
+fn unsupported_talents_are_still_refused_by_name() {
+    let error = simulate(
+        request(26, "--05", &[cast(MIND_BLAST)], 1)
+            .to_string()
+            .as_bytes(),
+    )
+    .err()
+    .unwrap();
+    assert_eq!(error.code, "unsupported_talents");
+    assert_eq!(error.message, "unsupported talents: Blackout");
+}
