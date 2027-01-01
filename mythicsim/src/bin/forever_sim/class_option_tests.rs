@@ -415,6 +415,20 @@ fn refuses_an_unknown_or_unlearned_choice_by_name() {
         (
             "shaman",
             26,
+            json!({"imbue_mh": "Rockbiter Weapon", "spec": "elemental"}),
+            "imbue_mh",
+            "only for an enhancement shaman",
+        ),
+        (
+            "shaman",
+            26,
+            json!({"imbue_mh": "Rockbiter Weapon", "spec": "restoration"}),
+            "imbue_mh",
+            "only for an enhancement shaman",
+        ),
+        (
+            "shaman",
+            26,
             json!({"imbue_oh": "Rockbiter Weapon", "spec": "elemental"}),
             "imbue_oh",
             "only for an enhancement shaman",

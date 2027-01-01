@@ -483,7 +483,57 @@ fn a_level_26_flametongue_imbue_hits_with_its_known_rank() {
     let mut request = enhancement("-0550300", &[], 200);
     request["imbue_mh"] = json!("Flametongue Weapon");
     let result = fight(&request, &[]);
-    assert!(number(&hit_action(&result, FLAMETONGUE_HIT)["hitRange"]["max"]) > 0.0);
+    // Rank 3's proc is 8029, and no other rank's proc lands a hit.
+    for proc in [8026, 8028, 8029, 10445, 16343, 16344] {
+        let landed = player(&result)["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|action| action["id"]["spellId"] == proc)
+            .flat_map(|action| action["targets"].as_array().unwrap())
+            .any(|target| target["hitRange"].is_object());
+        assert_eq!(landed, proc == FLAMETONGUE_HIT, "proc {proc}");
+    }
+    // Rank 3's fixed hit at level 26, where a lower rank's reads smaller.
+    assert_near(
+        number(&hit_action(&result, FLAMETONGUE_HIT)["hitRange"]["max"]),
+        16.468,
+        0.001,
+        "flametongue rank 3 hit",
+    );
+}
+
+/// A spellbook that lists only an older imbue rank gets that rank's effect, not the
+/// level's: Rockbiter's attack power, Frostbrand's hit and Windfury's bonus all follow
+/// the trained rank, while no spellbook keeps the level's rank.
+#[test]
+fn an_imbue_uses_the_trained_rank_not_the_levels() {
+    let dps = |level: u32, imbue: &str, book: Option<u32>| {
+        let mut request = json!({
+            "class": "shaman", "level": level, "spec": "enhancement", "gear": [AXE],
+            "talents_string": "-0550300", "fight_length": 60,
+            "rotation": [], "iterations": 200, "imbue_mh": imbue
+        });
+        if let Some(spell) = book {
+            request["known_spells"] = json!([spell]);
+        }
+        simulate(request.to_string().as_bytes())
+            .unwrap()
+            .dps
+            .unwrap()
+    };
+    // Rockbiter rank 1 (8017) at 26, where the level knows rank 4 (10399).
+    assert!(dps(26, "Rockbiter Weapon", Some(8017)) < dps(26, "Rockbiter Weapon", None));
+    assert_near(
+        dps(26, "Rockbiter Weapon", Some(10399)),
+        dps(26, "Rockbiter Weapon", None),
+        1e-9,
+        "rockbiter trained rank 4",
+    );
+    // Frostbrand rank 1 (8033) at 40, where the level knows rank 3 (10456).
+    assert!(dps(40, "Frostbrand Weapon", Some(8033)) < dps(40, "Frostbrand Weapon", None));
+    // Windfury rank 1 (8232) at 50, where the level knows rank 3 (10486).
+    assert!(dps(50, "Windfury Weapon", Some(8232)) < dps(50, "Windfury Weapon", None));
 }
 
 /// A Shaman talent outside the accepted twelve is still refused by name.

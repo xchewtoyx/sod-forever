@@ -403,12 +403,17 @@ impl Request {
                     return refuse(format!("known_spells has no rank of {value:?}"));
                 }
             }
+            if spec != "enhancementShaman" {
+                let hand = if field == "imbue_oh" {
+                    "an off-hand"
+                } else {
+                    "a main-hand"
+                };
+                return refuse(format!(
+                    "{hand} imbue is only for an enhancement shaman, not {spec:?}"
+                ));
+            }
             if field == "imbue_oh" {
-                if spec != "enhancementShaman" {
-                    return refuse(format!(
-                        "an off-hand imbue is only for an enhancement shaman, not {spec:?}"
-                    ));
-                }
                 imbue_oh = Some(*name);
             } else {
                 options["imbueMh"] = json!(name);

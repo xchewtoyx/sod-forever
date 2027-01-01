@@ -1552,7 +1552,7 @@ the Go goldens and exporter uses. The departures:
   Shock and Lightning Shield mana. Elemental Weapons (16266) raises Rockbiter Weapon's
   attack power by 7/13/20%, Windfury Weapon's effect by 13/27/40% and Flametongue and
   Frostbrand Weapon damage by 5/10/15%. A `forever-sim` request names a weapon imbue with
-  `imbue_mh` and, for Enhancement, `imbue_oh`, so in a command-line run Elemental Weapons'
+  `imbue_mh` and `imbue_oh`, for Enhancement, so in a command-line run Elemental Weapons'
   points raise the imbued damage; the rank test also sets Flametongue Weapon inside the
   engine to read the 5/10/15%. Stormstrike (17364)
   strikes for 100% weapon damage and raises the next Lightning Bolt, Chain Lightning or

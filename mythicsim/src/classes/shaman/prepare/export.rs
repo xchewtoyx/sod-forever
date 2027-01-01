@@ -336,8 +336,7 @@ impl Shaman {
             let aura = sim.aura(aura);
             let bonus = Stats::from_pairs(&[(
                 Stat::AttackPower,
-                data.rockbiter_weapon_triggered
-                    .highest()
+                super::spell_data::rockbiter_weapon_passive()
                     .effect(dbcenums::A_MOD_ATTACK_POWER, 0)
                     .average(character_level())
                     * (1.0
@@ -807,7 +806,7 @@ impl Shaman {
         if let Some(trigger_id) = sim.get_aura(player, "Frostbrand Imbue") {
             let trigger = sim.aura(trigger_id);
             if let Some(dpm) = trigger.dpm.clone() {
-                let row = data.frostbrand_weapon_triggered.highest();
+                let row = super::spell_data::frostbrand_weapon_attack();
                 effects.push(json!({
                     "kind": "frostbrand_weapon", "trigger_aura": trigger.label, "spell_id": row.id,
                     "base_damage": row.damage_effect().average(character_level()),
