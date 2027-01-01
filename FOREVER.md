@@ -201,11 +201,11 @@ separately.
 | Holy | Divine Strength | 113630 |  | modelled |
 | Holy | Healing Light | 105333 |  | not modelled |
 | Holy | Reverence | 110871 | yes | not modelled |
-| Holy | Improved Seals | 105334 |  | not modelled |
+| Holy | Improved Seals | 105334 |  | modelled |
 | Holy | Purifying Power | 105327 |  | not modelled |
 | Holy | Divine Favor | 105325 |  | not modelled |
 | Holy | Illumination | 105329 |  | not modelled |
-| Holy | Holy Conduit | 105704 | yes | not modelled |
+| Holy | Holy Conduit | 105704 | yes | modelled |
 | Holy | Divine Precision | 105324 | yes | not modelled |
 | Holy | Infusion of Light | 110873 |  | not modelled |
 | Holy | Oath of Light | 105330 | yes | not modelled |

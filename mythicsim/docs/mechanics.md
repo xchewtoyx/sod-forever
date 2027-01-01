@@ -1528,6 +1528,16 @@ the Go goldens and exporter uses. The departures:
   (26022) adds 8/15% movement speed, and a `forever-sim` player stands beside the target from the
   start. Vindication lowers the target's attack power, so it is worth nothing against a
   `target_swing` that names none.
+- The six Holy and Protection talents that `forever-sim` accepts for a Retribution build, from
+  ForeverDB's per-rank data. Divine Strength (20262) and Divine Intellect (20257) raise Strength
+  and Intellect by 2% a rank over five ranks. Improved Seals (20224) raises Seal and Judgement
+  damage by 3% a rank over five ranks under Forever's rules, where the reference has three ranks
+  of 5%. Holy Conduit (1237268) cuts the mana cost of Consecration, Holy Wrath, Exorcism and
+  Hammer of Wrath by 20/40%. Precision (20189) adds 1% a rank over three ranks to melee and spell
+  hit alike. Spiritual Focus (20205) changes no damage here: it only gives Flash of Light, Holy
+  Light and Light's Vigil a 14% a rank chance to not lose casting time when the Paladin takes
+  damage, and a Retribution rotation casts none of those heals for damage, so at every rank its
+  points change neither DPS nor DTPS in a swinging fight.
 - The last eight Retribution talents that `forever-sim` accepts, from ForeverDB's per-rank data.
   Two wait on a missing mechanic, so their points change nothing: Turn Evil (1328370) makes Turn
   Undead 0.5/1 seconds quicker with 5/10 seconds less cooldown, and Repentance (20066)

@@ -126,7 +126,8 @@ impl Paladin {
         );
     }
 
-    /// Improved Seals: increases the damage done by your Seals and Judgements by 5/10/15%.
+    /// Improved Seals: increases the damage done by your Seals and Judgements by
+    /// 3/6/9/12/15% under Forever's rules, 5/10/15% in the reference.
     fn apply_improved_seals(&mut self, sim: &mut Sim, unit: UnitId) {
         let points = self.talents.i32("improved_seals");
         if points == 0 {

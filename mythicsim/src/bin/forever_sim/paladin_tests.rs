@@ -580,6 +580,166 @@ fn turn_evil_and_repentance_wait_for_their_spells() {
     }
 }
 
+/// A request with a full Holy, Protection and Retribution string in place of the
+/// Retribution only one `request` builds.
+fn full_request(case: &Case, talents: &str, rotation: &[Value], iterations: u32) -> Value {
+    let mut request = request(case, "", rotation, iterations);
+    request["talents_string"] = json!(talents);
+    request
+}
+
+/// "Increases your Strength by 2/4/6/8/10%" and "Increases your total Intellect by
+/// 2/4/6/8/10%". A stat is a whole number of points.
+#[test]
+fn divine_strength_and_divine_intellect_raise_their_stat() {
+    for case in &CASES {
+        for (talents, stat) in [("0{}", "Strength"), ("-{}", "Intellect")] {
+            let at = |rank: u32| {
+                let request = full_request(
+                    case,
+                    &talents.replace("{}", &rank.to_string()),
+                    &[seal(case.righteousness)],
+                    1,
+                );
+                stats(&request)(stat)
+            };
+            let untalented = at(0);
+            for rank in 1..=5 {
+                let whole = (untalented * (1.0 + 0.02 * f64::from(rank)) + 1e-9).floor();
+                assert_eq!(at(rank), whole, "L{} {stat} rank {rank}", case.level);
+            }
+        }
+    }
+}
+
+/// "Gives your Flash of Light, Holy Light, and Light's Vigil spells a 14/28/42/56/70%
+/// chance to not lose casting time when you take damage": the spells it names are
+/// heals, and a Retribution fight casts none of them for damage, so its points change
+/// nothing here (docs/mechanics.md).
+#[test]
+fn spiritual_focus_changes_no_damage() {
+    for case in &CASES {
+        let run = |rank: u32| {
+            let request = full_request(
+                case,
+                &rank.to_string(),
+                &striking(case, case.righteousness),
+                100,
+            );
+            let result = simulate(swinging(request, 10.0, 2).to_string().as_bytes()).unwrap();
+            (result.dps, result.dtps)
+        };
+        for rank in 1..=5 {
+            assert_eq!(run(rank), run(0), "L{} rank {rank}", case.level);
+        }
+    }
+}
+
+/// "Increases the damage done by your Seals and Judgements by 3/6/9/12/15%". Spiritual
+/// Focus fills the tier above it and changes no damage.
+#[test]
+fn improved_seals_strengthens_seals_and_judgements() {
+    for case in &CASES {
+        let run = |rank: u32| {
+            let request = full_request(
+                case,
+                &format!("5000{rank}"),
+                &striking(case, case.righteousness),
+                200,
+            );
+            fight(&request, &[])
+        };
+        let untalented = run(0);
+        for rank in 1..=5 {
+            let result = run(rank);
+            for spell in [case.sealed, case.judged] {
+                let ratio = number(&action(&result, spell)["hitRange"]["max"])
+                    / number(&action(&untalented, spell)["hitRange"]["max"]);
+                let what = format!("L{} spell {spell} rank {rank}", case.level);
+                assert_near(ratio, 1.0 + 0.03 * f64::from(rank), 0.002, &what);
+            }
+        }
+    }
+}
+
+/// "Reduces the mana cost of your Consecration, Holy Wrath, Exorcism, and Hammer of
+/// Wrath spells by 20/40%". Spiritual Focus and Improved Seals fill the tiers above it
+/// and change no cost.
+#[test]
+fn holy_conduit_cheapens_its_spells() {
+    for case in &CASES {
+        for spell in [case.consecration, 5614] {
+            let costs = |rank: u32| {
+                let request = full_request(case, &format!("50005000{rank}"), &[cast(spell)], 10);
+                // Exorcism casts only on an Undead target.
+                let result = fight_as(&request, |proto| {
+                    proto["encounter"]["targets"][0]["mobType"] = json!("MobTypeUndead");
+                });
+                cost(&result, spell)
+            };
+            let untalented = costs(0);
+            for rank in 1..=2 {
+                let what = format!("L{} spell {spell} rank {rank}", case.level);
+                assert_near(
+                    costs(rank) / untalented,
+                    1.0 - 0.2 * f64::from(rank),
+                    1e-9,
+                    &what,
+                );
+            }
+        }
+    }
+}
+
+/// "Improves your chance to hit by 1/2/3%", with melee weapons and spells alike.
+/// Divine Intellect fills the tier above it and changes no hit.
+#[test]
+fn precision_adds_melee_and_spell_hit() {
+    for case in &CASES {
+        let at = |rank: u32| {
+            let request = full_request(case, &format!("-50{rank}"), &[seal(case.righteousness)], 1);
+            let stats = stats(&request);
+            (stats("PhysicalHitPercent"), stats("SpellHitPercent"))
+        };
+        let untalented = at(0);
+        for rank in 1..=3 {
+            let (melee, spell) = at(rank);
+            let what = format!("L{} rank {rank}", case.level);
+            assert_near(melee - untalented.0, f64::from(rank), 1e-9, &what);
+            assert_near(spell - untalented.1, f64::from(rank), 1e-9, &what);
+        }
+    }
+}
+
+/// A Retribution build using all six Holy and Protection talents runs at level 60, and
+/// a level 25 build with points in Spiritual Focus runs too.
+#[test]
+fn holy_and_protection_talents_run_in_retribution_builds() {
+    let case = &CASES[1];
+    let request = full_request(
+        case,
+        "550050002-503-552333010013",
+        &striking(case, case.command),
+        50,
+    );
+    let casts = simulate(request.to_string().as_bytes()).unwrap().casts;
+    for spell in [case.command, case.strike] {
+        assert!(casts.iter().any(|cast| cast.spell_id == spell), "{spell}");
+    }
+
+    let case = &CASES[0];
+    let mut request = full_request(
+        case,
+        "5--55",
+        &[seal(case.righteousness), cast(JUDGEMENT)],
+        20,
+    );
+    request["level"] = json!(25);
+    let casts = simulate(request.to_string().as_bytes()).unwrap().casts;
+    // The seal rank a level 25 Paladin knows, not the level 30 case's rank.
+    assert!(casts.iter().any(|cast| cast.spell_id == 20288));
+}
+
 /// All seventeen talents at full rank at 60, 44 points, and with 31 points at 40, are legal builds,
 /// and a talent of another tree is still refused by name.
 #[test]
@@ -595,7 +755,7 @@ fn whole_retribution_builds_run() {
             assert!(casts.iter().any(|cast| cast.spell_id == spell), "{spell}");
         }
     }
-    for (talents, name) in [("5", "Spiritual Focus"), ("-05", "Redoubt")] {
+    for (talents, name) in [("-05", "Redoubt")] {
         let mut request = request(&CASES[1], "", &[seal(20293)], 1);
         request["talents_string"] = json!(talents);
         let error = simulate(request.to_string().as_bytes()).err().unwrap();

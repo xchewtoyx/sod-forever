@@ -263,6 +263,12 @@ const SUPPORTED: &[u32] = &[
     104954, // Natural Reaction
     104956, // Primal Bite
     113563, // Shifting Power
+    105335, // Spiritual Focus, without pushback on its heals (docs/mechanics.md)
+    113630, // Divine Strength
+    105334, // Improved Seals
+    105704, // Holy Conduit
+    105332, // Divine Intellect
+    105638, // Precision
     105707, // Deflection
     105706, // Benediction
     105705, // Improved Judgement
