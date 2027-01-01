@@ -333,6 +333,22 @@ fn stormstrike_hits_for_a_swing() {
     assert_eq!(number(&action(&without, STORMSTRIKE)["casts"]), 0.0);
 }
 
+/// "and increase the damage you deal to the target with your next Lightning Bolt, Chain
+/// Lightning, or Earth Shock spell by 20%": the top of the spell's hit range rises by a
+/// fifth while the debuff is up.
+#[test]
+fn stormstrike_boosts_the_next_bolt_and_shock() {
+    for (named, landed_spell) in [(LIGHTNING_BOLT, LIGHTNING_BOLT), (8042, EARTH_SHOCK)] {
+        let run = |talents: &str| {
+            let rotation = [cast(STORMSTRIKE), cast(named)];
+            fight(&enhancement(talents, &rotation, 200), &[])
+        };
+        let top = |result: &Value| number(&hit_action(result, landed_spell)["hitRange"]["max"]);
+        let ratio = top(&run("-055030210001-")) / top(&run("-055030210000-"));
+        assert_near(ratio, 1.2, 0.01, "stormstrike debuff");
+    }
+}
+
 /// "Reduces the Mana cost of your healing spells by 2/4/6/8/10% and improves your chance
 /// to hit by 1/2/3/4/5%".
 #[test]
