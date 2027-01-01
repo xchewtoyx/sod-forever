@@ -1538,6 +1538,25 @@ the Go goldens and exporter uses. The departures:
   Light and Light's Vigil a 14% a rank chance to not lose casting time when the Paladin takes
   damage, and a Retribution rotation casts none of those heals for damage, so at every rank its
   points change neither DPS nor DTPS in a swinging fight.
+- The twelve Shaman talents that `forever-sim` accepts up to level 26, from ForeverDB's
+  per-rank data. Convection (16039) takes 2% a rank off Shock, Lightning Bolt and Chain
+  Lightning mana, Concussion (16035) adds 1% a rank to Lightning Bolt, Chain Lightning and
+  Earth Shock damage, and Elemental Alacrity (16578) takes 0.17/0.33/0.50 seconds off
+  Lightning Bolt and Chain Lightning casts, so the three show in mana, damage and cast time
+  rather than in a short fight's damage alone. Call of Flame (16038) adds 5% a rank to Fire
+  Totem, Flame Shock and Fire Nova damage and 3 seconds a rank to Flame Shock's duration.
+  Elemental Focus (16164) gives a damaging cast a 10% chance to make the next damage spell
+  free. Thundering Strikes (16255) adds 1% a rank to spell and attack crit, Ancestral
+  Knowledge (17485) raises Intellect by 2% a rank, and Mental Dexterity (415140) turns
+  33/66/100% of Intellect into attack power. Shamanistic Focus (1223030) takes 45% off
+  Shock and Lightning Shield mana. Elemental Weapons (16266) raises Rockbiter Weapon's
+  attack power by 7/13/20%, Windfury Weapon's effect by 13/27/40% and Flametongue and
+  Frostbrand Weapon damage by 5/10/15%. Stormstrike (17364) strikes for 100% weapon damage
+  and raises the next Lightning Bolt, Chain Lightning or Earth Shock by 20%; its spell is a
+  talent row, so a Shaman below level 60 who takes the talent knows it. Tidal Focus (16179)
+  takes 2% a rank off healing mana and adds 1% a rank to melee and spell hit; a damage
+  rotation casts no heal, so only its hit shows in damage, and its healing half shows in a
+  heal's mana cost.
 - The last eight Retribution talents that `forever-sim` accepts, from ForeverDB's per-rank data.
   Two wait on a missing mechanic, so their points change nothing: Turn Evil (1328370) makes Turn
   Undead 0.5/1 seconds quicker with 5/10 seconds less cooldown, and Repentance (20066)

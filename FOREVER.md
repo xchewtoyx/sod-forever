@@ -424,13 +424,13 @@ separately.
 
 | Tree | Talent | ID | New | Support |
 | --- | --- | --- | --- | --- |
-| Elemental | Convection | 104773 |  | not modelled |
-| Elemental | Concussion | 104772 |  | not modelled |
+| Elemental | Convection | 104773 |  | modelled |
+| Elemental | Concussion | 104772 |  | modelled |
 | Elemental | Elemental Devastation | 104769 |  | not modelled |
 | Elemental | Reverberation | 104767 |  | modelled |
-| Elemental | Elemental Alacrity | 104771 |  | not modelled |
-| Elemental | Call of Flame | 104770 |  | not modelled |
-| Elemental | Elemental Focus | 104768 |  | not modelled |
+| Elemental | Elemental Alacrity | 104771 |  | modelled |
+| Elemental | Call of Flame | 104770 |  | modelled |
+| Elemental | Elemental Focus | 104768 |  | modelled |
 | Elemental | Elemental Warding | 104765 |  | not modelled |
 | Elemental | Trial by Fire | 104764 |  | not modelled |
 | Elemental | Eye of the Storm | 104763 |  | no sim effect |
@@ -441,17 +441,17 @@ separately.
 | Elemental | Elemental Fury | 104766 |  | not modelled |
 | Elemental | Lightning Mastery | 104758 |  | not modelled |
 | Enhancement | Earth's Grasp | 104757 |  | no sim effect |
-| Enhancement | Thundering Strikes | 104753 |  | not modelled |
-| Enhancement | Ancestral Knowledge | 104756 |  | not modelled |
+| Enhancement | Thundering Strikes | 104753 |  | modelled |
+| Enhancement | Ancestral Knowledge | 104756 |  | modelled |
 | Enhancement | Guardian Totems | 104754 |  | not modelled |
-| Enhancement | Mental Dexterity | 104755 |  | not modelled |
+| Enhancement | Mental Dexterity | 104755 |  | modelled |
 | Enhancement | Improved Lightning Shield | 104751 |  | not modelled |
-| Enhancement | Elemental Weapons | 104750 |  | not modelled |
-| Enhancement | Shamanistic Focus | 104749 | yes | not modelled |
+| Enhancement | Elemental Weapons | 104750 |  | modelled |
+| Enhancement | Shamanistic Focus | 104749 | yes | modelled |
 | Enhancement | Anticipation | 104748 |  | not modelled |
 | Enhancement | Toughness | 104746 |  | not modelled |
 | Enhancement | Flurry | 104747 |  | not modelled |
-| Enhancement | Stormstrike | 104743 |  | not modelled |
+| Enhancement | Stormstrike | 104743 |  | modelled |
 | Enhancement | Improved Ghost Wolf | 104752 |  | no sim effect |
 | Enhancement | Spirit Weapons | 104745 |  | not modelled |
 | Enhancement | Mental Quickness | 104744 |  | not modelled |
@@ -459,7 +459,7 @@ separately.
 | Enhancement | Maelstrom Weapon | 104741 |  | not modelled |
 | Enhancement | Rage of the Farseer | 104740 |  | not modelled |
 | Restoration | Improved Healing Wave | 104739 |  | not modelled |
-| Restoration | Tidal Focus | 104729 |  | not modelled |
+| Restoration | Tidal Focus | 104729 |  | modelled |
 | Restoration | Mindfulness | 104734 | yes | not modelled |
 | Restoration | Natural Grace | 104736 |  | not modelled |
 | Restoration | Totemic Focus | 104735 |  | modelled |

@@ -286,6 +286,18 @@ const SUPPORTED: &[u32] = &[
     105693, // Vengeance
     110882, // Champion of the Light
     105692, // Unsealed Wrath
+    104773, // Convection
+    104772, // Concussion
+    104771, // Elemental Alacrity
+    104770, // Call of Flame
+    104768, // Elemental Focus
+    104753, // Thundering Strikes
+    104755, // Mental Dexterity
+    104756, // Ancestral Knowledge
+    104749, // Shamanistic Focus
+    104750, // Elemental Weapons
+    104743, // Stormstrike
+    104729, // Tidal Focus
 ];
 
 #[derive(Deserialize)]

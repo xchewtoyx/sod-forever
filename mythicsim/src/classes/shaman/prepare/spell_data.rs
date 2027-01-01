@@ -205,7 +205,7 @@ pub(crate) fn spell_data() -> &'static SpellData {
         searing_totem: Ladder::ranked(&[3599, 6363, 6364, 6365, 10437, 10438]),
         searing_totem_triggered: Ladder::ranked(&[3606, 6350, 6351, 6352, 10435, 10436]),
         spirit_weapons: Ladder::ranked(&[16268]),
-        stormstrike: Ladder::ranked(&[17364]),
+        stormstrike: Ladder::talent(17364, 1),
         strength_of_earth_totem: Ladder::ranked(&[8075, 8160, 8161, 10442, 25361]),
         strength_of_earth_totem_triggered: Ladder::ranked(&[8076, 8162, 8163, 10441, 25362]),
         thundering_strikes: Ladder::talent(16255, 5),
