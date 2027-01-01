@@ -3,7 +3,7 @@
 
 use super::druid_tests::stats;
 use super::warrior_tests::{
-    action, assert_near, cast, cast_if, fight, landed, number, player, swinging, taken,
+    action, assert_near, cast, cast_if, fight, landed, number, player, swinging, swings, taken,
 };
 use super::*;
 use serde_json::json;
@@ -258,9 +258,9 @@ fn flawless_execution_cheapens_eviscerate() {
     }
 }
 
-/// The whole level 26 build runs; a talent outside this slice is still refused by name.
+/// The whole level 26 build runs; a talent outside the accepted list is still refused.
 #[test]
-fn whole_level_26_build_runs_and_aggression_is_still_refused() {
+fn whole_level_26_build_runs_and_lightning_reflexes_is_still_refused() {
     let result = simulate(
         request(BUILD, &[cast(SINISTER_STRIKE)], 20)
             .to_string()
@@ -269,12 +269,16 @@ fn whole_level_26_build_runs_and_aggression_is_still_refused() {
     .unwrap();
     assert!(result.dps.is_some_and(|dps| dps > 0.0));
 
-    // The same build at level 30, plus one point of Aggression (position 13).
-    let mut request = request("-32033200120101-", &[cast(SINISTER_STRIKE)], 1);
+    // The same build at level 30, plus one point of Lightning Reflexes (position 2).
+    let mut request = request("-321332001201-", &[cast(SINISTER_STRIKE)], 1);
     request["level"] = json!(30);
     let error = simulate(request.to_string().as_bytes()).err().unwrap();
     assert_eq!(error.code, "unsupported_talents");
-    assert!(error.message.contains("Aggression"), "{}", error.message);
+    assert!(
+        error.message.contains("Lightning Reflexes"),
+        "{}",
+        error.message
+    );
 }
 
 /// The `levelling` rotation: Garrote opens, Slice and Dice goes up, Shank from 24,
@@ -352,4 +356,281 @@ fn swinging_fights_still_refuse_kidney_shot() {
     let error = simulate(request.to_string().as_bytes()).err().unwrap();
     assert_eq!(error.code, "tanking_unsupported");
     assert!(error.message.contains("Kidney Shot"), "{}", error.message);
+}
+
+/// Blade Flurry, the Combat cooldown a pack is pulled with.
+const BLADE_FLURRY: u32 = 13877;
+/// Adrenaline Rush, which doubles Energy regeneration for 15 seconds.
+const ADRENALINE_RUSH: u32 = 13750;
+/// Shank rank 1 (1329283), which a Rogue below 44 presses.
+const SHANK_RANK_ONE: u32 = 1329283;
+
+/// A request at a level past 26, with the level 26 request's gear and fight.
+fn past(level: u32, talents: &str, rotation: &[Value], iterations: u32) -> Value {
+    let mut request = request(talents, rotation, iterations);
+    request["level"] = json!(level);
+    request
+}
+
+/// The level 46 Combat build: the level 26 build (Precision 3 instead of 2) plus Weapon Expertise 2, Aggression 3,
+/// Dual Wield Specialization 2, Blade Flurry 1, Hack and Slash 5, Flash of Steel 5 and
+/// Adrenaline Rush 1 (37 points).
+const BUILD_46: &str = "-3203330012012321551-";
+
+/// "Reduces the chance for your attacks to be dodged or parried by 1/2%", read on the
+/// prepared player's expertise.
+#[test]
+fn weapon_expertise_adds_expertise_a_rank() {
+    for rank in 0..=2 {
+        let prepared = stats(&past(
+            30,
+            &format!("-320333001201{rank}-"),
+            &[cast(SINISTER_STRIKE)],
+            1,
+        ));
+        assert_near(
+            prepared("ExpertisePercent"),
+            f64::from(rank),
+            1e-9,
+            "weapon expertise",
+        );
+    }
+}
+
+/// "Increases the damage of your Sinister Strike and Eviscerate abilities by 10/20/30%":
+/// both hit ranges scale by that much a rank.
+#[test]
+fn aggression_strengthens_sinister_strike_and_eviscerate_a_rank() {
+    // At level 35 the known ranks are Sinister Strike 5 (1760) and Eviscerate 5 (8623).
+    for spell in [1760, 8623] {
+        let rotation = if spell == 8623 {
+            eviscerate_rotation()
+        } else {
+            vec![cast(1760)]
+        };
+        let run = |rank: u32| {
+            fight(
+                &past(35, &format!("-3203330012010{rank}-"), &rotation, 200),
+                &[],
+            )
+        };
+        let untalented = run(0);
+        for rank in 1..=3 {
+            let result = run(rank);
+            for end in ["min", "max"] {
+                let ratio = number(&hit_action(&result, spell)["hitRange"][end])
+                    / number(&hit_action(&untalented, spell)["hitRange"][end]);
+                assert_near(ratio, 1.0 + 0.10 * f64::from(rank), 0.002, "aggression");
+            }
+        }
+    }
+}
+
+/// "Increases the damage done by your Off-Hand weapon by 50/100%": the off hand's hit
+/// range scales by that much a rank.
+#[test]
+fn dual_wield_specialization_strengthens_the_off_hand_a_rank() {
+    let run = |rank: u32| {
+        fight(
+            &past(
+                35,
+                &format!("-32033300120123{rank}-"),
+                &[cast(SINISTER_STRIKE)],
+                200,
+            ),
+            &[],
+        )
+    };
+    let untalented = run(0);
+    for (rank, more) in [(1, 1.5), (2, 2.0)] {
+        let result = run(rank);
+        for end in ["min", "max"] {
+            let ratio = number(&swings(&result, 2)["hitRange"][end])
+                / number(&swings(&untalented, 2)["hitRange"][end]);
+            assert_near(ratio, more, 0.01, "dual wield specialization");
+        }
+    }
+}
+
+/// Blade Flurry is the talent spell: without the point it never casts, with it a pack
+/// fight casts it and its swings reach the second target.
+#[test]
+fn blade_flurry_casts_only_with_the_talent() {
+    let rotation = [cast(BLADE_FLURRY), cast(SINISTER_STRIKE)];
+    let mut without = past(35, "-32033300120123-", &rotation, 20);
+    without["targets"] = json!(2);
+    let result = fight(&without, &[]);
+    assert_eq!(number(&action(&result, BLADE_FLURRY)["casts"]), 0.0);
+
+    let mut with = past(35, "-3203330012012301-", &rotation, 20);
+    with["targets"] = json!(2);
+    let result = fight(&with, &[]);
+    assert!(number(&action(&result, BLADE_FLURRY)["casts"]) > 0.0);
+}
+
+/// Hack and Slash with daggers in both hands: "1% critical strike chance a rank", read
+/// on the prepared player's crit. (With a sword it is an extra attack instead, and with a
+/// mace armor ignored; the prepared crit is the half a request can read.)
+#[test]
+fn hack_and_slash_adds_dagger_crit_a_rank() {
+    let crit = |rank: u32| {
+        let mut request = past(
+            40,
+            &format!("-3203330012012300{rank}-"),
+            &[cast(SINISTER_STRIKE)],
+            1,
+        );
+        request["gear"] = json!([DAGGER, DAGGER]);
+        stats(&request)("PhysicalCritPercent")
+    };
+    let untalented = crit(0);
+    for rank in 1..=5 {
+        assert_near(
+            crit(rank) - untalented,
+            f64::from(rank),
+            1e-9,
+            "hack and slash",
+        );
+    }
+}
+
+/// "Increases the Energy generated by your Shank ability by 3 a rank and reduces its
+/// cooldown by 0.4 sec a rank": at level 42 Shank rank 1 costs 5 Energy and generates 15
+/// on a 10 second cooldown, so its ledger nets 10 + 3 a rank and the cooldown falls.
+#[test]
+fn flash_of_steel_feeds_and_hastens_shank_a_rank() {
+    for rank in 0..=5u32 {
+        let talents = format!("-32033300120123005{rank}-");
+        // Shank only under 50 Energy, so its gain is never capped by a full bar.
+        let rotation = [
+            cast_if(
+                SHANK_RANK_ONE,
+                json!({"cmp": {
+                    "op": "OpLt", "lhs": {"currentEnergy": {}}, "rhs": {"const": {"val": "50"}}
+                }}),
+            ),
+            cast(11294),
+        ];
+        let result = fight(&past(42, &talents, &rotation, 50), &[]);
+        let (gained, _) = super::warrior_tests::rage(&result, SHANK);
+        assert_near(
+            gained / number(&hit_action(&result, SHANK)["casts"]),
+            10.0 + 3.0 * f64::from(rank),
+            1e-9,
+            "flash of steel energy",
+        );
+        let prepared = super::warrior_tests::prepare_as(
+            &past(42, &talents, &[cast(SHANK_RANK_ONE)], 1),
+            |_| {},
+        );
+        let shank = prepared
+            .player
+            .spells
+            .iter()
+            .find(|spell| {
+                spell
+                    .action_id
+                    .as_ref()
+                    .is_some_and(|id| id.spell_id == SHANK as i32)
+            })
+            .unwrap();
+        assert_eq!(
+            shank.cd.as_ref().unwrap().duration_ns,
+            10_000_000_000 - i64::from(rank) * 400_000_000,
+            "flash of steel cooldown rank {rank}"
+        );
+    }
+}
+
+/// Adrenaline Rush is the talent spell: without the point it never casts, with it the
+/// doubled Energy regeneration casts more Sinister Strikes in the same fight.
+#[test]
+fn adrenaline_rush_casts_only_with_the_talent_and_feeds_strikes() {
+    // Sinister Strike is named by its top rank (11294), as the presets name it; casts are
+    // read on the command line result's cast list, which aggregates tagged actions.
+    let rotation = [cast(ADRENALINE_RUSH), cast(11294)];
+    let casts_of = |result: &Response, spell: u32| {
+        result
+            .casts
+            .iter()
+            .filter(|cast| cast.spell_id == spell)
+            .map(|cast| cast.casts)
+            .sum::<u64>() as f64
+    };
+    let run =
+        |talents: &str| simulate(past(46, talents, &rotation, 100).to_string().as_bytes()).unwrap();
+    let without = run("-320333001201232155-");
+    assert_eq!(casts_of(&without, ADRENALINE_RUSH), 0.0);
+
+    let with = run(BUILD_46);
+    assert!(casts_of(&with, ADRENALINE_RUSH) > 0.0);
+    // Every remaining cast is a Sinister Strike (the list's other entry is auto attacks).
+    let strikes = |result: &Response| {
+        result
+            .casts
+            .iter()
+            .filter(|cast| cast.spell_id != 0 && cast.spell_id != ADRENALINE_RUSH)
+            .map(|cast| cast.casts)
+            .sum::<u64>() as f64
+    };
+    assert!(
+        strikes(&with) > strikes(&without) * 1.05,
+        "{} against {}",
+        strikes(&with),
+        strikes(&without)
+    );
+}
+
+/// The whole level 46 build runs, and a Combat talent outside this slice (Improved
+/// Sprint, which this build never takes) is still refused by name beside it.
+#[test]
+fn whole_level_46_build_runs_and_improved_sprint_is_still_refused() {
+    let result = simulate(
+        past(46, BUILD_46, &[cast(SINISTER_STRIKE)], 20)
+            .to_string()
+            .as_bytes(),
+    )
+    .unwrap();
+    assert!(result.dps.is_some_and(|dps| dps > 0.0));
+
+    let mut request = past(47, "-3203331012012321551-", &[cast(SINISTER_STRIKE)], 1);
+    let error = simulate(request.to_string().as_bytes()).err().unwrap();
+    assert_eq!(error.code, "unsupported_talents");
+    assert!(
+        error.message.contains("Improved Sprint"),
+        "{}",
+        error.message
+    );
+}
+
+/// The `levelling` rotation's pack steps follow the guide's levels: Blade Flurry from
+/// 32 against two targets, and Adrenaline Rush with it from 42.
+#[test]
+fn levelling_pack_steps_follow_their_levels() {
+    let run = |level: u32, talents: &str| {
+        let mut request = past(level, talents, &[], 20);
+        request["rotation"] = json!("levelling");
+        request["behind_target"] = json!(true);
+        request["targets"] = json!(2);
+        simulate(request.to_string().as_bytes()).unwrap()
+    };
+    let casts = |result: &Response, spell: u32| {
+        result
+            .casts
+            .iter()
+            .filter(|cast| cast.spell_id == spell)
+            .map(|cast| cast.casts)
+            .sum::<u64>()
+    };
+
+    // A build with Blade Flurry at 31: the guide waits until 32.
+    assert_eq!(casts(&run(31, "-3203330012012101-"), BLADE_FLURRY), 0);
+    assert!(casts(&run(32, "-3203330012012101-"), BLADE_FLURRY) > 0);
+
+    // A build with Adrenaline Rush at 41: the guide waits until 42, and Blade Flurry
+    // still casts.
+    let at_41 = run(41, "-3203330012012321501-");
+    assert!(casts(&at_41, BLADE_FLURRY) > 0);
+    assert_eq!(casts(&at_41, ADRENALINE_RUSH), 0);
+    assert!(casts(&run(42, "-3203330012012321501-"), ADRENALINE_RUSH) > 0);
 }

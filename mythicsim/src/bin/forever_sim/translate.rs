@@ -467,15 +467,20 @@ impl Request {
                 });
             }
         }
-        if class == "ClassRogue" && self.level < 24 {
-            // Shank is learned at level 24 (1329283; the preset names rank 2, 1329549). Its
-            // spell is registered at any level, so the preset line has to go before then.
-            if let Some(actions) = rotation["priorityList"].as_array_mut() {
-                actions.retain(|line| {
-                    line.pointer("/action/castSpell/spellId/spellId")
-                        .and_then(Value::as_u64)
-                        != Some(1329549)
-                });
+        if class == "ClassRogue" {
+            // The guide's level for each step: Shank from 24 (1329283; the preset names
+            // rank 2, 1329549), Blade Flurry from 32 and Adrenaline Rush from 42. Their
+            // spells are registered at any level, so the preset lines have to go before.
+            for (spell, level) in [(1329549, 24), (13877, 32), (13750, 42)] {
+                if self.level < level {
+                    if let Some(actions) = rotation["priorityList"].as_array_mut() {
+                        actions.retain(|line| {
+                            line.pointer("/action/castSpell/spellId/spellId")
+                                .and_then(Value::as_u64)
+                                != Some(spell)
+                        });
+                    }
+                }
             }
         }
         Ok(rotation)

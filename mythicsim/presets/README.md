@@ -102,8 +102,9 @@ spellbook. Other specs do not get a levelling preset.
   Combo Points. Garrote needs the player behind the target, so a request sets
   `"behind_target": true` for the opener. Cheap Shot, Kick and poisons are
   left out: the sim's target is not dangerous, casts nothing to interrupt, and
-  a request cannot name a poison. Blade Flurry and Adrenaline Rush are not in
-  it yet; their talents land with the slices past level 26.
+  a request cannot name a poison. Against two or more targets it adds Blade
+  Flurry from level 32 and Adrenaline Rush while Blade Flurry lasts from
+  level 42. Evasion is not in it: the engine does not register the spell.
 
 ## Index
 

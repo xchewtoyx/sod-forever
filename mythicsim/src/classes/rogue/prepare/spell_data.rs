@@ -64,7 +64,7 @@ pub(super) struct SpellData {
 pub(super) fn spell_data() -> &'static SpellData {
     static DATA: OnceLock<SpellData> = OnceLock::new();
     DATA.get_or_init(|| SpellData {
-        adrenaline_rush: Ladder::ranked(&[13750]),
+        adrenaline_rush: Ladder::talent(13750, 1),
         ambush: Ladder::ranked(&[8676, 8724, 8725, 11267, 11268, 11269]),
         backstab: Ladder::ranked(&[53, 2589, 2590, 2591, 8721, 11279, 11280, 11281, 25300]),
         blade_flurry: Ladder::ranked(&[13877]),
