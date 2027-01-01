@@ -46,7 +46,7 @@ const RENEW: &[i32] = &[
     139, 6074, 6075, 6076, 6077, 6078, 10927, 10928, 10929, 25315,
 ];
 const PRAYER_OF_HEALING: &[i32] = &[596, 996, 10960, 10961, 25316];
-const POWER_WORD_SHIELD: &[i32] = &[17, 592, 600, 3747, 6065, 6066, 10898, 10899, 10900, 10901];
+pub(super) const POWER_WORD_SHIELD: &[i32] = &[17, 592, 600, 3747, 6065, 6066, 10898, 10899, 10900, 10901];
 /// Binding Heal, a Forever talent: Flash Heal's numbers on the target and the priest.
 const BINDING_HEAL: &[i32] = &[401937, 1240770, 1240771, 1240772, 1240773, 1240774];
 /// Prayer of Mending, a Forever talent: the heal is the cast row's dummy effect, and the buff's
@@ -166,6 +166,11 @@ impl Priest {
                 ranks.push(rank);
             }
         };
+        if !self.healer {
+            each(sim, POWER_WORD_SHIELD, HealShape::SINGLE, true, None);
+            self.heals = ranks;
+            return;
+        }
         each(sim, LESSER_HEAL, HealShape::SINGLE, false, aegis);
         each(sim, HEAL, HealShape::SINGLE, false, aegis);
         each(sim, GREATER_HEAL, HealShape::SINGLE, false, aegis);

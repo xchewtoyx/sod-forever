@@ -144,6 +144,7 @@ pub(crate) struct Priest {
     shadow_word_pain: Vec<SpellId>,
     /// A `healer_priest`: the heals and heal talents of MythicSim's healer sims (Rust only).
     healer: bool,
+    prepull_shield: bool,
     heals: Vec<crate::prepare::heals::HealRank>,
 }
 
@@ -215,6 +216,14 @@ pub(crate) fn new_priest(
         holy_fire: Vec::new(),
         shadow_word_pain: Vec::new(),
         healer: player.message("healer_priest").is_some(),
+        prepull_shield: player.message("rotation").is_some_and(|rotation| {
+            rotation.messages("prepull_actions").iter().any(|item| {
+                item.message("action")
+                    .and_then(|a| a.message("cast_spell"))
+                    .and_then(|cast| cast.message("spell_id"))
+                    .is_some_and(|id| heals::POWER_WORD_SHIELD.contains(&id.i32("spell_id")))
+            })
+        }),
         heals: Vec::new(),
     }))
 }
@@ -229,7 +238,7 @@ impl PrepAgent for Priest {
 
     fn apply_talents(&mut self, sim: &mut Sim, unit: UnitId) {
         self.apply_priest_talents(sim, unit);
-        if self.healer {
+        if self.healer || self.prepull_shield {
             self.apply_heal_talents(sim, unit);
         }
     }
@@ -237,7 +246,7 @@ impl PrepAgent for Priest {
     /// Go `Priest.Initialize`, and the healer's heals.
     fn initialize(&mut self, sim: &mut Sim, unit: UnitId) {
         self.register_spells(sim, unit);
-        if self.healer {
+        if self.healer || self.prepull_shield {
             self.register_heals(sim, unit);
         }
     }

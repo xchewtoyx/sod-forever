@@ -312,3 +312,52 @@ fn unsupported_talents_are_still_refused_by_name() {
     assert_eq!(error.code, "unsupported_talents");
     assert_eq!(error.message, "unsupported talents: Blackout");
 }
+
+fn levelling(level: u32, talents: &str, targets: u32, seconds: u32) -> Response {
+    let input = json!({
+        "class":"priest", "spec":"shadow", "level":level, "talents_string":talents,
+        "rotation":"levelling", "fight_length":seconds, "iterations":20, "targets":targets
+    });
+    simulate(input.to_string().as_bytes()).unwrap_or_else(|err| panic!("{input}: {err:?}"))
+}
+
+fn casts_of(result: &Response, id: u32) -> u64 {
+    result
+        .casts
+        .iter()
+        .filter(|c| c.spell_id == id)
+        .map(|c| c.casts)
+        .sum()
+}
+
+#[test]
+fn levelling_opens_with_blast_and_trains_plague_then_flay() {
+    let early = levelling(10, "--1", 1, 2);
+    assert_eq!(casts_of(&early, 17), 20);
+    assert_eq!(casts_of(&early, 8092), 20);
+    assert_eq!(casts_of(&levelling(19, "--0055", 1, 30), 2944), 0);
+    for level in 20..=22 {
+        let run = levelling(level, "--00550001", 1, 30);
+        assert!(casts_of(&run, 2944) > 0);
+        assert_eq!(casts_of(&run, MIND_FLAY) > 0, level >= 22);
+    }
+    assert_eq!(casts_of(&levelling(22, "--0055", 1, 30), MIND_FLAY), 0);
+}
+
+#[test]
+fn packs_get_pain_only_when_the_extra_targets_can_take_all_ticks() {
+    let count = |targets, seconds| casts_of(&levelling(25, "02--005520011", targets, seconds), 970);
+    assert_eq!(count(3, 20), count(1, 20));
+    assert!(count(3, 40) > count(1, 40));
+}
+
+#[test]
+fn no_points_keeps_the_original_levelling_refusal() {
+    for talents in ["", "--", "000--0"] {
+        let input = json!({"class":"priest","spec":"shadow","level":25,
+            "rotation":"levelling","talents_string":talents});
+        let err = simulate(input.to_string().as_bytes()).err().unwrap();
+        assert_eq!(err.code, "rotation");
+        assert_eq!(err.message, "no levelling rotation for priest spec \"shadow\"");
+    }
+}

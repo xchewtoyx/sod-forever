@@ -1,0 +1,14 @@
+{
+  "type": "TypeAPL",
+  "prepullActions": [
+    {"doAtValue":{"const":{"val":"-1.5s"}}, "action":{"castSpell":{"spellId":{"spellId":10901},"target":{"type":"Self"}}}}
+  ],
+  "priorityList": [
+    {"action":{"condition":{"cmp":{"op":"OpLt","lhs":{"currentTime":{}},"rhs":{"const":{"val":"1s"}}}},"castSpell":{"spellId":{"spellId":10947}}}},
+    {"action":{"condition":{"not":{"val":{"dotIsActive":{"spellId":{"spellId":10894}}}}},"castSpell":{"spellId":{"spellId":10894}}}},
+    {"action":{"castSpell":{"spellId":{"spellId":19280}}}},
+    {"action":{"condition":{"cmp":{"op":"OpGe","lhs":{"remainingTime":{}},"rhs":{"const":{"val":"18s"}}}},"multidot":{"maxDots":5,"maxOverlap":{"const":{"val":"0s"}},"spellId":{"spellId":10894}}}},
+    {"action":{"castSpell":{"spellId":{"spellId":10947}}}},
+    {"action":{"castSpell":{"spellId":{"spellId":18807}}}}
+  ]
+}
