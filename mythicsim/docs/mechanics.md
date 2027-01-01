@@ -1611,6 +1611,23 @@ the Go goldens and exporter uses. The departures:
   level 32 and Adrenaline Rush while Blade Flurry lasts from level 42, the guide's levels
   for both. The Combat talents this build never takes (Lightning Reflexes, Improved Sprint,
   Endurance and Improved Kick) stay refused.
+- The ten Assassination Rogue talents that `forever-sim` accepts, the levelling build that
+  reaches Venom at level 30, from ForeverDB's per-rank data. Malice (14138) adds 1/2/3/4/5%
+  crit; read at level 60 in the test, where the prepared crit states the percent as the
+  talent writes it, because below 60 the engine's crit curve scales every source of crit.
+  Ruthlessness (14161) gives a finisher a 20/40/60% chance to add a Combo Point, and
+  Improved Slice and Dice adds 15/30/45% to Slice and Dice's duration. Vigor adds 5/10
+  maximum Energy. Blood Splatter (1329256) adds 6 sec to Rupture and 9 sec to Garrote.
+  Lethality adds 10/20% to the crit damage bonus of Sinister Strike and its listed
+  abilities, the part of a crit above a hit, so a crit moves from 200% of a hit to
+  210/220%. Cold Blood (14177) makes the next listed ability crit; it is a talent spell,
+  known at any level once the point is spent. Venom (1329328) makes Shank put up an aura
+  (1310703) for 6 sec with 30% more Poison damage and a 20% higher chance to apply
+  Poisons; a `forever-sim` request cannot name a poison, so that half is read at engine
+  level in `tests/rogue_rework_20261104.rs`. Remorseless Attacks only works after a kill
+  and Improved Poisons only moves Poisons, so neither moves a `forever-sim` fight; both
+  are in the build and accepted on that basis. The levelling rotation stays Combat's; no
+  Assassination rotation is added.
 - The last eight Retribution talents that `forever-sim` accepts, from ForeverDB's per-rank data.
   Two wait on a missing mechanic, so their points change nothing: Turn Evil (1328370) makes Turn
   Undead 0.5/1 seconds quicker with 5/10 seconds less cooldown, and Repentance (20066)

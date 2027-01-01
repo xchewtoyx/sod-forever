@@ -68,7 +68,7 @@ pub(super) fn spell_data() -> &'static SpellData {
         ambush: Ladder::ranked(&[8676, 8724, 8725, 11267, 11268, 11269]),
         backstab: Ladder::ranked(&[53, 2589, 2590, 2591, 8721, 11279, 11280, 11281, 25300]),
         blade_flurry: Ladder::ranked(&[13877]),
-        cold_blood: Ladder::ranked(&[14177]),
+        cold_blood: Ladder::talent(14177, 1),
         cutthroat: Ladder::talent(462708, 5),
         cutthroat_triggered: Ladder::ranked(&[462707]),
         deflection: Ladder::talent(13713, 3),

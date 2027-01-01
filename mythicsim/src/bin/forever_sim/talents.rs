@@ -322,6 +322,16 @@ const SUPPORTED: &[u32] = &[
     105727, // Hack and Slash
     105740, // Flash of Steel
     105724, // Adrenaline Rush
+    105722, // Malice
+    105723, // Remorseless Attacks, after a kill only (docs/mechanics.md)
+    105721, // Ruthlessness
+    105739, // Improved Slice and Dice
+    105720, // Vigor
+    105718, // Blood Splatter
+    105716, // Lethality
+    105715, // Cold Blood
+    105713, // Improved Poisons, poisons only (docs/mechanics.md)
+    105712, // Venom
 ];
 
 #[derive(Deserialize)]
