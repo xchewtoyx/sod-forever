@@ -1,0 +1,51 @@
+{
+  "type": "TypeAPL",
+  "prepullActions": [
+    {
+      "action": {"castSpell": {"spellId": {"spellId": 1784}}},
+      "doAtValue": {"const": {"val": "-1s"}}
+    }
+  ],
+  "priorityList": [
+    {
+      "action": {
+        "condition": {"cmp": {"op": "OpLt", "lhs": {"currentTime": {}}, "rhs": {"const": {"val": "3s"}}}},
+        "castSpell": {"spellId": {"spellId": 11290}}
+      }
+    },
+    {"action": {"castSpell": {"spellId": {"spellId": 14251}}}},
+    {
+      "action": {
+        "condition": {"cmp": {"op": "OpLt", "lhs": {"currentEnergy": {}}, "rhs": {"const": {"val": "80"}}}},
+        "castSpell": {"spellId": {"spellId": 1329549}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"and": {"vals": [
+          {"cmp": {"op": "OpGe", "lhs": {"currentComboPoints": {}}, "rhs": {"const": {"val": "3"}}}},
+          {"not": {"val": {"auraIsActive": {"auraId": {"spellId": 6774}}}}},
+          {"cmp": {"op": "OpGe", "lhs": {"remainingTime": {}}, "rhs": {"const": {"val": "6"}}}}
+        ]}},
+        "castSpell": {"spellId": {"spellId": 6774}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"and": {"vals": [
+          {"cmp": {"op": "OpGe", "lhs": {"currentComboPoints": {}}, "rhs": {"const": {"val": "3"}}}},
+          {"cmp": {"op": "OpLt", "lhs": {"auraRemainingTime": {"auraId": {"spellId": 6774}}}, "rhs": {"const": {"val": "1"}}}},
+          {"cmp": {"op": "OpGt", "lhs": {"remainingTime": {}}, "rhs": {"const": {"val": "9"}}}}
+        ]}},
+        "castSpell": {"spellId": {"spellId": 6774}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"cmp": {"op": "OpGe", "lhs": {"currentComboPoints": {}}, "rhs": {"const": {"val": "4"}}}},
+        "castSpell": {"spellId": {"spellId": 31016}}
+      }
+    },
+    {"action": {"castSpell": {"spellId": {"spellId": 11294}}}}
+  ]
+}

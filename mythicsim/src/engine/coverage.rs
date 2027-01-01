@@ -1974,6 +1974,11 @@ fn tank_limits(
         }
     }
     for aura in &enemy.changing_auras {
+        // Kidney Shot's stun only goes up when the rogue casts it: a rotation that never
+        // names any rank of it (408, 8643) leaves the target's swings as they are.
+        if aura.contains("Kidney Shot") && !rotation_names_spell(prepared, &[408, 8643]) {
+            continue;
+        }
         if named.contains(aura) || carried.contains(aura) {
             reasons.push(format!("{aura} changes the target's swings at the player"));
         }

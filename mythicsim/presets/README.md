@@ -52,9 +52,11 @@ trained.
 ### Frost Mage, Affliction Warlock and Beast Mastery Hunter
 
 In `forever-sim`, set `"rotation": "levelling"` for Mage (`frost` or `dps`),
-Warlock (`affliction` or `dps`) or Hunter (`beast mastery` or `dps`). The
-[Frost preset](mage/dps/levelling.apl.json), [Affliction preset](warlock/dps/levelling.apl.json)
-and [Beast Mastery preset](hunter/dps/levelling.apl.json) are local, not part of
+Warlock (`affliction` or `dps`), Hunter (`beast mastery` or `dps`) or Rogue
+(`combat` or `dps`). The
+[Frost preset](mage/dps/levelling.apl.json), [Affliction preset](warlock/dps/levelling.apl.json),
+[Beast Mastery preset](hunter/dps/levelling.apl.json) and
+[Combat preset](rogue/dps/levelling.apl.json) are local, not part of
 the mirror. They follow the levelling guides, not the level 60 raid priorities.
 The engine picks trained ranks from the character's level and any supplied
 spellbook. Other specs do not get a levelling preset.
@@ -94,6 +96,14 @@ spellbook. Other specs do not get a levelling preset.
   level 40 one. A pack is two targets or more: Multi-Shot from 18 and
   Volley from 40 at half mana or more. The sim cannot assign the pet to the
   most dangerous mob or tell that the pet holds a pack.
+- Combat opens from Stealth with Garrote, keeps Slice and Dice up from three
+  Combo Points, strikes with Shank from 24 when Energy will not overflow,
+  answers a parry with Riposte and finishes with Eviscerate at four or more
+  Combo Points. Garrote needs the player behind the target, so a request sets
+  `"behind_target": true` for the opener. Cheap Shot, Kick and poisons are
+  left out: the sim's target is not dangerous, casts nothing to interrupt, and
+  a request cannot name a poison. Blade Flurry and Adrenaline Rush are not in
+  it yet; their talents land with the slices past level 26.
 
 ## Index
 

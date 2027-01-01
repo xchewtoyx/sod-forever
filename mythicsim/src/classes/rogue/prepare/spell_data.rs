@@ -100,7 +100,7 @@ pub(super) fn spell_data() -> &'static SpellData {
         puncturing_wounds: Ladder::talent(1224716, 3),
         puncturing_wounds_triggered: Ladder::ranked(&[1310710]),
         quietus: Ladder::talent(1310728, 5),
-        riposte: Ladder::ranked(&[14251]),
+        riposte: Ladder::talent(14251, 1),
         rupture: Ladder::ranked(&[1943, 8639, 8640, 11273, 11274, 11275]),
         ruthlessness: Ladder::talent(14156, 3),
         seal_fate: Ladder::talent(14186, 5),

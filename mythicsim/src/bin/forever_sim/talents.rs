@@ -307,6 +307,14 @@ const SUPPORTED: &[u32] = &[
     105825, // Improved Mind Flay
     105820, // Vampiric Embrace, healing only (docs/mechanics.md)
     105821, // Shadow Weaving
+    105708, // Coup de Grace
+    105741, // Efficient Strikes
+    105719, // Puncturing Wounds
+    105738, // Deflection
+    105737, // Precision
+    105735, // Riposte
+    105759, // Composure
+    108100, // Flawless Execution
 ];
 
 #[derive(Deserialize)]

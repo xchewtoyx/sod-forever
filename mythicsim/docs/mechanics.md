@@ -1583,6 +1583,21 @@ the Go goldens and exporter uses. The departures:
   is unverified: the mask copies the Go engine's `PriestShadowSpells`, and the talent's
   text, "Shadow damage spells", points the other way. The effect is small either way, a
   stack one cast earlier, until the target has five.
+- The eight Combat Rogue talents that `forever-sim` accepts up to level 26, from ForeverDB's
+  per-rank data. Coup de Grace (14162) adds 7/13/20% to Eviscerate damage, Efficient Strikes
+  (13732) takes 3/5 Energy off Sinister Strike, and Puncturing Wounds (1224716) adds 10/20/30%
+  to Backstab's crit chance and 5/10/15% to Mutilate's, and gives Backstab a 15/30/45% chance
+  to add a Combo Point; its Mutilate half is read at engine level in
+  `tests/classes/rogue/mutilate.rs`, because Mutilate's own talent is not accepted yet.
+  Deflection (13713) adds 2/4/6% Parry, and Precision (13705) adds 1/2/3% melee and spell hit,
+  which covers Poisons. Riposte (14251) strikes for 150% weapon damage after a parry, so it
+  only casts when the target swings back. Composure (1329265) adds 5/10 to Poised's 10 Energy
+  off the opener, and Flawless Execution (1310711) takes 15 Energy off Eviscerate. The
+  `levelling` rotation for Combat opens with Garrote from Stealth, keeps Slice and Dice up,
+  strikes with Shank from level 24 when Energy will not overflow, answers a parry with Riposte
+  and finishes with Eviscerate at four or more Combo Points. Cheap Shot, Kick and Instant
+  Poison are not in it: the sim's target is not dangerous, it casts nothing to interrupt, and
+  a `forever-sim` request cannot name a poison.
 - The last eight Retribution talents that `forever-sim` accepts, from ForeverDB's per-rank data.
   Two wait on a missing mechanic, so their points change nothing: Turn Evil (1328370) makes Turn
   Undead 0.5/1 seconds quicker with 5/10 seconds less cooldown, and Repentance (20066)
