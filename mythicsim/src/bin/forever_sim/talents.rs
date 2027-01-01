@@ -332,6 +332,20 @@ const SUPPORTED: &[u32] = &[
     105715, // Cold Blood
     105713, // Improved Poisons, poisons only (docs/mechanics.md)
     105712, // Venom
+    105760, // Opportunity
+    105745, // Dirty Deeds
+    105757, // Dirty Tricks, Sap and Blind only (docs/mechanics.md)
+    105749, // Improved Ambush
+    105755, // Initiative
+    105752, // Serrated Blades
+    105753, // Elusiveness
+    105754, // Ghostly Strike
+    110867, // Quick Getaway, Sap only (docs/mechanics.md)
+    105743, // Premeditation
+    105746, // Preparation
+    105748, // Hemorrhage
+    105750, // Boot Knife
+    110866, // Death Mark
 ];
 
 #[derive(Deserialize)]

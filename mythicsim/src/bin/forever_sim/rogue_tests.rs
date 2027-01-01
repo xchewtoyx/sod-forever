@@ -988,3 +988,430 @@ fn whole_assassination_build_runs_and_combat_is_still_refused() {
     assert_eq!(error.code, "unsupported_talents");
     assert!(error.message.contains("Improved Kick"), "{}", error.message);
 }
+/// Ghostly Strike, the Subtlety strike.
+const GHOSTLY_STRIKE: u32 = 14278;
+/// Premeditation, which adds two Combo Points from Stealth.
+const PREMEDITATION: u32 = 14183;
+/// Preparation, which finishes the other Rogue cooldowns.
+const PREPARATION: u32 = 14185;
+/// Hemorrhage, the Subtlety builder.
+const HEMORRHAGE: u32 = 16511;
+/// Death Mark, the Subtlety finisher (1325758).
+const DEATH_MARK: u32 = 1325758;
+/// Ambush as a level 30 Rogue knows it (8724).
+const AMBUSH: u32 = 8724;
+/// Backstab as a level 40 Rogue knows it (8721).
+const BACKSTAB_40: u32 = 8721;
+
+/// A Subtlety request at level 40, the level Death Mark is taught. Subtlety is the
+/// third tree, so its builds start with two empty trees.
+fn subtlety(talents: &str, rotation: &[Value], iterations: u32) -> Value {
+    let mut request = request(talents, rotation, iterations);
+    request["level"] = json!(40);
+    request
+}
+
+/// Combo Points a fight gained under one spell, from the resource ledger.
+fn combo_grants(result: &Value, spell: u32) -> f64 {
+    player(result)["resources"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|resource| resource["id"]["spellId"] == spell)
+        .map_or(0.0, |resource| number(&resource["gain"]))
+}
+
+/// The level 40 Subtlety build that reaches Death Mark: Opportunity 5, Dirty Deeds 1,
+/// Dirty Tricks 2, Improved Ambush 3, Initiative 3, Serrated Blades 3, Premeditation 1,
+/// Elusiveness 2, Ghostly Strike 1, Quick Getaway 2, Preparation 1, Hemorrhage 1,
+/// Boot Knife 5 and Death Mark 1 (31 points).
+const SUBTLETY_40: &str = "--005103231321201151";
+
+/// "Increases the damage dealt by your Backstab, Garrote, Ambush, and Mutilate abilities
+/// by 4/8/12/16/20%": Backstab's hit range scales by that much a rank, from behind with
+/// a dagger main hand.
+#[test]
+fn opportunity_strengthens_backstab_a_rank() {
+    let run = |rank: u32| {
+        let mut request = subtlety(&format!("--00{rank}"), &[cast(BACKSTAB_40)], 200);
+        request["gear"] = json!([DAGGER, DAGGER]);
+        request["behind_target"] = json!(true);
+        fight(&request, &[])
+    };
+    let untalented = run(0);
+    for rank in 1..=5 {
+        let result = run(rank);
+        for end in ["min", "max"] {
+            let ratio = number(&hit_action(&result, BACKSTAB_40)["hitRange"][end])
+                / number(&hit_action(&untalented, BACKSTAB_40)["hitRange"][end]);
+            assert_near(ratio, 1.0 + 0.04 * f64::from(rank), 0.002, "opportunity");
+        }
+    }
+}
+
+/// Dirty Tricks (Sap and Blind cost) and Quick Getaway (Sap targets and movement after
+/// a Sap) have no fight to show in a `forever-sim` request: neither spell is cast, and
+/// the sim has no movement. Builds with either are byte-identical to the same build
+/// without.
+#[test]
+fn dirty_tricks_and_quick_getaway_do_not_move_a_fight() {
+    let rotation = [cast(SINISTER_STRIKE)];
+    let bare = simulate(subtlety("-", &rotation, 20).to_string().as_bytes()).unwrap();
+    for (talents, expected) in [
+        ("--0050002", bare.dps),
+        (
+            "--0050032303002",
+            simulate(
+                subtlety("--0050032303", &rotation, 20)
+                    .to_string()
+                    .as_bytes(),
+            )
+            .unwrap()
+            .dps,
+        ),
+    ] {
+        let result = simulate(subtlety(talents, &rotation, 20).to_string().as_bytes()).unwrap();
+        assert_eq!(result.dps, expected, "{talents}");
+    }
+}
+
+/// "Reduces the Energy cost of your Cheap Shot and Garrote abilities by 10/20, and your
+/// Garrote ability no longer requires you to be behind your target": a Garrote from
+/// Stealth costs 50, less Poised's 10 and the talent's 10 a rank. Read at level 30,
+/// where Garrote is rank 3 (8632).
+#[test]
+fn dirty_deeds_cheapens_garrote_a_rank() {
+    for (rank, expected) in [(0, 40.0), (1, 30.0), (2, 20.0)] {
+        let mut request = subtlety(&format!("--005{rank}"), &[cast(8632)], 20);
+        request["level"] = json!(30);
+        request["behind_target"] = json!(true);
+        let stealth = json!({
+            "action": {"castSpell": {"spellId": {"spellId": 1784}}},
+            "doAtValue": {"const": {"val": "-1s"}}
+        });
+        let result = fight(&request, &[stealth]);
+        assert_near(cost(&result, 8632), expected, 1e-9, "dirty deeds");
+    }
+}
+
+/// "Increases the critical strike chance of your Ambush ability by 15/30/45%": Ambush
+/// from Stealth crits that much oftener a rank. Read at level 30 (Ambush rank 2).
+#[test]
+fn improved_ambush_raises_ambush_crit_a_rank() {
+    let share = |rank: u32| {
+        let mut request = subtlety(&format!("--00500{rank}"), &[cast(AMBUSH)], 500);
+        request["level"] = json!(30);
+        request["gear"] = json!([DAGGER, DAGGER]);
+        request["behind_target"] = json!(true);
+        let stealth = json!({
+            "action": {"castSpell": {"spellId": {"spellId": 1784}}},
+            "doAtValue": {"const": {"val": "-1s"}}
+        });
+        let result = fight(&request, &[stealth]);
+        let target = hit_action(&result, AMBUSH);
+        number(&target["crits"]) / landed(target)
+    };
+    let untalented = share(0);
+    for rank in 1..=3 {
+        assert_near(
+            share(rank) - untalented,
+            0.15 * f64::from(rank),
+            0.08,
+            "improved ambush",
+        );
+    }
+}
+
+/// "Gives you a 33/67/100% chance to add an additional combo point to your target when
+/// using your Ambush, Garrote, or Cheap Shot ability": beside a Garrote from Stealth,
+/// Combo Points arrive past the one Garrote itself awards, at that rate a rank.
+#[test]
+fn initiative_adds_combo_points_to_garrote_a_rank() {
+    for rank in 1..=3 {
+        let mut request = subtlety(&format!("--0050032{rank}"), &[cast(8632)], 1000);
+        request["level"] = json!(30);
+        request["behind_target"] = json!(true);
+        let stealth = json!({
+            "action": {"castSpell": {"spellId": {"spellId": 1784}}},
+            "doAtValue": {"const": {"val": "-1s"}}
+        });
+        let result = fight(&request, &[stealth]);
+        // Every Combo Point in the ledger beside Garrote's own award is Initiative's.
+        let granted: f64 = player(&result)["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|resource| {
+                resource["type"] == "ResourceTypeComboPoints" && resource["id"]["spellId"] != 8632
+            })
+            .map(|resource| number(&resource["gain"]))
+            .sum();
+        // Garrote's own ledger counts its landed casts in its events.
+        let landed = player(&result)["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|resource| resource["id"]["spellId"] == 8632)
+            .map_or(0.0, |resource| number(&resource["events"]));
+        assert_near(
+            granted / landed,
+            [0.0, 0.33, 0.67, 1.0][rank as usize],
+            0.08,
+            "initiative",
+        );
+    }
+}
+
+/// "Causes your attacks to ignore 3/6/9% of your target's Armor and increases the
+/// damage dealt by your Rupture ability by 10/20/30%": Sinister Strike's hit range
+/// rises against the armored target, and Rupture's tick (a bleed, which armor does
+/// not reduce) scales by the damage bonus alone.
+#[test]
+fn serrated_blades_ignores_armor_and_strengthens_rupture_a_rank() {
+    let condition: Value = serde_json::from_str(
+        "{\"and\": {\"vals\": [{\"cmp\": {\"op\": \"OpGe\", \"lhs\": {\"currentComboPoints\": {}}, \"rhs\": {\"const\": {\"val\": \"5\"}}}}, {\"cmp\": {\"op\": \"OpLt\", \"lhs\": {\"currentTime\": {}}, \"rhs\": {\"const\": {\"val\": \"35s\"}}}}]}}",
+    )
+    .unwrap();
+    // Read at level 30, where Sinister Strike is rank 5 (1760) and Rupture rank 2.
+    let run = |rank: u32| {
+        let mut request = subtlety(
+            &format!("--005003230{rank}"),
+            &[cast_if(RUPTURE, condition.clone()), cast(1760)],
+            200,
+        );
+        request["level"] = json!(30);
+        fight(&request, &[])
+    };
+    let ratio = |result: &Value, untalented: &Value, spell: u32| {
+        number(&hit_action(result, spell)["hitRange"]["max"])
+            / number(&hit_action(untalented, spell)["hitRange"]["max"])
+    };
+    // Rupture's ticks sit in the action tagged with the Combo Points it was cast at
+    // (tag 5 here), as a tick range rather than a hit range.
+    let tick = |result: &Value| {
+        let action = player(result)["actions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|action| action["id"]["spellId"] == RUPTURE && action["id"]["tag"] == 5)
+            .unwrap()
+            .clone();
+        number(&action["targets"][0]["tickRange"]["max"])
+    };
+    let untalented = run(0);
+    for rank in 1..=3 {
+        let result = run(rank);
+        let strike = ratio(&result, &untalented, 1760);
+        assert!(
+            strike > 1.003,
+            "serrated blades armor rank {rank}: {strike}"
+        );
+        assert_near(
+            tick(&result) / tick(&untalented),
+            1.0 + 0.10 * f64::from(rank),
+            0.01,
+            "serrated blades rupture",
+        );
+    }
+}
+
+/// "Reduces the cooldown of your Vanish and Blind abilities by 45/90 sec": Vanish's
+/// prepared cooldown falls a rank.
+#[test]
+fn elusiveness_shortens_vanishs_cooldown_a_rank() {
+    for rank in 0..=2 {
+        let prepared = super::warrior_tests::prepare_as(
+            &subtlety(&format!("--0050032303{rank}"), &[cast(SINISTER_STRIKE)], 1),
+            |_| {},
+        );
+        let vanish = prepared
+            .player
+            .spells
+            .iter()
+            .find(|spell| spell.class_spell.as_deref() == Some("vanish"))
+            .unwrap();
+        assert_eq!(
+            vanish.cd.as_ref().unwrap().duration_ns,
+            300_000_000_000 - i64::from(rank) * 45_000_000_000,
+            "elusiveness rank {rank}"
+        );
+    }
+}
+
+/// Ghostly Strike is the talent spell: without the point it never casts, with it it
+/// strikes.
+#[test]
+fn ghostly_strike_casts_only_with_the_talent() {
+    let rotation = [cast(GHOSTLY_STRIKE), cast(SINISTER_STRIKE)];
+    let without = fight(&subtlety("--0050032303", &rotation, 20), &[]);
+    assert_eq!(number(&action(&without, GHOSTLY_STRIKE)["casts"]), 0.0);
+    let with = fight(&subtlety("--005003230301", &rotation, 20), &[]);
+    assert!(number(&action(&with, GHOSTLY_STRIKE)["casts"]) > 0.0);
+}
+
+/// "Adds 2 Combo Points to your target": Premeditation is the talent spell, and its
+/// ledger beside a fight shows two Combo Points a cast.
+#[test]
+fn premeditation_casts_only_with_the_talent_and_adds_two_combo_points() {
+    // Premeditation only casts from Stealth, and Stealth itself is a prepull action
+    // (it does not cast in combat), so the fight starts stealthed.
+    let rotation = [cast(PREMEDITATION), cast(SINISTER_STRIKE)];
+    let stealth = json!({
+        "action": {"castSpell": {"spellId": {"spellId": 1784}}},
+        "doAtValue": {"const": {"val": "-1s"}}
+    });
+    let without = fight(&subtlety("--0050032", &rotation, 20), &[stealth.clone()]);
+    assert_eq!(number(&action(&without, PREMEDITATION)["casts"]), 0.0);
+
+    let with = fight(&subtlety("--005003201", &rotation, 20), &[stealth]);
+    assert!(number(&action(&with, PREMEDITATION)["casts"]) > 0.0);
+    assert_near(
+        combo_grants(&with, PREMEDITATION) / number(&action(&with, PREMEDITATION)["casts"]),
+        2.0,
+        1e-9,
+        "premeditation",
+    );
+}
+
+/// Preparation finishes the other Rogue cooldowns: with it, Ghostly Strike (a 20
+/// second cooldown) casts again sooner, so a minute holds more of them.
+#[test]
+fn preparation_resets_ghostly_strike() {
+    let rotation = [
+        cast(GHOSTLY_STRIKE),
+        cast(PREPARATION),
+        cast(SINISTER_STRIKE),
+    ];
+    let without = fight(&subtlety("--0050032313012", &rotation, 50), &[]);
+    let with = fight(&subtlety("--005003231301201", &rotation, 50), &[]);
+    let ghostly = |result: &Value| number(&action(result, GHOSTLY_STRIKE)["casts"]);
+    assert!(
+        ghostly(&with) > ghostly(&without),
+        "{} against {}",
+        ghostly(&with),
+        ghostly(&without)
+    );
+}
+
+/// Hemorrhage is the talent spell (it needs Serrated Blades at rank 3): without the
+/// point it never casts, with it it strikes.
+#[test]
+fn hemorrhage_casts_only_with_the_talent() {
+    let rotation = [cast(HEMORRHAGE), cast(SINISTER_STRIKE)];
+    let without = fight(&subtlety("--0050032313012", &rotation, 20), &[]);
+    assert_eq!(number(&action(&without, HEMORRHAGE)["casts"]), 0.0);
+    let with = fight(&subtlety("--0050032313012001", &rotation, 20), &[]);
+    assert!(number(&action(&with, HEMORRHAGE)["casts"]) > 0.0);
+}
+
+/// "Grants your Shank ability a 20% chance to add 2 Combo Points to the target and
+/// cause your next Finishing Move to cost 10 less Energy", 20% a rank: Combo Points
+/// arrive beside Shank at two points per proc, and at five ranks (every Shank) an
+/// Eviscerate after Shank costs 25, not 35.
+#[test]
+fn boot_knife_feeds_combo_points_and_cheapens_the_finisher() {
+    for rank in 1..=5 {
+        let result = fight(
+            &subtlety(
+                &format!("--0051032313212011{rank}"),
+                &[cast(SHANK_RANK_ONE)],
+                50,
+            ),
+            &[],
+        );
+        // Every Combo Point in the ledger is Boot Knife's (Shank awards none itself).
+        let granted: f64 = player(&result)["resources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|resource| resource["type"] == "ResourceTypeComboPoints")
+            .map(|resource| number(&resource["gain"]))
+            .sum();
+        assert_near(
+            granted / number(&hit_action(&result, SHANK)["casts"]),
+            0.4 * f64::from(rank),
+            0.15,
+            "boot knife combo points",
+        );
+    }
+
+    let rotation = [
+        cast(SHANK_RANK_ONE),
+        cast_if(
+            EVISCERATE,
+            json!({"cmp": {
+                "op": "OpGe", "lhs": {"currentComboPoints": {}}, "rhs": {"const": {"val": "4"}}
+            }}),
+        ),
+        cast(SINISTER_STRIKE),
+    ];
+    for (rank, expected) in [(0, 35.0), (5, 25.0)] {
+        // Read at level 42, where Eviscerate is rank 6 (8624).
+        let mut request = subtlety(&format!("--0051032313212011{rank}"), &rotation, 100);
+        request["level"] = json!(42);
+        let result = fight(&request, &[]);
+        assert_near(cost(&result, 8624), expected, 2.0, "boot knife finisher");
+    }
+}
+
+/// Death Mark is the talent spell (it needs Preparation): without the point it never
+/// casts, with it the stored damage comes back and the fight's damage rises.
+#[test]
+fn death_mark_casts_only_with_the_talent_and_stores_damage() {
+    let rotation = [
+        cast_if(
+            DEATH_MARK,
+            json!({"cmp": {
+                "op": "OpGe", "lhs": {"currentComboPoints": {}}, "rhs": {"const": {"val": "5"}}
+            }}),
+        ),
+        cast(SINISTER_STRIKE),
+    ];
+    let casts_of = |result: &Response| {
+        result
+            .casts
+            .iter()
+            .filter(|cast| cast.spell_id == DEATH_MARK)
+            .map(|cast| cast.casts)
+            .sum::<u64>()
+    };
+    let without = simulate(
+        subtlety("--00510323132120115", &rotation, 50)
+            .to_string()
+            .as_bytes(),
+    )
+    .unwrap();
+    assert_eq!(casts_of(&without), 0);
+
+    let with = simulate(subtlety(SUBTLETY_40, &rotation, 50).to_string().as_bytes()).unwrap();
+    assert!(casts_of(&with) > 0);
+    assert!(
+        with.dps.unwrap() > without.dps.unwrap(),
+        "{} against {}",
+        with.dps.unwrap(),
+        without.dps.unwrap()
+    );
+}
+
+/// The whole level 40 Subtlety build runs, and a talent this build never takes
+/// (Heightened Senses, which the engine models nothing for) is still refused by name.
+#[test]
+fn whole_subtlety_build_runs_and_heightened_senses_is_still_refused() {
+    let result = simulate(
+        subtlety(SUBTLETY_40, &[cast(SINISTER_STRIKE)], 20)
+            .to_string()
+            .as_bytes(),
+    )
+    .unwrap();
+    assert!(result.dps.is_some_and(|dps| dps > 0.0));
+
+    let mut request = subtlety("--005103231321211151", &[cast(SINISTER_STRIKE)], 1);
+    request["level"] = json!(41);
+    let error = simulate(request.to_string().as_bytes()).err().unwrap();
+    assert_eq!(error.code, "unsupported_talents");
+    assert!(
+        error.message.contains("Heightened Senses"),
+        "{}",
+        error.message
+    );
+}

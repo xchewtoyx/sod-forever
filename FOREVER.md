@@ -346,22 +346,22 @@ separately.
 | Combat | Adrenaline Rush | 105724 |  | modelled |
 | Subtlety | Setup | 105751 |  | not modelled |
 | Subtlety | Master of Deception | 105761 |  | no sim effect |
-| Subtlety | Opportunity | 105760 |  | not modelled |
-| Subtlety | Dirty Deeds | 105745 |  | not modelled |
+| Subtlety | Opportunity | 105760 |  | modelled |
+| Subtlety | Dirty Deeds | 105745 |  | modelled |
 | Subtlety | Camouflage | 105756 |  | no sim effect |
-| Subtlety | Improved Ambush | 105749 |  | not modelled |
+| Subtlety | Improved Ambush | 105749 |  | modelled |
 | Subtlety | Dirty Tricks | 105757 | yes | no sim effect |
-| Subtlety | Initiative | 105755 |  | not modelled |
-| Subtlety | Premeditation | 105743 |  | not modelled |
-| Subtlety | Serrated Blades | 105752 |  | not modelled |
-| Subtlety | Elusiveness | 105753 |  | not modelled |
-| Subtlety | Ghostly Strike | 105754 |  | not modelled |
+| Subtlety | Initiative | 105755 |  | modelled |
+| Subtlety | Premeditation | 105743 |  | modelled |
+| Subtlety | Serrated Blades | 105752 |  | modelled |
+| Subtlety | Elusiveness | 105753 |  | modelled |
+| Subtlety | Ghostly Strike | 105754 |  | modelled |
 | Subtlety | Quick Getaway | 110867 | yes | no sim effect |
 | Subtlety | Heightened Senses | 105747 |  | not modelled |
-| Subtlety | Preparation | 105746 |  | not modelled |
-| Subtlety | Hemorrhage | 105748 |  | not modelled |
-| Subtlety | Boot Knife | 105750 | yes | not modelled |
-| Subtlety | Death Mark | 110866 | yes | not modelled |
+| Subtlety | Preparation | 105746 |  | modelled |
+| Subtlety | Hemorrhage | 105748 |  | modelled |
+| Subtlety | Boot Knife | 105750 | yes | modelled |
+| Subtlety | Death Mark | 110866 | yes | modelled |
 
 ### Priest
 

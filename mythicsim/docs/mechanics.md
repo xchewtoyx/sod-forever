@@ -1631,6 +1631,27 @@ the Go goldens and exporter uses. The departures:
   and Improved Poisons only moves Poisons, so neither moves a `forever-sim` fight; both
   are in the build and accepted on that basis. The levelling rotation stays Combat's; no
   Assassination rotation is added.
+- The fourteen Subtlety Rogue talents that `forever-sim` accepts, the levelling build that
+  reaches Death Mark at level 40, from ForeverDB's per-rank data. Opportunity adds
+  4/8/12/16/20% to Backstab, Garrote, Ambush and Mutilate damage. Dirty Deeds takes
+  10/20 Energy off Cheap Shot and Garrote. Improved Ambush adds 15/30/45% crit chance to
+  Ambush. Initiative gives Ambush, Garrote and Cheap Shot a 33/67/100% chance to add a
+  Combo Point (the grants land under spell 13977). Serrated Blades ignores 3/6/9% of the
+  target's Armor and adds 10/20/30% to Rupture's damage; Rupture is a bleed, which armor
+  does not reduce, so its tick shows the damage bonus alone. Elusiveness takes 45/90 sec
+  off Vanish's and Blind's cooldowns. Boot Knife gives Shank a 20% chance a rank to add
+  2 Combo Points and make the next finisher cost 10 less Energy; at five ranks every
+  Shank procs, so an Eviscerate after Shank costs 25, not 35. Ghostly Strike (14278),
+  Premeditation (14183), Preparation (14185) and Hemorrhage (16511) are talent spells,
+  known at any level once the point is spent, as Riposte's ladder was made in the first
+  Rogue bullet. Premeditation adds 2 Combo Points and only casts from Stealth, and
+  Stealth itself does not cast in combat, so a request that shows it starts stealthed.
+  Preparation finishes the other Rogue cooldowns. Death Mark (1325758) is the finisher
+  that stores damage and deals it back. Dirty Tricks (Sap and Blind cost) and Quick
+  Getaway (Sap targets, movement after a Sap) have no fight to show in a `forever-sim`
+  request, so builds with either are byte-identical to the same build without, and both
+  are accepted on that basis. Setup and Heightened Senses are not accepted: the engine
+  models nothing for either, and this build takes neither. No Subtlety rotation is added.
 - The last eight Retribution talents that `forever-sim` accepts, from ForeverDB's per-rank data.
   Two wait on a missing mechanic, so their points change nothing: Turn Evil (1328370) makes Turn
   Undead 0.5/1 seconds quicker with 5/10 seconds less cooldown, and Repentance (20066)
