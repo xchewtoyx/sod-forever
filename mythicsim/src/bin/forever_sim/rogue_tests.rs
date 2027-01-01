@@ -593,7 +593,7 @@ fn whole_level_46_build_runs_and_improved_sprint_is_still_refused() {
     .unwrap();
     assert!(result.dps.is_some_and(|dps| dps > 0.0));
 
-    let mut request = past(47, "-3203331012012321551-", &[cast(SINISTER_STRIKE)], 1);
+    let request = past(47, "-3203331012012321551-", &[cast(SINISTER_STRIKE)], 1);
     let error = simulate(request.to_string().as_bytes()).err().unwrap();
     assert_eq!(error.code, "unsupported_talents");
     assert!(
