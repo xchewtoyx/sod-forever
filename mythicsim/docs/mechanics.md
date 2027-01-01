@@ -1595,9 +1595,9 @@ the Go goldens and exporter uses. The departures:
   off the opener, and Flawless Execution (1310711) takes 15 Energy off Eviscerate. The
   `levelling` rotation for Combat opens with Garrote from Stealth, keeps Slice and Dice up,
   strikes with Shank from level 24 when Energy will not overflow, answers a parry with Riposte
-  and finishes with Eviscerate at four or more Combo Points. Cheap Shot, Kick and Instant
-  Poison are not in it: the sim's target is not dangerous, it casts nothing to interrupt, and
-  a `forever-sim` request cannot name a poison.
+  and finishes with Eviscerate at four or more Combo Points. Cheap Shot and Kick are not
+  in it: the sim's target is not dangerous and casts nothing to interrupt. Instant Poison is
+  chosen on the request (`imbue_mh` and `imbue_oh`) rather than in the rotation.
 - The seven later Combat Rogue talents that `forever-sim` accepts, past level 26, from
   ForeverDB's per-rank data. Weapon Expertise adds 1/2% expertise, and Aggression (18427)
   adds 10/20/30% to Sinister Strike and Eviscerate. Dual Wield Specialization (13715) adds
@@ -1626,10 +1626,11 @@ the Go goldens and exporter uses. The departures:
   210/220%. Cold Blood (14177) makes the next listed ability crit; it is a talent spell,
   known at any level once the point is spent. Venom (1329328) makes Shank put up an aura
   (1310703) for 6 sec with 30% more Poison damage and a 20% higher chance to apply
-  Poisons; a `forever-sim` request cannot name a poison, so that half is read at engine
-  level in `tests/rogue_rework_20261104.rs`. Remorseless Attacks only works after a kill
-  and Improved Poisons only moves Poisons, so neither moves a `forever-sim` fight; both
-  are in the build and accepted on that basis. The levelling rotation stays Combat's; no
+  Poisons; a `forever-sim` request names Rogue poisons with `imbue_mh` and `imbue_oh`, so
+  both Improved Poisons (2/4/6/8/10% application chance) and Venom's poison bonus show in
+  poisoned fights (and change nothing when no poison is named). Remorseless Attacks only
+  works after a kill, so it still does not move a `forever-sim` fight and is accepted on
+  that basis. The levelling rotation stays Combat's; no
   Assassination rotation is added.
 - The fourteen Subtlety Rogue talents that `forever-sim` accepts, the levelling build that
   reaches Death Mark at level 40, from ForeverDB's per-rank data. Opportunity adds
@@ -1659,10 +1660,11 @@ the Go goldens and exporter uses. The departures:
   finisher restores 25 Energy at 4/8/12/16/20% a Combo Point, under spell 14179);
   Improved Expose Armor (5/10 Energy off Expose Armor, 1/2 Combo Points back on a five
   point spend, under spell 14169); and Improved Kidney Shot (its stun takes 5/10% more
-  damage from the Rogue). Six more a fight cannot show are accepted as byte-identical
-  builds without them: Improved Gouge (Gouge cannot be cast), Endurance and Improved
-  Sprint (neither Sprint nor Evasion exists in the sim), Vile Poisons (a request cannot
-  name a poison), Camouflage and Master of Deception (stealth only). At level 60 only
+  damage from the Rogue). Vile Poisons adds 4/8/12/16/20% Poison damage and shows when
+  `imbue_mh` or `imbue_oh` names a poison (byte-identical when none is named). Five more a
+  fight cannot show are accepted as byte-identical builds without them: Improved Gouge
+  (Gouge cannot be cast), Endurance and Improved Sprint (neither Sprint nor Evasion exists
+  in the sim), Camouflage and Master of Deception (stealth only). At level 60 only
   the known rank of a spell resolves in a rotation; a lower rank's id casts nothing.
 - The last eight Retribution talents that `forever-sim` accepts, from ForeverDB's per-rank data.
   Two wait on a missing mechanic, so their points change nothing: Turn Evil (1328370) makes Turn

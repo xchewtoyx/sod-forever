@@ -451,3 +451,65 @@ fn refuses_an_unknown_or_unlearned_choice_by_name() {
         );
     }
 }
+
+#[test]
+fn refuses_invalid_rogue_poisons_by_name() {
+    let check = |class: &str, lvl: u32, opt: Value, code: &str, why: &str| {
+        let req = caster(class, lvl, 0, opt.clone());
+        let err = simulate(req.to_string().as_bytes()).err().unwrap();
+        assert_eq!(err.code, code, "{opt}");
+        assert!(err.message.contains(why), "{opt}: {}", err.message);
+    };
+    let dw: &[u32] = &[1829, 2766];
+    let bad = |lvl, hand: &str, poison: &str, gear: &[u32], why: &str| {
+        let mut opt = json!({hand: poison});
+        if !gear.is_empty() {
+            opt["gear"] = json!(gear);
+        }
+        check("rogue", lvl, opt, hand, why);
+    };
+    let (mh, oh) = ("imbue_mh", "imbue_oh");
+    check("mage", 60, json!({mh: "Instant Poison"}), mh, "ClassMage");
+    bad(60, mh, "Mind-numbing Poison", &[], "unknown ClassRogue");
+    bad(60, oh, "Crippling Poison", dw, "unknown ClassRogue");
+    bad(60, mh, "Rockbiter Weapon", &[], "unknown ClassRogue");
+    bad(19, mh, "Instant Poison", &[], "learned at level 20");
+    bad(29, oh, "Deadly Poison", dw, "learned at level 30");
+    bad(31, oh, "Wound Poison", dw, "learned at level 32");
+    bad(30, mh, "Instant Poison", &[], "needs a main-hand weapon");
+    bad(30, oh, "Deadly Poison", &[], "needs an off-hand weapon");
+    bad(30, oh, "Deadly Poison", &[1829], "off-hand weapon");
+    bad(60, oh, "Deadly Poison", &[1829, 17106], "off-hand weapon");
+    // An unarmed Rogue with no poison still runs.
+    let bare = json!({"class": "rogue", "level": 30, "rotation": [], "iterations": 10});
+    assert!(simulate(bare.to_string().as_bytes()).is_ok());
+
+    let sheet_req = |gear: &[u32], hand: &str, poison: &str| {
+        let raw =
+            serde_json::to_vec(&json!({"class": "rogue", "level": 30, "gear": gear})).unwrap();
+        let sheet = sheet_response(&raw).unwrap().character_sheet.unwrap();
+        json!({"class": "rogue", "level": 30, "characterSheet": sheet, "rotation": [], "iterations": 10, hand: poison})
+    };
+    let mh_err = simulate(sheet_req(&[], mh, "Instant Poison").to_string().as_bytes())
+        .err()
+        .unwrap();
+    assert_eq!(mh_err.code, mh);
+    assert!(mh_err.message.contains("needs a main-hand weapon"));
+    assert!(simulate(
+        sheet_req(&[1829], mh, "Instant Poison")
+            .to_string()
+            .as_bytes()
+    )
+    .is_ok());
+
+    let oh_err = simulate(
+        sheet_req(&[1829], oh, "Deadly Poison")
+            .to_string()
+            .as_bytes(),
+    )
+    .err()
+    .unwrap();
+    assert_eq!(oh_err.code, oh);
+    assert!(oh_err.message.contains("needs an off-hand weapon"));
+    assert!(simulate(sheet_req(dw, oh, "Deadly Poison").to_string().as_bytes()).is_ok());
+}

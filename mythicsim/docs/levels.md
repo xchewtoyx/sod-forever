@@ -62,7 +62,7 @@ A `forever-sim` request can also set up its targets, at any level. `targets` is 
 
 `execute_phase`, `false` when left out, makes the target's health fall evenly to nothing over the fight. The last fifth is then below 20% health, where Execute and Hammer of Wrath can be cast, and a rotation's `isExecutePhase` reads true. The other health levels a spell or a rotation can ask about, 25%, 35%, 45% and 90%, follow the same line. Without it the target stays at full health until the fight ends.
 
-A Mage or Warlock can choose its armor, a Warlock its demons and a Shaman its weapon imbues. Each field is left out by default, which means none:
+A Mage or Warlock can choose its armor, a Warlock its demons, and a Shaman or Rogue its weapon imbues. Each field is left out by default, which means none:
 
 | Field | Class | Values, with the level each is learned at |
 | --- | --- | --- |
@@ -71,10 +71,10 @@ A Mage or Warlock can choose its armor, a Warlock its demons and a Shaman its we
 | `summon` | Warlock | the demon that fights: `Imp` (1), `Voidwalker` (10), `Succubus` (20), `Felhunter` (30) |
 | `sacrifice_summon` | Warlock | `true` when `summon` was sacrificed before the pull, so it doesn't fight |
 | `pact_sacrifice` | Warlock | the other demon sacrificed before the pull while `summon` fights, for Demonic Pact |
-| `imbue_mh` | Shaman, Enhancement only | the main hand weapon's imbue: `Rockbiter Weapon` (1), `Flametongue Weapon` (10), `Frostbrand Weapon` (20), `Windfury Weapon` (30) |
-| `imbue_oh` | Shaman, Enhancement only | the off hand weapon's imbue, with the same values as `imbue_mh` |
+| `imbue_mh` | Shaman (Enhancement only), Rogue | the main hand weapon's imbue: for Shaman `Rockbiter Weapon` (1), `Flametongue Weapon` (10), `Frostbrand Weapon` (20), `Windfury Weapon` (30); for Rogue `Instant Poison` (20), `Deadly Poison` (30), `Wound Poison` (32), refused when no main-hand weapon is equipped |
+| `imbue_oh` | Shaman (Enhancement only), Rogue | the off hand weapon's imbue, with the same values as `imbue_mh`; for a Rogue, refused when no off-hand weapon is equipped |
 
-The sacrifice's bonus comes from Demonic Sacrifice. `pact_sacrifice` also needs Demonic Pact and a different demon active in `summon`. A value the engine doesn't know or the character is too low for is refused by name, and so is an armor, a demon or an imbue whose spell `known_spells` leaves out. An imbue for a Shaman spec other than Enhancement is refused too, because the engine reads them only there. Not modelled, and refused: Frost Armor before Ice Armor, Demon Skin, Molten Armor, Fel Armor, the Incubus and the Felguard. Two more effects wait on a missing mechanic, so an armor gives its armor and resistance alone: Ice Armor's Chilled, which slows an attacker's swings, and the health Demon Armor restores during a fight.
+The sacrifice's bonus comes from Demonic Sacrifice. `pact_sacrifice` also needs Demonic Pact and a different demon active in `summon`. A value the engine doesn't know or the character is too low for is refused by name, and so is an armor, a demon or a Shaman imbue whose spell `known_spells` leaves out. Rogue poisons are consumables that spellbooks never list, so `known_spells` does not refuse them and level decides. An imbue for a Shaman spec other than Enhancement is refused too, because the engine reads them only there, and a Rogue poison on either hand without a weapon in that hand is refused because it has no weapon to coat. Not modelled, and refused: Frost Armor before Ice Armor, Demon Skin, Molten Armor, Fel Armor, the Incubus, the Felguard, Crippling Poison and Mind-numbing Poison. Two more effects wait on a missing mechanic, so an armor gives its armor and resistance alone: Ice Armor's Chilled, which slows an attacker's swings, and the health Demon Armor restores during a fight.
 
 ## How preparation uses them
 
