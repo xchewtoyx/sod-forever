@@ -325,18 +325,18 @@ separately.
 | Assassination | Improved Kidney Shot | 105711 |  | not modelled |
 | Assassination | Seal Fate | 105710 |  | not modelled |
 | Assassination | Mutilate | 105709 |  | not modelled |
-| Combat | Coup de Grace | 105708 |  | not modelled |
-| Combat | Efficient Strikes | 105741 |  | not modelled |
+| Combat | Coup de Grace | 105708 |  | modelled |
+| Combat | Efficient Strikes | 105741 |  | modelled |
 | Combat | Lightning Reflexes | 113398 |  | not modelled |
-| Combat | Puncturing Wounds | 105719 | yes | not modelled |
-| Combat | Deflection | 105738 |  | not modelled |
+| Combat | Puncturing Wounds | 105719 | yes | modelled |
+| Combat | Deflection | 105738 |  | modelled |
 | Combat | Precision | 105737 |  | modelled |
 | Combat | Improved Sprint | 105732 |  | no sim effect |
 | Combat | Endurance | 105736 |  | not modelled |
-| Combat | Riposte | 105735 |  | not modelled |
-| Combat | Composure | 105759 | yes | not modelled |
+| Combat | Riposte | 105735 |  | modelled |
+| Combat | Composure | 105759 | yes | modelled |
 | Combat | Improved Kick | 105733 |  | no sim effect |
-| Combat | Flawless Execution | 108100 | yes | not modelled |
+| Combat | Flawless Execution | 108100 | yes | modelled |
 | Combat | Weapon Expertise | 105726 |  | not modelled |
 | Combat | Aggression | 105730 |  | not modelled |
 | Combat | Dual Wield Specialization | 113635 |  | not modelled |

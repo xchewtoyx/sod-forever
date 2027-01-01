@@ -440,6 +440,11 @@ impl Request {
                 0,
                 0,
             ),
+            ("ClassRogue", "combat" | "dps") => (
+                include_str!("../../../presets/rogue/dps/levelling.apl.json"),
+                0,
+                0,
+            ),
             _ => {
                 return Err(Error::new(
                     "rotation",
@@ -459,6 +464,17 @@ impl Request {
                     line.pointer("/action/castSpell/spellId/spellId")
                         .and_then(Value::as_u64)
                         != Some(later_spell)
+                });
+            }
+        }
+        if class == "ClassRogue" && self.level < 24 {
+            // Shank is learned at level 24 (1329283; the preset names rank 2, 1329549). Its
+            // spell is registered at any level, so the preset line has to go before then.
+            if let Some(actions) = rotation["priorityList"].as_array_mut() {
+                actions.retain(|line| {
+                    line.pointer("/action/castSpell/spellId/spellId")
+                        .and_then(Value::as_u64)
+                        != Some(1329549)
                 });
             }
         }
