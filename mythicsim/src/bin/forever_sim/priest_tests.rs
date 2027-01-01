@@ -196,8 +196,8 @@ fn improved_mind_flay_ramps_each_tick() {
     }
 }
 
-/// Vampiric Embrace heals the party for a share of Shadow damage dealt: it changes no
-/// damage, and its own cast lands (docs/mechanics.md).
+/// Vampiric Embrace heals the party for a share of Shadow damage dealt: without Shadow
+/// Weaving trained it changes no damage, and its own cast lands (docs/mechanics.md).
 #[test]
 fn vampiric_embrace_changes_no_damage() {
     let rotation = [cast(VAMPIRIC_EMBRACE), cast(MIND_BLAST), cast(SWP)];
@@ -216,6 +216,25 @@ fn vampiric_embrace_changes_no_damage() {
         100,
     ));
     assert_near(trained / untalented, 1.0, 0.002, "vampiric embrace damage");
+}
+
+/// With Shadow Weaving trained, a Vampiric Embrace cast adds a stack before any damaging
+/// spell lands, so the first Mind Blast after it hits 3% harder. The build trains both
+/// talents; only the rotation changes. In a four second fight one Mind Blast lands on
+/// each side, before its own hit can stack for a second cast. Whether the game does this
+/// is unverified (docs/mechanics.md); the engine's trigger is left as it is.
+#[test]
+fn vampiric_embrace_adds_a_shadow_weaving_stack() {
+    const MIND_BLAST_35: u32 = 8105;
+    let top = |rotation: &[Value]| {
+        let mut request = request(35, "--505520012013", rotation, 200);
+        request["fight_length"] = json!(4);
+        let result = fight(&request, &[]);
+        number(&action(&result, MIND_BLAST_35)["hitRange"]["max"])
+    };
+    let opened = top(&[cast(VAMPIRIC_EMBRACE), cast(MIND_BLAST_35)]);
+    let plain = top(&[cast(MIND_BLAST_35)]);
+    assert_near(opened / plain, 1.03, 0.002, "vampiric embrace stack");
 }
 
 /// "Your Shadow damage spells have a 33/67/100% chance to increase the Shadow damage the
