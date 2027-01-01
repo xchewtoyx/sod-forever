@@ -634,3 +634,36 @@ fn levelling_pack_steps_follow_their_levels() {
     assert_eq!(casts(&at_41, ADRENALINE_RUSH), 0);
     assert!(casts(&run(42, "-3203330012012321501-"), ADRENALINE_RUSH) > 0);
 }
+
+/// The guide's Shank rule is "won't overflow your bar": the levelling rotation casts
+/// Shank below 80 Energy, lowered by 3 for each Flash of Steel point (65 with five),
+/// because each point adds 3 to what a cast brings back. Read on the translated
+/// rotation a request with and without the points produces.
+#[test]
+fn levelling_shank_threshold_follows_flash_of_steel() {
+    for (talents, expected) in [
+        ("-3203330012012321501-", "80"),
+        ("-3203330012012321551-", "65"),
+    ] {
+        let mut request = past(46, talents, &[], 1);
+        request["rotation"] = json!("levelling");
+        let request: super::translate::Request = serde_json::from_value(request).unwrap();
+        let (proto, _) = request.to_protojson().unwrap();
+        let lines = proto["raid"]["parties"][0]["players"][0]["rotation"]["priorityList"]
+            .as_array()
+            .unwrap();
+        let shank = lines
+            .iter()
+            .find(|line| {
+                line.pointer("/action/castSpell/spellId/spellId")
+                    .and_then(Value::as_u64)
+                    == Some(1329549)
+            })
+            .unwrap();
+        assert_eq!(
+            shank["action"]["condition"]["cmp"]["rhs"]["const"]["val"],
+            json!(expected),
+            "{talents}"
+        );
+    }
+}
