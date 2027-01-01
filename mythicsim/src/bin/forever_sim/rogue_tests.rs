@@ -1000,7 +1000,7 @@ const HEMORRHAGE: u32 = 16511;
 const DEATH_MARK: u32 = 1325758;
 /// Ambush as a level 30 Rogue knows it (8724).
 const AMBUSH: u32 = 8724;
-/// Backstab as a level 40 Rogue knows it (2592).
+/// Backstab as a level 40 Rogue knows it (8721).
 const BACKSTAB_40: u32 = 8721;
 
 /// A Subtlety request at level 40, the level Death Mark is taught. Subtlety is the
