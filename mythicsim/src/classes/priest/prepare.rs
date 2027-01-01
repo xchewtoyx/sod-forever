@@ -14,7 +14,7 @@ use crate::contracts::request::Message;
 use crate::prepare::agent::{fill_talents, ClassSpellName, PrepAgent};
 use crate::prepare::sim::{AuraId, Sim, SpellId, UnitId};
 use crate::prepare::stats::Stat;
-use crate::prepare::Refusal;
+use crate::prepare::{dbcenums, levels, spelldata, Refusal};
 
 /// Go priest.TalentTreeSizes.
 pub(crate) const TALENT_TREE_SIZES: [usize; 3] = [18, 17, 17];
@@ -191,7 +191,28 @@ pub(crate) fn new_priest(
     .map_err(|err| Refusal::new("talents", err))?;
     sim.enable_mana_bar(unit);
     if armor == "InnerFire" {
-        sim.add_stat(unit, Stat::Armor, INNER_FIRE_ARMOR);
+        let character = levels::current();
+        let amount = if character.level == levels::MAX_LEVEL && !character.explicit_spellbook {
+            // Preserve the reference presets at the cap.
+            INNER_FIRE_ARMOR
+        } else {
+            let ranks = [588, 7128, 602, 1006, 10951, 10952]
+                .into_iter()
+                .map(spelldata::must_find)
+                .filter(|row| i32::from(row.spell_level) <= character.level)
+                .filter(|row| {
+                    character
+                        .known_spells
+                        .as_ref()
+                        .is_none_or(|book| book.contains(&row.id))
+                })
+                .collect::<Vec<_>>();
+            levels::known_rank(&ranks).map_or(0.0, |rank| {
+                rank.effect(dbcenums::A_MOD_RESISTANCE, 1)
+                    .average(character.level)
+            })
+        };
+        sim.add_stat(unit, Stat::Armor, amount);
     }
     let crit_per_agi = sim.crit_per_agi_max_level(unit);
     sim.unit_mut(unit).sdm.add_stat_dependency(

@@ -41,6 +41,6 @@ Use `"rotation":"levelling"` with at least one talent point and the Shadow or DP
 The wow-forever.gg Priest levelling opener starts with Mind Blast and Shadow Word: Pain.
 Devouring Plague joins at 20 and trained Mind Flay fills gaps from 22.
 Fortitude uses the engine's level-aware raid buff. Inner Fire uses the class option from
-12, with the engine's fixed armor amount. The Priest casts Shield on self before combat.
+12, using the highest trained rank. A spellbook without Inner Fire grants no armor. The Priest casts Shield on self before combat.
 Extra targets share the encounter end time, so Pain needs 18, 21 or 24 seconds left
 for all its ticks. Existing level 60 presets stay separate.

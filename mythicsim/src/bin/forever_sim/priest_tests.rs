@@ -358,6 +358,47 @@ fn no_points_keeps_the_original_levelling_refusal() {
             "rotation":"levelling","talents_string":talents});
         let err = simulate(input.to_string().as_bytes()).err().unwrap();
         assert_eq!(err.code, "rotation");
-        assert_eq!(err.message, "no levelling rotation for priest spec \"shadow\"");
+        assert_eq!(
+            err.message,
+            "no levelling rotation for priest spec \"shadow\""
+        );
     }
+}
+
+#[test]
+fn inner_fire_uses_the_highest_trained_rank() {
+    let armor = |level, book: Value| {
+        let req = json!({"class":"priest","spec":"shadow","level":level,"rotation":"levelling",
+            "talents_string":"--1","known_spells":book});
+        let explicit = !book.is_null();
+        let req: translate::Request = serde_json::from_value(req).unwrap();
+        let (proto, auto) = req.to_protojson().unwrap();
+        forever_engine::levelling::prepare_request(
+            &serde_json::to_vec(&proto).unwrap(),
+            "forever-sim",
+            auto,
+            explicit,
+        )
+        .unwrap()
+        .player
+        .stats["Armor"]
+    };
+    for (level, id, amount) in [
+        (12, 588, 315),
+        (20, 7128, 495),
+        (30, 602, 720),
+        (40, 1006, 945),
+        (50, 10951, 1170),
+        (60, 10952, 1395),
+    ] {
+        let bare = armor(level, json!([8092]));
+        assert_eq!(armor(level, json!([])), bare);
+        assert_eq!(armor(level, json!([588])), bare + 315.0);
+        assert_eq!(armor(level, json!([588, id])), bare + amount as f64);
+        assert_eq!(
+            armor(level, Value::Null),
+            bare + if level == 60 { 1580.0 } else { amount as f64 }
+        );
+    }
+    assert_eq!(armor(11, json!([588])), armor(11, json!([])));
 }
