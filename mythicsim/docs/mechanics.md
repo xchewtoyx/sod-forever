@@ -1598,6 +1598,19 @@ the Go goldens and exporter uses. The departures:
   and finishes with Eviscerate at four or more Combo Points. Cheap Shot, Kick and Instant
   Poison are not in it: the sim's target is not dangerous, it casts nothing to interrupt, and
   a `forever-sim` request cannot name a poison.
+- The seven later Combat Rogue talents that `forever-sim` accepts, past level 26, from
+  ForeverDB's per-rank data. Weapon Expertise adds 1/2% expertise, and Aggression (18427)
+  adds 10/20/30% to Sinister Strike and Eviscerate. Dual Wield Specialization (13715) adds
+  50/100% to the off hand's damage. Blade Flurry (13877) strikes every target in range
+  while it lasts, and Adrenaline Rush (13750) doubles Energy regeneration for 15 sec; both
+  are talent spells, known at any level once the point is spent. Hack and Slash depends on
+  the weapon in hand: an axe or sword gains a 1% a rank chance of an extra attack, a dagger
+  or fist weapon 1% crit a rank, and a mace ignores 3% of armor a rank. Flash of Steel
+  (1310692) adds 3 Energy a rank to Shank's generation and takes 0.4 sec a rank off its
+  cooldown. The `levelling` rotation adds Blade Flurry against two or more targets from
+  level 32 and Adrenaline Rush while Blade Flurry lasts from level 42, the guide's levels
+  for both. The Combat talents this build never takes (Lightning Reflexes, Improved Sprint,
+  Endurance and Improved Kick) stay refused.
 - The last eight Retribution talents that `forever-sim` accepts, from ForeverDB's per-rank data.
   Two wait on a missing mechanic, so their points change nothing: Turn Evil (1328370) makes Turn
   Undead 0.5/1 seconds quicker with 5/10 seconds less cooldown, and Repentance (20066)

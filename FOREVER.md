@@ -337,12 +337,12 @@ separately.
 | Combat | Composure | 105759 | yes | modelled |
 | Combat | Improved Kick | 105733 |  | no sim effect |
 | Combat | Flawless Execution | 108100 | yes | modelled |
-| Combat | Weapon Expertise | 105726 |  | not modelled |
-| Combat | Aggression | 105730 |  | not modelled |
-| Combat | Dual Wield Specialization | 113635 |  | not modelled |
-| Combat | Blade Flurry | 105728 |  | not modelled |
-| Combat | Hack and Slash | 105727 |  | not modelled |
-| Combat | Flash of Steel | 105740 | yes | not modelled |
+| Combat | Weapon Expertise | 105726 |  | modelled |
+| Combat | Aggression | 105730 |  | modelled |
+| Combat | Dual Wield Specialization | 113635 |  | modelled |
+| Combat | Blade Flurry | 105728 |  | modelled |
+| Combat | Hack and Slash | 105727 |  | modelled |
+| Combat | Flash of Steel | 105740 | yes | modelled |
 | Combat | Adrenaline Rush | 105724 |  | modelled |
 | Subtlety | Setup | 105751 |  | not modelled |
 | Subtlety | Master of Deception | 105761 |  | no sim effect |

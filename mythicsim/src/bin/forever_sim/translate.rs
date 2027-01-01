@@ -422,7 +422,7 @@ impl Request {
         Ok((options, imbue_oh))
     }
 
-    fn levelling_rotation(&self, class: &str) -> Result<Value, Error> {
+    fn levelling_rotation(&self, class: &str, talents: &str) -> Result<Value, Error> {
         let spec = self.spec.as_deref().unwrap_or("dps");
         let (apl, later_spell, minimum_level) = match (class, key(spec).as_str()) {
             ("ClassMage", "frost" | "dps") => (
@@ -467,15 +467,45 @@ impl Request {
                 });
             }
         }
-        if class == "ClassRogue" && self.level < 24 {
-            // Shank is learned at level 24 (1329283; the preset names rank 2, 1329549). Its
-            // spell is registered at any level, so the preset line has to go before then.
-            if let Some(actions) = rotation["priorityList"].as_array_mut() {
-                actions.retain(|line| {
-                    line.pointer("/action/castSpell/spellId/spellId")
-                        .and_then(Value::as_u64)
-                        != Some(1329549)
-                });
+        if class == "ClassRogue" {
+            // The guide's Shank rule is "won't overflow your bar": rank two with no
+            // Flash of Steel nets 20 Energy, so the preset casts below 80. Each Flash of
+            // Steel point adds 3 to what a cast brings back, so the same rule lowers the
+            // threshold by 3 a point (65 with five). Combat is the second tree and Flash
+            // of Steel its eighteenth talent in the decoded string.
+            let flash = talents
+                .split('-')
+                .nth(1)
+                .and_then(|tree| tree.chars().nth(17))
+                .and_then(|digit| digit.to_digit(10))
+                .unwrap_or(0);
+            if flash > 0 {
+                if let Some(actions) = rotation["priorityList"].as_array_mut() {
+                    for line in actions.iter_mut() {
+                        if line
+                            .pointer("/action/castSpell/spellId/spellId")
+                            .and_then(Value::as_u64)
+                            == Some(1329549)
+                        {
+                            line["action"]["condition"]["cmp"]["rhs"]["const"]["val"] =
+                                json!((80 - 3 * flash).to_string());
+                        }
+                    }
+                }
+            }
+            // The guide's level for each step: Shank from 24 (1329283; the preset names
+            // rank 2, 1329549), Blade Flurry from 32 and Adrenaline Rush from 42. Their
+            // spells are registered at any level, so the preset lines have to go before.
+            for (spell, level) in [(1329549, 24), (13877, 32), (13750, 42)] {
+                if self.level < level {
+                    if let Some(actions) = rotation["priorityList"].as_array_mut() {
+                        actions.retain(|line| {
+                            line.pointer("/action/castSpell/spellId/spellId")
+                                .and_then(Value::as_u64)
+                                != Some(spell)
+                        });
+                    }
+                }
             }
         }
         Ok(rotation)
@@ -556,7 +586,7 @@ impl Request {
         }
         let (rotation, auto_attack, levelling) = match &self.rotation {
             Some(Rotation::Preset(Preset::Levelling)) => {
-                (self.levelling_rotation(class.name)?, false, true)
+                (self.levelling_rotation(class.name, &talents)?, false, true)
             }
             rotation => {
                 let mut actions = match rotation {

@@ -315,6 +315,13 @@ const SUPPORTED: &[u32] = &[
     105735, // Riposte
     105759, // Composure
     108100, // Flawless Execution
+    105726, // Weapon Expertise
+    105730, // Aggression
+    113635, // Dual Wield Specialization
+    105728, // Blade Flurry
+    105727, // Hack and Slash
+    105740, // Flash of Steel
+    105724, // Adrenaline Rush
 ];
 
 #[derive(Deserialize)]
