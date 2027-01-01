@@ -32,18 +32,18 @@
     },
     {
       "action": {
-        "condition": {"cmp": {"op": "OpGe", "lhs": {"currentComboPoints": {}}, "rhs": {"const": {"val": "4"}}}},
-        "castSpell": {"spellId": {"spellId": 31016}}
-      }
-    },
-    {
-      "action": {
         "condition": {"and": {"vals": [
           {"cmp": {"op": "OpGe", "lhs": {"currentComboPoints": {}}, "rhs": {"const": {"val": "3"}}}},
           {"cmp": {"op": "OpLt", "lhs": {"auraRemainingTime": {"auraId": {"spellId": 6774}}}, "rhs": {"const": {"val": "1"}}}},
           {"cmp": {"op": "OpGt", "lhs": {"remainingTime": {}}, "rhs": {"const": {"val": "9"}}}}
         ]}},
         "castSpell": {"spellId": {"spellId": 6774}}
+      }
+    },
+    {
+      "action": {
+        "condition": {"cmp": {"op": "OpGe", "lhs": {"currentComboPoints": {}}, "rhs": {"const": {"val": "4"}}}},
+        "castSpell": {"spellId": {"spellId": 31016}}
       }
     },
     {"action": {"castSpell": {"spellId": {"spellId": 11294}}}}
