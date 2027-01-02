@@ -15,8 +15,8 @@ use super::{
         presence_of_mind, scorch,
     },
     talents::{
-        arcane_concentration, fingers_of_frost, fire_power, heating_up, ignite, master_of_elements,
-        missile_barrage, winters_chill,
+        arcane_concentration, fingers_of_frost, fire_power, frozen, heating_up, ignite,
+        master_of_elements, missile_barrage, winters_chill,
     },
 };
 
@@ -91,6 +91,7 @@ pub(crate) enum MageAura {
 pub(crate) struct MageAgent {
     winters_chill: Option<Rc<winters_chill::WintersChill>>,
     fingers_of_frost: Option<fingers_of_frost::FingersOfFrost>,
+    frozen: Option<frozen::Frozen>,
     arcane_concentration: Option<Rc<arcane_concentration::ArcaneConcentration>>,
     missile_barrage: Option<Rc<missile_barrage::MissileBarrage>>,
     arcane_charges: Option<Rc<arcane_blast::ArcaneCharges>>,
@@ -596,7 +597,18 @@ impl MageAgent {
                 _ => {}
             }
         }
+        if prepared.target_freezable {
+            fight.agent.frozen = Some(frozen::Frozen::bind(&mut fight, prepared));
+        }
         Ok(fight)
+    }
+
+    fn fingers_active(fight: &Fight<Self>) -> bool {
+        fight
+            .agent
+            .fingers_of_frost
+            .as_ref()
+            .is_some_and(|fingers| fingers.frozen(fight))
     }
 
     /// Go `procFingersOfFrost` after a chilling bolt's hit roll: the charges at launch.
@@ -708,6 +720,36 @@ impl MageAgent {
 const FINGERS_OF_FROST_LANDING: u32 = 0;
 
 impl Agent for MageAgent {
+    fn target_spell_crit_bonus(fight: &Fight<Self>, spell: SpellId, target: Side) -> f64 {
+        let Some(frozen) = &fight.agent.frozen else {
+            return 0.0;
+        };
+        let state = &fight.spells[spell];
+        if state.caster == Side::Player
+            && state.class_spell.is_some()
+            && !state.flags.no_spell_mods
+            && !Self::fingers_active(fight)
+            && frozen.active(fight, target)
+        {
+            frozen.shatter_crit
+        } else {
+            0.0
+        }
+    }
+
+    fn after_spell_hit(fight: &mut Fight<Self>, spell: SpellId, result: &SpellResult) {
+        if let Some((aura, chance)) = fight
+            .agent
+            .frozen
+            .as_ref()
+            .and_then(|frozen| frozen.landed(fight, spell, result))
+        {
+            if fight.proc(chance, "Frostbite") {
+                fight.activate_aura(aura);
+            }
+        }
+    }
+
     /// Fire Power's handler on every attack table (client 70425).
     fn caster_damage_multiplier(fight: &Fight<Self>, spell: SpellId, target: Side) -> Option<f64> {
         let fire_power = fight.agent.fire_power.as_ref()?;
@@ -777,15 +819,16 @@ impl Agent for MageAgent {
                 fight.activate_aura(aura);
             }
             MageSpell::IceLance => {
-                // Go IsTargetFrozen: Fingers of Frost is active.
-                let frozen = fight
-                    .agent
-                    .fingers_of_frost
-                    .as_ref()
-                    .is_some_and(|fingers| fingers.frozen(fight));
+                let fingers = Self::fingers_active(fight);
+                let frozen = fingers
+                    || fight
+                        .agent
+                        .frozen
+                        .as_ref()
+                        .is_some_and(|frozen| frozen.active(fight, target));
                 let multiplier = frozen.then_some(fight.agent.ice_lance_frozen_multiplier);
                 // Client 70630: an empowered lance applies Winter's Chill.
-                let chill = frozen.then(|| fight.agent.winters_chill.clone()).flatten();
+                let chill = fingers.then(|| fight.agent.winters_chill.clone()).flatten();
                 ice_lance::apply(fight, spell, target, multiplier, chill.as_deref());
             }
             MageSpell::ArcaneMissiles => {

@@ -451,13 +451,14 @@ impl<A: Agent> Fight<A> {
     }
 
     /// Go `Spell.SpellCritChance`.
-    pub(crate) fn spell_crit_chance(&self, spell: SpellId) -> f64 {
+    fn spell_crit_chance(&self, spell: SpellId, target: Side) -> f64 {
         let state = &self.spells[spell];
         let config = self.unit_config(state.caster);
         let crit = self.unit(state.caster).powers.spell_crit_percent
             + state.bonus_crit_percent
             + config.table.bonus_spell_crit_percent
-            - config.target_reduced_crit_taken_percent;
+            - config.target_reduced_crit_taken_percent
+            + A::target_spell_crit_bonus(self, spell, target);
         (crit / 100.0 - config.table.spell_crit_suppression).max(0.0)
     }
 
@@ -758,7 +759,7 @@ impl<A: Agent> Fight<A> {
             Outcome::ExpectedMagicAlwaysHit => {}
             // Go's arm64 build fuses the average crit into the 1.
             Outcome::ExpectedMagicCrit => {
-                let crit = self.spell_crit_chance(spell);
+                let crit = self.spell_crit_chance(spell, result.target);
                 result.damage *= crit.mul_add(self.crit_multiplier(spell) - 1.0, 1.0);
             }
             Outcome::Tick => self.outcome_tick(spell, result, false),
@@ -816,7 +817,9 @@ impl<A: Agent> Fight<A> {
         let target = result.target.index();
         if self.proc(1.0 - miss, "Magical Hit Roll") {
             let partial = result.outcome & OUTCOME_PARTIAL != 0;
-            if can_crit && self.random("Magical Crit Roll") < self.spell_crit_chance(spell) {
+            if can_crit
+                && self.random("Magical Crit Roll") < self.spell_crit_chance(spell, result.target)
+            {
                 result.outcome = OUTCOME_CRIT;
                 result.damage *= self.crit_multiplier(spell);
                 let metrics = &mut self.spells[spell].metrics[target];
@@ -846,7 +849,7 @@ impl<A: Agent> Fight<A> {
     fn outcome_magic_crit(&mut self, spell: SpellId, result: &mut SpellResult) {
         let partial = result.outcome & OUTCOME_PARTIAL != 0;
         let target = result.target.index();
-        if self.random("Magical Crit Roll") < self.spell_crit_chance(spell) {
+        if self.random("Magical Crit Roll") < self.spell_crit_chance(spell, result.target) {
             result.outcome = OUTCOME_CRIT;
             result.damage *= self.crit_multiplier(spell);
             let metrics = &mut self.spells[spell].metrics[target];
@@ -866,8 +869,8 @@ impl<A: Agent> Fight<A> {
 
     /// A tick's crit chance: the spell's, less each active crit modifier that does not reach
     /// ticks (Go priest `tickOutcome`, community #793), never below zero.
-    fn tick_crit_chance(&self, spell: SpellId) -> f64 {
-        let mut chance = self.spell_crit_chance(spell);
+    fn tick_crit_chance(&self, spell: SpellId, target: Side) -> f64 {
+        let mut chance = self.spell_crit_chance(spell, target);
         for (id, spells, value) in &self.tick_crit_takebacks {
             if spells[spell] && self.mod_active(*id) {
                 chance = (chance - value).max(0.0);
@@ -881,7 +884,9 @@ impl<A: Agent> Fight<A> {
     fn outcome_tick(&mut self, spell: SpellId, result: &mut SpellResult, can_crit: bool) {
         let partial = result.outcome & OUTCOME_PARTIAL != 0;
         let target = result.target.index();
-        if can_crit && self.random("Magical Crit Roll") < self.tick_crit_chance(spell) {
+        if can_crit
+            && self.random("Magical Crit Roll") < self.tick_crit_chance(spell, result.target)
+        {
             result.outcome = OUTCOME_CRIT;
             result.damage *= self.crit_multiplier(spell);
             let metrics = &mut self.spells[spell].metrics[target];

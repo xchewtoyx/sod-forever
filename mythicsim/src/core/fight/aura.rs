@@ -1423,6 +1423,7 @@ impl<A: Agent> Fight<A> {
     pub(crate) fn on_spell_hit(&mut self, spell: SpellId, result: &SpellResult) {
         let source = self.hit_source.replace(spell);
         self.on_spell_hit_listeners(spell, result);
+        A::after_spell_hit(self, spell, result);
         self.hit_source = source;
     }
 

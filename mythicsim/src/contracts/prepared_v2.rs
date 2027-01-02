@@ -31,6 +31,8 @@ pub struct PreparedV2 {
     pub sim: SimOptions,
     pub encounter: Encounter,
     pub target: Target,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub target_freezable: bool,
     pub player: Player,
     pub melee: Melee,
     /// The pet enabled at each reset, which Rust simulates; at most one.
