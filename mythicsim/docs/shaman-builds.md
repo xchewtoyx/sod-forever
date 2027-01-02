@@ -39,26 +39,29 @@ three slices.
 | Enhancement | Stormstrike | 100% weapon dmg, +20% next LB/CL/ES (8 s CD) | Matches, talent ladder |
 | Enhancement | Improved Ghost Wolf | -1/3 s Ghost Wolf cast, indoors | Ghost Wolf not modelled |
 | Enhancement | Spirit Weapons | Parry, -30% threat (+30% with Rockbiter) | Matches, parry and threat multipliers |
-| Enhancement | Mental Quickness | 15/30% Intellect to spell damage and healing | Matches, spell damage dependency |
+| Enhancement | Mental Quickness | 15/30% Intellect to spell damage and healing | Matches; healing power aura added under Forever rules |
 | Enhancement | Improved Stormstrike | 50/100% chance for 50% casting regen and dodge/parry reset | Matches, proc and reset auras |
 | Enhancement | Maelstrom Weapon | +1/3/5/7/9% spell hit; 6/7/8/9/10 PPM, -20% LB cast/cost, +3/6/9/12/15% dmg/stack | Matches under Forever rules |
 | Enhancement | Rage of the Farseer | +30% attack speed for 25 s (3 m CD) | Matches, major cooldown |
+| Restoration | Improved Healing Wave | -0.1/0.2/0.3/0.4/0.5 s Healing Wave cast | Matches, static cast mod on Restoration heals |
 | Restoration | Tidal Focus | -2/4/6/8/10% heal mana, +1/2/3/4/5% hit | Matches, hit and heal cost |
 | Restoration | Mindfulness | 17/33/50% casting mana regen | Matches, casting regen |
 | Restoration | Natural Grace | -5/10/15% spell threat | Matches, spell threat mod |
 | Restoration | Totemic Focus | -5/10/15/20/25% totem mana | Matches, totem cost mod |
-| Restoration | Improved Reincarnation | -10/20 m CD, +2/4% max health, +10/20% revive | Health multiplier only; sheet calibration below 60 needs check |
-| Restoration | Ancestral Healing | +8/17/25% target armor on heal crit | Heal-only buff; out of scope for damage sims |
-| Restoration | Healing Focus | 23/47/70% heal pushback resist | Heal-only pushback; no sim effect |
+| Restoration | Improved Reincarnation | -10/20 m CD, +2/4% max health, +10/20% revive | Health multiplier modelled |
+| Restoration | Ancestral Healing | +8/17/25% target armor for 15 s on heal crit | Matches on Restoration heals; immediate armor stat proc |
+| Restoration | Healing Focus | 23/47/70% heal pushback resist | Matches on Restoration cast-time heals |
 | Restoration | Water Shield | 3 globes, 2% max mana on spell crit or hit taken (3.5 s ICD) | Matches under Forever rules |
-| Restoration | Tidal Mastery | +1/2/3/4/5% heal crit | Heal crit (and non-critting shield orb); no damage effect |
-| Restoration | Mana Tide Totem | 110/166/246/363 mana per 3 s for 12 s (5 m CD) | Matches under Forever rules (party buff driver) |
-| Restoration | Healing Way | +8/17/25% Healing Wave | Heal-only; out of scope for damage sims |
+| Restoration | Tidal Mastery | +1/2/3/4/5% heal crit | Matches on Restoration heals |
+| Restoration | Restorative Totems | +5/10/15/20/25% Mana Spring, +10/20/30/40/50% Healing Stream | Matches on both totems |
+| Restoration | Mana Tide Totem | 110/166/246/363 mana per 3 s for 12 s (5 m CD) | Matches; resolves known rank from `known_spells` or level |
+| Restoration | Healing Way | +8/17/25% Healing Wave | Matches, multiplicative with Purification |
 | Restoration | Nature's Swiftness | Next Nature cast instant (3 m CD) | Matches under Forever rules |
-| Restoration | Riptide | 445 HoT over 15 s, +50% Chain Heal | Restoration heal only; out of scope for damage sims |
+| Restoration | Purification | +2/4/6/8/10% healing; -0.1..0.5 s HW/CH cast | Matches on Restoration heals |
+| Restoration | Riptide | 445 HoT over 15 s, +50% Chain Heal | Matches under Forever rules |
 
-Improved Healing Wave, Restorative Totems and Purification are not spent by any
-compared Elemental or Enhancement build and remain refused by `forever-sim`.
+All 50 Shaman talents (16 Elemental, 18 Enhancement, 16 Restoration) are accepted by
+`forever-sim`.
 
 ## Elemental and Enhancement builds at 30 and 40
 

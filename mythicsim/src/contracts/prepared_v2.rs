@@ -3969,6 +3969,12 @@ pub enum Effect {
         struck: bool,
         landed_only: bool,
         require_damage: bool,
+        /// Only critical outcomes trigger the proc.
+        #[serde(default, skip_serializing_if = "is_false")]
+        crit_only: bool,
+        /// Activate the aura immediately instead of after a spell batch window.
+        #[serde(default, skip_serializing_if = "is_false")]
+        immediate: bool,
         proc_chance: f64,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         gain_log: Option<String>,

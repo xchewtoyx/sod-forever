@@ -9,12 +9,14 @@
 //! client spell modifier lands on the spells its own client mask names, so a heal registers with
 //! the client flags of its row.
 
+use std::rc::Rc;
+
 use serde_json::{json, Value};
 
 use super::dbcenums::{
     A_ADD_FLAT_MODIFIER, A_ADD_PCT_MODIFIER, SPELLMOD_CASTING_TIME, SPELLMOD_COOLDOWN,
     SPELLMOD_COST, SPELLMOD_CRITICAL_CHANCE, SPELLMOD_DAMAGE, SPELLMOD_DOT, SPELLMOD_EFFECT1,
-    SPELLMOD_GLOBAL_COOLDOWN,
+    SPELLMOD_GLOBAL_COOLDOWN, SPELLMOD_NOT_LOSE_CASTING_TIME,
 };
 use super::env::Environment;
 use super::sim::{Cooldown, Duration, Rules, Sim, SpellId, TimerId, UnitId};
@@ -469,6 +471,19 @@ pub(crate) fn heal_talent_mod(sim: &mut Sim, unit: UnitId, effect: &Effect) -> b
             time_value: effect.time_value(),
             ..base
         },
+        (A_ADD_PCT_MODIFIER, SPELLMOD_NOT_LOSE_CASTING_TIME) => {
+            let resist = effect.percent();
+            SpellModConfig {
+                kind: SpellModType::Custom,
+                apply_custom: Some(Rc::new(move |sim: &mut Sim, _, spell| {
+                    sim.spell_mut(spell).pushback_resist += resist;
+                })),
+                remove_custom: Some(Rc::new(move |sim: &mut Sim, _, spell| {
+                    sim.spell_mut(spell).pushback_resist -= resist;
+                })),
+                ..base
+            }
+        }
         _ => return false,
     };
     sim.add_static_mod(unit, config);

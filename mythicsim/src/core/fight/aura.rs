@@ -1910,11 +1910,15 @@ impl<A: Agent> Fight<A> {
         if let Some(result) = result {
             if (state.landed_only && result.outcome & super::OUTCOME_LANDED == 0)
                 || (state.require_damage && result.damage == 0.0)
+                || (state.crit_only && result.outcome & super::OUTCOME_CRIT == 0)
             {
                 return;
             }
         }
         let chance = state.chance;
+        let immediate = state.immediate;
+        let target_aura = state.aura;
+        let add_stack = state.add_stack;
         let icd = self.aura(aura).icd;
         if let Some((timer, _)) = icd {
             if self.timers[timer] > self.now {
@@ -1926,6 +1930,13 @@ impl<A: Agent> Fight<A> {
         }
         if let Some((timer, duration)) = icd {
             self.timers[timer] = self.now + duration;
+        }
+        if immediate {
+            self.activate_aura(target_aura);
+            if add_stack {
+                self.add_stack(target_aura);
+            }
+            return;
         }
         let result = result.copied().unwrap_or(SpellResult {
             armor_multiplier: 0.0,

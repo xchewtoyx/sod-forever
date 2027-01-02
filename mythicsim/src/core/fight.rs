@@ -1277,6 +1277,8 @@ pub(crate) struct SpellStatProc {
     pub(crate) struck: bool,
     pub(crate) landed_only: bool,
     pub(crate) require_damage: bool,
+    pub(crate) crit_only: bool,
+    pub(crate) immediate: bool,
     pub(crate) chance: f64,
     pub(crate) aura: AuraRef,
     /// The handler also adds a stack of the aura after it activates it.
@@ -5484,6 +5486,8 @@ impl<A: Agent> Fight<A> {
                 struck,
                 landed_only,
                 require_damage,
+                crit_only,
+                immediate,
                 proc_chance,
                 add_stack,
                 ..
@@ -5520,6 +5524,8 @@ impl<A: Agent> Fight<A> {
                     struck: *struck,
                     landed_only: *landed_only,
                     require_damage: *require_damage,
+                    crit_only: *crit_only,
+                    immediate: *immediate,
                     chance: *proc_chance,
                     aura,
                     add_stack: *add_stack,

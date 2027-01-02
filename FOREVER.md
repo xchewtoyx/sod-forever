@@ -458,22 +458,22 @@ separately.
 | Enhancement | Improved Stormstrike | 104742 | yes | modelled |
 | Enhancement | Maelstrom Weapon | 104741 |  | modelled |
 | Enhancement | Rage of the Farseer | 104740 |  | modelled |
-| Restoration | Improved Healing Wave | 104739 |  | not modelled |
+| Restoration | Improved Healing Wave | 104739 |  | modelled |
 | Restoration | Tidal Focus | 104729 |  | modelled |
 | Restoration | Mindfulness | 104734 | yes | modelled |
 | Restoration | Natural Grace | 104736 |  | modelled |
 | Restoration | Totemic Focus | 104735 |  | modelled |
 | Restoration | Improved Reincarnation | 104737 |  | modelled |
-| Restoration | Ancestral Healing | 104731 |  | no sim effect |
-| Restoration | Healing Focus | 104733 |  | no sim effect |
+| Restoration | Ancestral Healing | 104731 |  | modelled |
+| Restoration | Healing Focus | 104733 |  | modelled |
 | Restoration | Water Shield | 104732 |  | modelled |
-| Restoration | Tidal Mastery | 104738 |  | no sim effect |
-| Restoration | Restorative Totems | 104730 |  | not modelled |
+| Restoration | Tidal Mastery | 104738 |  | modelled |
+| Restoration | Restorative Totems | 104730 |  | modelled |
 | Restoration | Mana Tide Totem | 104728 |  | modelled |
-| Restoration | Healing Way | 104727 |  | no sim effect |
+| Restoration | Healing Way | 104727 |  | modelled |
 | Restoration | Nature's Swiftness | 104726 |  | modelled |
-| Restoration | Purification | 104725 |  | not modelled |
-| Restoration | Riptide | 104724 |  | no sim effect |
+| Restoration | Purification | 104725 |  | modelled |
+| Restoration | Riptide | 104724 |  | modelled |
 
 ### Mage
 
