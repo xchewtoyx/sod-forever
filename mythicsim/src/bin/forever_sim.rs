@@ -114,11 +114,10 @@ impl Args {
     }
 }
 
-fn simulate(input: &[u8]) -> Result<Response, Error> {
-    let request: translate::Request = translate::Request::from_json(input)
-        .map_err(|error| Error::new("request", error.to_string()))?;
+fn prepare(
+    request: &translate::Request,
+) -> Result<forever_engine::contracts::prepared_v2::PreparedV2, Error> {
     let explicit_spellbook = request.known_spells.is_some();
-    let describes_targets = request.describes_targets();
     let sheet = request.character_sheet.as_ref();
     let (mut proto, auto_attack) = request.to_protojson()?;
     if let Some(sheet) = sheet {
@@ -127,7 +126,7 @@ fn simulate(input: &[u8]) -> Result<Response, Error> {
     request.check_imbue_weapons(&proto)?;
     let bytes =
         serde_json::to_vec(&proto).map_err(|error| Error::new("request", error.to_string()))?;
-    let prepared = forever_engine::levelling::prepare_with_sheet(
+    let mut prepared = forever_engine::levelling::prepare_with_sheet(
         &bytes,
         "forever-sim",
         auto_attack,
@@ -135,6 +134,15 @@ fn simulate(input: &[u8]) -> Result<Response, Error> {
         sheet.is_some(),
         request.armor.is_some(),
     )?;
+    prepared.target_freezable = request.target_freezable;
+    Ok(prepared)
+}
+
+fn simulate(input: &[u8]) -> Result<Response, Error> {
+    let request = translate::Request::from_json(input)
+        .map_err(|error| Error::new("request", error.to_string()))?;
+    let describes_targets = request.describes_targets();
+    let prepared = prepare(&request)?;
     match simulate_prepared_gated(&prepared)
         .map_err(|error| Error::new("simulation", error.to_string()))?
     {

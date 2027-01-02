@@ -239,6 +239,8 @@ pub(super) struct Request<R = Rotation> {
     #[serde(rename = "characterSheet", alias = "character_sheet")]
     pub(super) character_sheet: Option<Value>,
     target_level: Option<u32>,
+    #[serde(default)]
+    pub(super) target_freezable: bool,
     fight_length: Option<u32>,
     iterations: Option<u32>,
     seed: Option<u64>,

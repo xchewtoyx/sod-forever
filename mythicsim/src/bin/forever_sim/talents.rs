@@ -47,10 +47,10 @@ const SUPPORTED: &[u32] = &[
     105770, // Arctic Reach, whose range no fight tests (docs/mechanics.md)
     105769, // Ice Block, which no Mage casts (docs/mechanics.md)
     105780, // Frost Warding, without its Frost Ward (docs/mechanics.md)
-    105774, // Frostbite, whose target can't be frozen (docs/mechanics.md)
-    105771, // Improved Blizzard, for Fingers of Frost alone (docs/mechanics.md)
+    105774, // Frostbite
+    105771, // Improved Blizzard, without its slow (docs/mechanics.md)
     105767, // Ice Lance
-    105768, // Shatter, for Fingers of Frost alone (docs/mechanics.md)
+    105768, // Shatter
     105765, // Improved Cone of Cold
     105766, // Cold Snap
     105764, // Fingers of Frost

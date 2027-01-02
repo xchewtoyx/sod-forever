@@ -288,6 +288,10 @@ pub(crate) trait Agent: Sized {
     ) -> Option<f64> {
         None
     }
+    fn target_spell_crit_bonus(_fight: &Fight<Self>, _spell: SpellId, _target: Side) -> f64 {
+        0.0
+    }
+    fn after_spell_hit(_fight: &mut Fight<Self>, _spell: SpellId, _result: &SpellResult) {}
     /// A class spell's Go `ExpectedTickDamage` on a target, from the dot's snapshot or for a
     /// tick cast now, where the class computes it itself.
     fn expected_tick_damage(

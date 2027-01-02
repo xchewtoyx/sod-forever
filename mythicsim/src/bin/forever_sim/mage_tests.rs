@@ -321,6 +321,170 @@ fn fingers_of_frost_freezes_the_target_for_ice_lance_and_shatter() {
     }
 }
 
+fn frozen_fight(request: &Value) -> Value {
+    let request = translate::Request::from_json(request.to_string().as_bytes()).unwrap();
+    let prepared = prepare(&request).unwrap();
+    let Gated::Simulated(report) = simulate_prepared_gated(&prepared).unwrap() else {
+        panic!("Mage fight refused");
+    };
+    report.result
+}
+
+fn freeze_aura(result: &Value, spell: u32) -> &Value {
+    result["encounterMetrics"]["targets"][0]["auras"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|aura| aura["id"]["spellId"] == spell)
+        .unwrap_or(&Value::Null)
+}
+
+#[test]
+fn frost_nova_freezes_for_eight_seconds_and_empowers_shatter_and_ice_lance() {
+    let case = &LATE[1];
+    let nova = CASES[1].frost_nova;
+    let lance = case.ice_lance;
+    let iterations = 4000;
+    let mut request = late(
+        60,
+        &format!("{EARLY}003"),
+        &[once(nova), cast(lance)],
+        7,
+        iterations,
+    );
+    let absent = frozen_fight(&request);
+    request["target_freezable"] = json!(false);
+    assert_eq!(frozen_fight(&request), absent);
+
+    request["target_freezable"] = json!(true);
+    let frozen = frozen_fight(&request);
+    let frost_nova = action(&frozen, nova);
+    let freeze_rate = landed(frost_nova) / f64::from(iterations);
+    assert!(freeze_rate > 0.5 && freeze_rate < 1.0);
+    assert_eq!(frost_nova, action(&absent, nova));
+    assert_near(
+        number(&freeze_aura(&frozen, 122)["procsAvg"]),
+        freeze_rate,
+        1e-9,
+        "landed Nova",
+    );
+    assert_near(
+        largest(&frozen, lance) / largest(&absent, lance),
+        4.0,
+        0.01,
+        "Ice Lance",
+    );
+    let crit_rate = |result| {
+        let hits = action(result, lance);
+        number(&hits["crits"]) / landed(hits)
+    };
+    assert_near(
+        crit_rate(&frozen) - crit_rate(&absent),
+        0.5 * freeze_rate,
+        0.025,
+        "Shatter",
+    );
+
+    request["fight_length"] = json!(12);
+    let frozen = frozen_fight(&request);
+    assert_near(
+        number(&freeze_aura(&frozen, 122)["uptimeSecondsAvg"])
+            / number(&freeze_aura(&frozen, 122)["procsAvg"]),
+        8.0,
+        1e-9,
+        "Frost Nova duration despite incoming Ice Lance damage",
+    );
+    assert_near(
+        number(&action(&frozen, lance)["hitRange"]["min"]),
+        number(&action(&absent, lance)["hitRange"]["min"]),
+        0.1,
+        "Ice Lance can hit unempowered after expiry",
+    );
+}
+
+#[test]
+fn frostbite_freezes_a_landed_chill_at_each_talent_rank() {
+    let bolt = CASES[1].frostbolt;
+    let iterations = 8000;
+    for (rank, expected) in [(0, 0.0), (1, 0.05), (2, 0.10), (3, 0.15)] {
+        let mut request = late(
+            60,
+            &format!("--0533{rank}23301003"),
+            &[once(bolt)],
+            12,
+            iterations,
+        );
+        request["target_freezable"] = json!(true);
+        let result = frozen_fight(&request);
+        let aura = freeze_aura(&result, 12494);
+        let activations = number(&aura["procsAvg"]);
+        let chills = landed(action(&result, bolt)) / f64::from(iterations);
+        assert!(chills > 0.5 && chills < 1.0);
+        if rank == 0 {
+            assert_eq!(activations, 0.0);
+        } else {
+            assert_near(
+                activations / chills,
+                expected,
+                0.012,
+                "Frostbite proc chance",
+            );
+            assert_near(
+                number(&aura["uptimeSecondsAvg"]) / activations,
+                5.0,
+                1e-9,
+                "Frostbite duration",
+            );
+        }
+    }
+}
+
+#[test]
+fn frozen_target_does_not_stack_with_fingers_of_frost() {
+    let case = &LATE[1];
+    let lance = case.ice_lance;
+    let cone = cast_if(
+        case.cone_of_cold,
+        json!({"cmp": {
+            "op": "OpLt", "lhs": {"currentTime": {}}, "rhs": {"const": {"val": "2s"}}
+        }}),
+    );
+    let mut request = late(
+        60,
+        "--2531023301003002",
+        &[once(CASES[1].frost_nova), cone, cast_if(lance, up(FINGERS))],
+        7,
+        4000,
+    );
+    let fingers = frozen_fight(&request);
+    request["target_freezable"] = json!(true);
+    let both = frozen_fight(&request);
+    assert!(number(&freeze_aura(&both, 122)["procsAvg"]) > 0.5);
+    assert!(landed(action(&fingers, lance)) > 200.0);
+    assert_eq!(action(&fingers, lance), action(&both, lance));
+}
+
+#[test]
+fn target_freezable_is_an_optional_boolean() {
+    let mut request = late(60, "", &[cast(10181)], 5, 1);
+    let prepare_request = |value: &Value| {
+        let request = translate::Request::from_json(value.to_string().as_bytes()).unwrap();
+        serde_json::to_value(prepare(&request).unwrap()).unwrap()
+    };
+    let absent = prepare_request(&request);
+    assert!(absent.get("target_freezable").is_none());
+    request["target_freezable"] = json!(false);
+    assert_eq!(prepare_request(&request), absent);
+    request["target_freezable"] = json!(true);
+    assert_eq!(prepare_request(&request)["target_freezable"], true);
+    request["target_freezable"] = json!("true");
+    let Err(error) = simulate(request.to_string().as_bytes()) else {
+        panic!("non-boolean target_freezable accepted");
+    };
+    assert_eq!(error.code, "request");
+    assert!(error.message.contains("expected a boolean"));
+}
+
 /// "Increases the damage dealt by your Cone of Cold spell by 12/23/35%."
 #[test]
 fn improved_cone_of_cold_raises_its_damage_alone() {
