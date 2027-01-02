@@ -361,9 +361,21 @@ const SUPPORTED: &[u32] = &[
     105836, // Power Infusion
     105867, // Twilight Focus
     105866, // Improved Renew
+    110855, // Holy Specialization
     105864, // Spell Warding
+    105863, // Divine Fury
+    105862, // Holy Nova
     105861, // Blessed Recovery
     105860, // Inspiration
+    105859, // Holy Reach, range only without a starting distance input (docs/mechanics.md)
+    105858, // Improved Healing
+    105857, // Searing Light
+    105856, // Holy Binding
+    105855, // Litany of Light
+    105854, // Spirit of Redemption, player never dies (docs/mechanics.md)
+    105853, // Spiritual Guidance
+    105852, // Spiritual Healing
+    105851, // Prayer of Mending
     105846, // Improved Power Word: Shield
     105845, // Martyrdom, without Focused Casting
     105844, // Inner Focus

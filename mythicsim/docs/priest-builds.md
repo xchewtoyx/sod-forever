@@ -44,6 +44,22 @@ the base branch. The remaining rows identify what to check before enabling each 
 | Renewed Hope | +2/4/6/8/10% crit, -1/2/3/4/5 s Weakened Soul | Matches, per-member Weakened Soul tracking |
 | Divine Aegis | 5/10/15% non-periodic crit heal absorb, cap 20*level | Matches, cap enforced under Forever rules |
 | Power Infusion | +20% spell damage and healing, 15 s / 3 min CD | Matches, applies to caster under Forever rules |
+| Improved Renew | +5/10/15% Renew | Matches, periodic heal modifier |
+| Holy Specialization | +1/2/3/4/5% Holy crit | Matches, DPS and heal crit (including Penance) |
+| Spell Warding | -2/4/6/8/10% all spell damage taken | Added across all six magic schools under Forever rules |
+| Divine Fury | -0.1/0.2/0.3/0.4/0.5 s Smite, HF, Heal, GH | Matches, cast time modifier |
+| Holy Nova | AoE Holy damage + self heal, 0 threat | Matches, zero-threat damage and heal |
+| Blessed Recovery | 8/17/25% dmg taken healed over 6 s on crit or >30% hit | Added under Forever rules with rolling carryover |
+| Inspiration | +8/17/25% Armor 15 s on non-periodic crit heals | Added under Forever rules (1:1 immediate proc) |
+| Holy Reach | +10/20% Smite/HF range, PoH/HN radius | Range modifier only, no distance input |
+| Improved Healing | -5/10/15% LH, Heal, GH, Penance, PoM cost | Matches, DPS Penance and heal cost modifiers |
+| Searing Light | +2/5% Holy dmg, 5/10% HF tick free Holy Nova | Matches, static Holy damage + immediate proc |
+| Holy Binding | Flash Heal echoes 50% healing onto caster, 0 threat | Matches, spell 1328570 echo |
+| Litany of Light | 5/10% base mana refund on alternating heal family | Matches, family tracking on cast |
+| Spirit of Redemption | 15 s free heals on death | No sim effect, player never dies |
+| Spiritual Guidance | 5/10/15/20/25% Spirit to Healing, 1/3/5/6/8% to Damage | Matches, Spirit stat dependencies |
+| Spiritual Healing | +3/7/10% healing | Matches across direct heals, Renew, and Penance |
+| Prayer of Mending | 5-charge bouncing heal (30 s per jump) | Matches, party damage bounce model |
 
 ## Levelling from 10 to 26
 
