@@ -60,8 +60,9 @@ three slices.
 Improved Healing Wave, Restorative Totems and Purification are not spent by any
 compared Elemental or Enhancement build and remain refused by `forever-sim`.
 
-## Elemental builds at 30 and 40
+## Elemental and Enhancement builds at 30 and 40
 
 There is no sourced Shaman levelling rotation. Elemental runs use explicit short
 rotations with Flame Shock, Searing Totem, Lightning Bolt and (at 40) Chain Lightning
-and Lightning Mastery.
+and Lightning Mastery. Enhancement runs use Windfury Weapon with Stormstrike, Flame Shock,
+Earth Shock and (at 40) five-stack Maelstrom Lightning Bolt and Rage of the Farseer.

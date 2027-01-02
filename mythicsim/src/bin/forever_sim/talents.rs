@@ -302,12 +302,24 @@ const SUPPORTED: &[u32] = &[
     104759, // Lightning Overload
     104766, // Elemental Fury
     104758, // Lightning Mastery
+    104757, // Earth's Grasp, without Stoneclaw or Earthbind Totem (docs/mechanics.md)
     104753, // Thundering Strikes
     104755, // Mental Dexterity
     104756, // Ancestral Knowledge
+    104754, // Guardian Totems, without Stoneskin, Windwall or Grounding Totem (docs/mechanics.md)
+    104751, // Improved Lightning Shield
     104749, // Shamanistic Focus
     104750, // Elemental Weapons
+    104748, // Anticipation
+    104746, // Toughness
+    104747, // Flurry
     104743, // Stormstrike
+    104752, // Improved Ghost Wolf, without Ghost Wolf (docs/mechanics.md)
+    104745, // Spirit Weapons
+    104744, // Mental Quickness
+    104742, // Improved Stormstrike
+    104741, // Maelstrom Weapon
+    104740, // Rage of the Farseer
     104729, // Tidal Focus
     105832, // Blackout, without stuns
     105824, // Silence, without enemy casts

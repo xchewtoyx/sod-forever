@@ -443,21 +443,21 @@ separately.
 | Enhancement | Earth's Grasp | 104757 |  | no sim effect |
 | Enhancement | Thundering Strikes | 104753 |  | modelled |
 | Enhancement | Ancestral Knowledge | 104756 |  | modelled |
-| Enhancement | Guardian Totems | 104754 |  | not modelled |
+| Enhancement | Guardian Totems | 104754 |  | no sim effect |
 | Enhancement | Mental Dexterity | 104755 |  | modelled |
-| Enhancement | Improved Lightning Shield | 104751 |  | not modelled |
+| Enhancement | Improved Lightning Shield | 104751 |  | modelled |
 | Enhancement | Elemental Weapons | 104750 |  | modelled |
 | Enhancement | Shamanistic Focus | 104749 | yes | modelled |
-| Enhancement | Anticipation | 104748 |  | not modelled |
-| Enhancement | Toughness | 104746 |  | not modelled |
-| Enhancement | Flurry | 104747 |  | not modelled |
+| Enhancement | Anticipation | 104748 |  | modelled |
+| Enhancement | Toughness | 104746 |  | modelled |
+| Enhancement | Flurry | 104747 |  | modelled |
 | Enhancement | Stormstrike | 104743 |  | modelled |
 | Enhancement | Improved Ghost Wolf | 104752 |  | no sim effect |
-| Enhancement | Spirit Weapons | 104745 |  | not modelled |
-| Enhancement | Mental Quickness | 104744 |  | not modelled |
-| Enhancement | Improved Stormstrike | 104742 | yes | not modelled |
-| Enhancement | Maelstrom Weapon | 104741 |  | not modelled |
-| Enhancement | Rage of the Farseer | 104740 |  | not modelled |
+| Enhancement | Spirit Weapons | 104745 |  | modelled |
+| Enhancement | Mental Quickness | 104744 |  | modelled |
+| Enhancement | Improved Stormstrike | 104742 | yes | modelled |
+| Enhancement | Maelstrom Weapon | 104741 |  | modelled |
+| Enhancement | Rage of the Farseer | 104740 |  | modelled |
 | Restoration | Improved Healing Wave | 104739 |  | not modelled |
 | Restoration | Tidal Focus | 104729 |  | modelled |
 | Restoration | Mindfulness | 104734 | yes | not modelled |

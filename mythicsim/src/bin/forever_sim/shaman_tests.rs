@@ -4,7 +4,7 @@
 use super::druid_tests::stats;
 use super::warrior_tests::{
     action, assert_near, cast, cast_if, fight, fight_as, landed, number, player, prepare_as,
-    procs, rage, swinging, swings,
+    procs, rage, swinging, swings, taken,
 };
 use super::*;
 use serde_json::json;
@@ -539,11 +539,11 @@ fn an_imbue_uses_the_trained_rank_not_the_levels() {
 /// A Shaman talent outside the accepted set is still refused by name.
 #[test]
 fn unsupported_talents_are_still_refused_by_name() {
-    let mut request = request("-05503020001", &[cast(LIGHTNING_BOLT)], 1);
-    request["level"] = json!(30);
+    let mut request = request("--051", &[cast(LIGHTNING_BOLT)], 1);
+    request["level"] = json!(20);
     let error = simulate(request.to_string().as_bytes()).err().unwrap();
     assert_eq!(error.code, "unsupported_talents");
-    assert_eq!(error.message, "unsupported talents: Flurry");
+    assert_eq!(error.message, "unsupported talents: Mindfulness");
 }
 
 fn at_level(level: u32, talents: &str, rotation: &[Value], iterations: u32) -> Value {
@@ -873,4 +873,359 @@ fn whole_elemental_builds_run_at_30_and_40() {
     .unwrap();
     assert!(l40.dps.unwrap() > l30.dps.unwrap());
     assert!(l40.casts.iter().any(|c| c.spell_id == 16166 && c.casts > 0));
+}
+
+fn enh_at(level: u32, talents: &str, rotation: &[Value], iterations: u32) -> Value {
+    json!({
+        "class": "shaman", "level": level, "spec": "enhancement", "gear": [AXE],
+        "talents_string": talents, "fight_length": 60,
+        "rotation": rotation, "iterations": iterations
+    })
+}
+
+fn recast_when_down(spell: u32) -> Value {
+    cast_if(
+        spell,
+        json!({"not": {"val": {"auraIsActive": {"auraId": {"spellId": spell}}}}}),
+    )
+}
+
+/// "Increases the damage done by your Lightning Shield orbs by 5/10/15%".
+#[test]
+fn improved_lightning_shield_raises_orb_damage() {
+    let run = |rank: u32| {
+        let req = swinging(
+            enh_at(40, &format!("-05500{rank}"), &[recast_when_down(8134)], 100),
+            50.0,
+            1,
+        );
+        number(&hit_action(&fight(&req, &[]), 26369)["hitRange"]["max"])
+    };
+    let base = run(0);
+    assert!(base > 0.0);
+    for rank in 1..=3 {
+        assert_near(
+            run(rank) / base,
+            1.0 + 0.05 * f64::from(rank),
+            0.002,
+            &format!("improved lightning shield r{rank}"),
+        );
+    }
+}
+
+/// "Increases your chance to dodge by an additional 2/4/6%".
+#[test]
+fn anticipation_adds_dodge_and_cuts_damage_taken() {
+    let run = |rank: u32| {
+        let req = swinging(enh_at(30, &format!("-05503000{rank}"), &[], 400), 100.0, 1);
+        let dodge_stat = stats(&req)("DodgePercent");
+        let res = fight(&req, &[]);
+        let swing = taken(&res);
+        let dodge_rate = 100.0 * number(&swing["dodges"]) / number(&swing["casts"]);
+        let dtps = number(&player(&res)["dtps"]["avg"]);
+        (dodge_stat, dodge_rate, dtps)
+    };
+    let (stat0, rate0, mut last_dtps) = run(0);
+    for rank in 1..=3 {
+        let (stat, rate, dtps) = run(rank);
+        assert_near(stat - stat0, 2.0 * f64::from(rank), 1e-6, "anticipation stat");
+        assert_near(rate - rate0, 2.0 * f64::from(rank), 0.7, "anticipation rate");
+        assert!(dtps < last_dtps, "r{rank}: {dtps} >= {last_dtps}");
+        last_dtps = dtps;
+    }
+}
+
+/// "Increases your Stamina by 2/4/6/8/10%".
+#[test]
+fn toughness_raises_stamina_and_health() {
+    for level in [30, 60] {
+        let read = |rank: u32| {
+            let s = stats(&enh_at(level, &format!("-055030200{rank}"), &[], 1));
+            (s("Stamina"), s("Health"))
+        };
+        let (stam0, mut last_hp) = read(0);
+        for rank in 1..=5 {
+            let (stam, hp) = read(rank);
+            let want = (stam0 * (1.0 + 0.02 * f64::from(rank)) + 1e-9).floor();
+            assert_eq!(stam, want, "L{level} r{rank}");
+            assert!(hp > last_hp, "L{level} r{rank}: {hp} <= {last_hp}");
+            last_hp = hp;
+        }
+    }
+}
+
+/// "Increases your attack speed by 6/12/18/24/30% for your next 3 swings after dealing a
+/// melee critical strike": check speed multiplier, swing count growth and Flurry procs against
+/// melee crits including back-to-back Stormstrike and Windfury Weapon hits.
+#[test]
+fn flurry_procs_on_crits_and_hastens_swings() {
+    let run = |rank: u32| {
+        let mut req = enh_at(40, &format!("-0550302000{rank}1"), &[cast(STORMSTRIKE)], 300);
+        req["imbue_mh"] = json!("Windfury Weapon");
+        let speed = prepare_as(&req, |_| {}).effects.iter().find_map(|e| match e {
+            forever_engine::contracts::prepared_v2::Effect::Flurry {
+                melee_speed_multiplier,
+                ..
+            } => Some(*melee_speed_multiplier),
+            _ => None,
+        });
+        assert_eq!(speed, (rank > 0).then_some(1.0 + 0.06 * f64::from(rank)));
+        let res = fight(&req, &[]);
+        let white = swings(&res, 1);
+        let ss = hit_action(&res, STORMSTRIKE);
+        let wf = action(&res, 439440);
+        let crits = number(&white["crits"]) + number(&ss["crits"]) + number(&wf["crits"]);
+        (number(&white["casts"]), procs(&res, 16257, 300.0), crits)
+    };
+    let (mut last_swings, procs0, _) = run(0);
+    assert_eq!(procs0, 0.0);
+    for rank in 1..=5 {
+        let (casts, gained, crits) = run(rank);
+        assert!(casts > last_swings, "r{rank}: {casts} <= {last_swings}");
+        // Every melee crit grants or refreshes Flurry; count matches total melee crits.
+        assert!(
+            gained > 0.90 * crits && gained <= crits + 2.0,
+            "r{rank}: flurry procs {gained:.0} vs melee crits {crits:.0}"
+        );
+        last_swings = casts;
+    }
+}
+
+/// "Gives a chance to parry enemy melee attacks, reduces all threat generated by your attacks
+/// by 30% while Rockbiter Weapon is not active, and increases all threat generated by 30%
+/// while Rockbiter Weapon is active".
+#[test]
+fn spirit_weapons_enables_parry_and_flips_threat_with_rockbiter() {
+    let run = |rank: u32, rockbiter: bool| {
+        let mut req = swinging(
+            enh_at(40, &format!("-0550303100310{rank}"), &[], 200),
+            100.0,
+            1,
+        );
+        if rockbiter {
+            req["imbue_mh"] = json!("Rockbiter Weapon");
+        }
+        let res = fight(&req, &[]);
+        let parries = number(&taken(&res)["parries"]);
+        let dtps = number(&player(&res)["dtps"]["avg"]);
+        let tps = number(&player(&res)["threat"]["avg"]);
+        (parries, dtps, tps)
+    };
+    let threat = |rank: u32, rockbiter: bool| {
+        let mut req = enh_at(40, &format!("-0550303100310{rank}"), &[], 200);
+        req["targets"] = json!(1);
+        if rockbiter {
+            req["imbue_mh"] = json!("Rockbiter Weapon");
+        }
+        number(&player(&fight(&req, &[]))["threat"]["avg"])
+    };
+    let (p0, dtps0, _) = run(0, false);
+    let (p1, dtps1, _) = run(1, false);
+    assert_eq!(p0, 0.0);
+    assert!(p1 > 0.0 && dtps1 < dtps0, "parry: {p1}, dtps {dtps1} vs {dtps0}");
+    assert_near(
+        threat(1, false) / threat(0, false),
+        0.70,
+        1e-6,
+        "spirit weapons threat without rockbiter",
+    );
+    // Effect 2 (86%) multiplies effect 1 (0.70): 0.70 * 1.86 = 1.302.
+    assert_near(
+        threat(1, true) / threat(0, true),
+        1.302,
+        1e-6,
+        "spirit weapons threat with rockbiter",
+    );
+}
+
+/// "Increases your spell damage and healing by up to 15/30% of your Intellect".
+#[test]
+fn mental_quickness_turns_intellect_into_spell_damage() {
+    let base = stats(&enh_at(40, "-055030310031000", &[], 1));
+    let hit = |rank: u32| {
+        let req = enh_at(40, &format!("-05503031003100{rank}"), &[cast(6041)], 50);
+        number(&hit_action(&fight(&req, &[]), 6041)["hitRange"]["max"])
+    };
+    let mut last_hit = hit(0);
+    for (rank, share) in [(1, 0.15), (2, 0.30)] {
+        let trained = stats(&enh_at(40, &format!("-05503031003100{rank}"), &[], 1));
+        assert_near(
+            trained("SpellDamage") - base("SpellDamage"),
+            share * base("Intellect"),
+            1e-9,
+            &format!("mental quickness r{rank}"),
+        );
+        let h = hit(rank);
+        assert!(h > last_hit, "r{rank}: {h} <= {last_hit}");
+        last_hit = h;
+    }
+}
+
+/// "When you Stormstrike, you have a 50/100% chance to gain 50% mana regeneration while
+/// casting spells for 15 sec, and Stormstrike's cooldown has a 50/100% chance to reset each
+/// time you Dodge or Parry".
+#[test]
+fn improved_stormstrike_procs_regen_and_resets_cooldown() {
+    let still = |rank: u32| {
+        let req = enh_at(40, &format!("-055030310031000{rank}"), &[cast(STORMSTRIKE)], 200);
+        let res = fight(&req, &[]);
+        // Tag 0 is the Stormstrike cast itself (which triggers OnCastComplete even on a miss).
+        let casts = number(&tagged_action(&res, STORMSTRIKE, 0)["casts"]);
+        let aura = procs(&res, 1238931, 200.0);
+        let (mana, _) = rage(&res, 1238931);
+        (aura / casts, mana)
+    };
+    for (rank, rate) in [(0, 0.0), (1, 0.5), (2, 1.0)] {
+        let (got, mana) = still(rank);
+        let tol = if rank == 1 { 0.06 } else { 1e-6 };
+        assert_near(got, rate, tol, &format!("imp ss regen rate r{rank}"));
+        assert_eq!(mana > 0.0, rank > 0, "imp ss mana r{rank}: {mana}");
+    }
+    let reset_casts = |rank: u32| {
+        let req = swinging(
+            enh_at(45, &format!("-055030313031010{rank}"), &[cast(STORMSTRIKE)], 200),
+            50.0,
+            1,
+        );
+        number(&action(&fight(&req, &[]), STORMSTRIKE)["casts"])
+    };
+    let (c0, c1, c2) = (reset_casts(0), reset_casts(1), reset_casts(2));
+    assert!(c0 < c1 && c1 < c2, "imp ss resets: {c0} < {c1} < {c2}");
+}
+
+/// "Increases your chance to hit with spells by 1/3/5/7/9% and when you deal damage with a
+/// melee attack, you have a ?% chance (based on weapon speed) to reduce the cast time and
+/// Mana cost of your next Lightning Bolt spell by 20% and to increase its damage by
+/// 3/6/9/12/15%. Stacks up to 5 times. Lasts 30 sec."
+#[test]
+fn maelstrom_weapon_procs_on_melee_and_boosts_lightning_bolt() {
+    let base_hit = stats(&enh_at(45, "-05503031005101200", &[], 1))("SpellHitPercent");
+    let bolt_at_5 = cast_if(
+        10391,
+        json!({"cmp": {
+            "op": "OpGe",
+            "lhs": {"auraNumStacks": {"auraId": {"spellId": 408505}}},
+            "rhs": {"const": {"val": "5"}}
+        }}),
+    );
+    let plain_bolt = number(
+        &hit_action(
+            &fight(&enh_at(45, "-05503031005101200", &[cast(10391)], 50), &[]),
+            10391,
+        )["hitRange"]["max"],
+    );
+    let mut last_bolts = 0.0;
+    for (rank, spell_hit, ppm, dmg_per_stack) in [
+        (1, 1.0, 6.0, 0.03),
+        (2, 3.0, 7.0, 0.06),
+        (3, 5.0, 8.0, 0.09),
+        (4, 7.0, 9.0, 0.12),
+        (5, 9.0, 10.0, 0.15),
+    ] {
+        let talents = format!("-0550303100510120{rank}");
+        let got_hit = stats(&enh_at(45, &talents, &[], 1))("SpellHitPercent");
+        assert_near(got_hit - base_hit, spell_hit, 1e-9, &format!("mw hit r{rank}"));
+        let mut req = enh_at(45, &talents, &[bolt_at_5.clone(), cast(STORMSTRIKE)], 300);
+        req["imbue_mh"] = json!("Windfury Weapon");
+        let res = fight(&req, &[]);
+        let bolts = number(&action(&res, 10391)["casts"]);
+        assert!(bolts > last_bolts, "mw bolts r{rank}: {bolts} <= {last_bolts}");
+        last_bolts = bolts;
+        // Five stacks make Lightning Bolt free (0 mana) and boost its damage by 5 * dmg_per_stack
+        // (and 1.2x more on top when Stormstrike's debuff is up, so min is un-Stormstruck or max
+        // is Stormstruck; check exact ratio without Stormstrike).
+        let (spent, _) = rage(&res, 10391);
+        assert_eq!(spent, 0.0, "mw 5-stack free r{rank}");
+        let mut solo = enh_at(45, &talents, &[bolt_at_5.clone()], 100);
+        solo["imbue_mh"] = json!("Windfury Weapon");
+        let boosted = number(&hit_action(&fight(&solo, &[]), 10391)["hitRange"]["max"]);
+        assert_near(
+            boosted / plain_bolt,
+            1.0 + 5.0 * dmg_per_stack,
+            0.01,
+            &format!("mw 5-stack dmg r{rank}"),
+        );
+        // Back-to-back melee hits (white + Stormstrike + Windfury Weapon) produce procs matching
+        // PPM * weapon_speed(2.3) / 60 per landed melee hit; five stacks are spent per bolt cast.
+        let landed_melee = landed(swings(&res, 1))
+            + landed(hit_action(&res, STORMSTRIKE))
+            + landed(action(&res, 439440));
+        let expected_stacks = landed_melee * (ppm * 2.3 / 60.0);
+        let gained_stacks = procs(&res, 408505, 300.0);
+        assert_near(
+            gained_stacks / expected_stacks,
+            1.0,
+            0.08,
+            &format!("mw proc rate r{rank}: {gained_stacks:.0} vs {expected_stacks:.0}"),
+        );
+    }
+}
+
+/// "Increases your attack speed by 30% for 25 sec" (3 min CD).
+#[test]
+fn rage_of_the_farseer_hastens_swings_on_cooldown() {
+    let run = |rank: u32| {
+        let mut req = enh_at(45, &format!("-05503031005101205{rank}"), &[cast(425336)], 10);
+        req["fight_length"] = json!(25);
+        if rank == 1 {
+            assert_eq!(
+                prepared_spell(&prepare_as(&req, |_| {}), 425336)
+                    .cd
+                    .as_ref()
+                    .unwrap()
+                    .duration_ns,
+                180_000_000_000
+            );
+        }
+        let res = fight(&req, &[]);
+        (
+            number(&action(&res, 425336)["casts"]),
+            number(&swings(&res, 1)["casts"]),
+        )
+    };
+    let (c0, s0) = run(0);
+    let (c1, s1) = run(1);
+    assert_eq!(c0, 0.0);
+    assert_eq!(c1, 10.0);
+    assert_near(s1 / s0, 1.30, 0.08, "rage of the farseer swing speed");
+}
+
+/// Earth's Grasp, Guardian Totems and Improved Ghost Wolf affect unmodelled spells and change
+/// neither damage nor damage taken at any rank.
+#[test]
+fn no_effect_enhancement_talents_change_no_damage() {
+    let run = |talents: &str| {
+        let req = swinging(enh_at(35, talents, &[cast(STORMSTRIKE)], 50), 50.0, 2);
+        let res = simulate(req.to_string().as_bytes()).unwrap();
+        (res.dps, res.dtps)
+    };
+    let base = run("-055030310001");
+    for talents in [
+        "-155030310001", "-255030310001",
+        "-055130310001", "-055230310001",
+        "-0550303100011", "-0550303100012",
+    ] {
+        assert_eq!(run(talents), base, "{talents}");
+    }
+}
+
+/// Legal level 30 (21 points) and level 40 (31 points, reaching Rage of the Farseer)
+/// Enhancement builds run cleanly from the CLI request format.
+#[test]
+fn whole_enhancement_builds_run_at_30_and_40() {
+    let mut l30 = enh_at(30, "-055030310031", &[cast(STORMSTRIKE), cast(8042)], 50);
+    l30["imbue_mh"] = json!("Windfury Weapon");
+    let r30 = simulate(l30.to_string().as_bytes()).unwrap();
+    assert!(r30.dps.unwrap() > 0.0);
+    assert!(r30.casts.iter().any(|c| c.spell_id == STORMSTRIKE && c.casts > 0));
+    let mut l40 = enh_at(
+        40,
+        "-054030310051012051",
+        &[cast(425336), cast(STORMSTRIKE), cast(8042)],
+        50,
+    );
+    l40["imbue_mh"] = json!("Windfury Weapon");
+    let r40 = simulate(l40.to_string().as_bytes()).unwrap();
+    assert!(r40.dps.unwrap() > r30.dps.unwrap());
+    assert!(r40.casts.iter().any(|c| c.spell_id == 425336 && c.casts > 0));
 }
