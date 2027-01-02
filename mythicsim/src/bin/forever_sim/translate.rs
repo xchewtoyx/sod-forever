@@ -475,6 +475,11 @@ impl Request {
     fn levelling_rotation(&self, class: &str, talents: &str) -> Result<Value, Error> {
         let spec = self.spec.as_deref().unwrap_or("dps");
         let (apl, later_spell, minimum_level) = match (class, key(spec).as_str()) {
+            ("ClassPriest", "shadow" | "dps") if talents.bytes().any(|c| c > b'0') => (
+                include_str!("../../../presets/priest/dps/levelling.apl.json"),
+                19280, // Devouring Plague
+                20,
+            ),
             ("ClassMage", "frost" | "dps") => (
                 include_str!("../../../presets/mage/dps/levelling.apl.json"),
                 12472, // Cold Snap
@@ -516,6 +521,35 @@ impl Request {
                         != Some(later_spell)
                 });
             }
+        }
+        if class == "ClassPriest" {
+            let layout = forever_engine::levelling::talent_layout(class).unwrap();
+            let shadow = talents.split('-').nth(2).unwrap_or_default();
+            let points = |name: &str| {
+                let index = layout[2]
+                    .iter()
+                    .position(|slot| slot.field == name)
+                    .unwrap();
+                shadow
+                    .chars()
+                    .nth(index)
+                    .and_then(|c| c.to_digit(10))
+                    .unwrap_or(0)
+            };
+            for line in rotation["priorityList"].as_array_mut().unwrap().iter_mut() {
+                if line["action"]["multidot"].is_object() {
+                    let duration = 18 + 3 * points("improved_shadow_word_pain");
+                    line["action"]["condition"]["cmp"]["rhs"]["const"]["val"] =
+                        json!(format!("{duration}s"));
+                }
+            }
+            rotation["priorityList"]
+                .as_array_mut()
+                .unwrap()
+                .retain(|line| {
+                    line["action"]["castSpell"]["spellId"]["spellId"] != 18807
+                        || (self.level >= 22 && points("mind_flay") > 0)
+                });
         }
         if class == "ClassRogue" {
             // The guide's Shank rule is "won't overflow your bar": rank two with no
@@ -689,6 +723,10 @@ impl Request {
         let (class_options, imbue_oh, consumables) =
             self.class_options(class.name, spec, levelling, known_spells)?;
         let mut spec_options = json!({"classOptions": class_options});
+        let shadow_levelling = levelling && class.name == "ClassPriest";
+        if shadow_levelling && self.level >= 12 {
+            spec_options["classOptions"]["armor"] = json!("InnerFire");
+        }
         if let Some(imbue_oh) = imbue_oh {
             spec_options["imbueOh"] = json!(imbue_oh);
         }
@@ -758,6 +796,9 @@ impl Request {
         let mut stats = [0.0; 31];
         stats[30] = armor;
         let mut raid = json!({"parties": [{"players": [player]}]});
+        if shadow_levelling {
+            raid["buffs"]["prayerOfFortitude"] = json!(true);
+        }
         for debuff in self.debuffs.iter().flatten() {
             match key(debuff).as_str() {
                 "huntersmark" => raid["debuffs"]["huntersMark"] = json!(true),

@@ -14,7 +14,7 @@ use crate::contracts::request::Message;
 use crate::prepare::agent::{fill_talents, ClassSpellName, PrepAgent};
 use crate::prepare::sim::{AuraId, Sim, SpellId, UnitId};
 use crate::prepare::stats::Stat;
-use crate::prepare::Refusal;
+use crate::prepare::{dbcenums, levels, spelldata, Refusal};
 
 /// Go priest.TalentTreeSizes.
 pub(crate) const TALENT_TREE_SIZES: [usize; 3] = [18, 17, 17];
@@ -144,6 +144,7 @@ pub(crate) struct Priest {
     shadow_word_pain: Vec<SpellId>,
     /// A `healer_priest`: the heals and heal talents of MythicSim's healer sims (Rust only).
     healer: bool,
+    prepull_shield: bool,
     heals: Vec<crate::prepare::heals::HealRank>,
 }
 
@@ -190,7 +191,28 @@ pub(crate) fn new_priest(
     .map_err(|err| Refusal::new("talents", err))?;
     sim.enable_mana_bar(unit);
     if armor == "InnerFire" {
-        sim.add_stat(unit, Stat::Armor, INNER_FIRE_ARMOR);
+        let character = levels::current();
+        let amount = if character.level == levels::MAX_LEVEL && !character.explicit_spellbook {
+            // Preserve the reference presets at the cap.
+            INNER_FIRE_ARMOR
+        } else {
+            let ranks = [588, 7128, 602, 1006, 10951, 10952]
+                .into_iter()
+                .map(spelldata::must_find)
+                .filter(|row| i32::from(row.spell_level) <= character.level)
+                .filter(|row| {
+                    character
+                        .known_spells
+                        .as_ref()
+                        .is_none_or(|book| book.contains(&row.id))
+                })
+                .collect::<Vec<_>>();
+            levels::known_rank(&ranks).map_or(0.0, |rank| {
+                rank.effect(dbcenums::A_MOD_RESISTANCE, 1)
+                    .average(character.level)
+            })
+        };
+        sim.add_stat(unit, Stat::Armor, amount);
     }
     let crit_per_agi = sim.crit_per_agi_max_level(unit);
     sim.unit_mut(unit).sdm.add_stat_dependency(
@@ -215,6 +237,14 @@ pub(crate) fn new_priest(
         holy_fire: Vec::new(),
         shadow_word_pain: Vec::new(),
         healer: player.message("healer_priest").is_some(),
+        prepull_shield: player.message("rotation").is_some_and(|rotation| {
+            rotation.messages("prepull_actions").iter().any(|item| {
+                item.message("action")
+                    .and_then(|a| a.message("cast_spell"))
+                    .and_then(|cast| cast.message("spell_id"))
+                    .is_some_and(|id| heals::POWER_WORD_SHIELD.contains(&id.i32("spell_id")))
+            })
+        }),
         heals: Vec::new(),
     }))
 }
@@ -229,7 +259,7 @@ impl PrepAgent for Priest {
 
     fn apply_talents(&mut self, sim: &mut Sim, unit: UnitId) {
         self.apply_priest_talents(sim, unit);
-        if self.healer {
+        if self.healer || self.prepull_shield {
             self.apply_heal_talents(sim, unit);
         }
     }
@@ -237,7 +267,7 @@ impl PrepAgent for Priest {
     /// Go `Priest.Initialize`, and the healer's heals.
     fn initialize(&mut self, sim: &mut Sim, unit: UnitId) {
         self.register_spells(sim, unit);
-        if self.healer {
+        if self.healer || self.prepull_shield {
             self.register_heals(sim, unit);
         }
     }

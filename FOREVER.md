@@ -368,7 +368,7 @@ separately.
 | Tree | Talent | ID | New | Support |
 | --- | --- | --- | --- | --- |
 | Discipline | Power in Light | 110853 | yes | not modelled |
-| Discipline | Wand Specialization | 105850 |  | not modelled |
+| Discipline | Wand Specialization | 105850 |  | no sim effect |
 | Discipline | Twin Disciplines | 105849 | yes | not modelled |
 | Discipline | Silent Resolve | 105848 |  | not modelled |
 | Discipline | Holy Precision | 110852 | yes | not modelled |
@@ -404,7 +404,7 @@ separately.
 | Holy | Prayer of Mending | 105851 |  | not modelled |
 | Shadow | Shadow Focus | 110851 |  | modelled |
 | Shadow | Blackout | 105832 |  | no sim effect |
-| Shadow | Spirit Tap | 105833 |  | not modelled |
+| Shadow | Spirit Tap | 105833 |  | no sim effect |
 | Shadow | Improved Mind Blast | 105831 |  | modelled |
 | Shadow | Improved Shadow Word: Pain | 105830 |  | modelled |
 | Shadow | Shadow Reach | 105829 |  | no sim effect |

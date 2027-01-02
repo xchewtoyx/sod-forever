@@ -4478,3 +4478,14 @@ on its default cast time, at least 1.5 seconds (2.25% for an instant). This rate
 estimate. The combined proc count per minute depends on the rotation. Free Swift Judgements,
 Holy Strike and Hammer of Wrath showed no procs in 65, 2,796 and 561 attempts respectively.
 The Go reference retains its original swing-only rule. See `tests/crusaders_wrath.rs`.
+
+### Shadow levelling prepull
+
+The Shadow levelling rotation enables Fortitude and, from level 12, Inner Fire.
+The highest trained rank adds 315, 495, 720, 945, 1170 or 1395 armor. An explicit
+book must include the rank. Level 60 presets without a book keep the reference
+1580 armor. The simulator does not track charges.
+For a DPS Priest explicitly casting Power Word: Shield before the pull, preparation
+registers just the shield ranks from the healing spellbook. The self cast spends mana
+and counts its absorb in healing metrics. This does not give the damage rotation a
+healing priority list or model damage prevented by a shield on a tank.
