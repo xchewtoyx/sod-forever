@@ -1658,7 +1658,11 @@ the Go goldens and exporter uses. The departures:
   to add a Combo Point; its Mutilate half is read at engine level in
   `tests/classes/rogue/mutilate.rs`, because Mutilate's own talent is not accepted yet.
   Deflection (13713) adds 2/4/6% Parry, and Precision (13705) adds 1/2/3% melee and spell hit,
-  which covers Poisons. Riposte (14251) strikes for 150% weapon damage after a parry, so it
+  which covers Poisons. Lightning Reflexes (13712) adds 1/2/3/4/5% Dodge, so it only lowers
+  the damage a Rogue takes from a target that swings back, in the reported dodges and dtps.
+  It adds no damage of its own, because no Combat ability in these builds triggers on a
+  dodge: Riposte answers a parry, and Setup, which answers a dodge, is a Subtlety talent.
+  Riposte (14251) strikes for 150% weapon damage after a parry, so it
   only casts when the target swings back. Composure (1329265) adds 5/10 to Poised's 10 Energy
   off the opener, and Flawless Execution (1310711) takes 15 Energy off Eviscerate. The
   `levelling` rotation for Combat opens with Garrote from Stealth, keeps Slice and Dice up,
@@ -1677,7 +1681,7 @@ the Go goldens and exporter uses. The departures:
   (1310692) adds 3 Energy a rank to Shank's generation and takes 0.4 sec a rank off its
   cooldown. The `levelling` rotation adds Blade Flurry against two or more targets from
   level 32 and Adrenaline Rush while Blade Flurry lasts from level 42, the guide's levels
-  for both. The Combat talents this build never takes (Lightning Reflexes, Improved Sprint,
+  for both. The Combat talents this build never takes (Improved Sprint,
   Endurance and Improved Kick) stay refused.
 - The ten Assassination Rogue talents that `forever-sim` accepts, the levelling build that
   reaches Venom at level 30, from ForeverDB's per-rank data. Malice (14138) adds 1/2/3/4/5%

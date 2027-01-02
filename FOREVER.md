@@ -327,7 +327,7 @@ separately.
 | Assassination | Mutilate | 105709 |  | modelled |
 | Combat | Coup de Grace | 105708 |  | modelled |
 | Combat | Efficient Strikes | 105741 |  | modelled |
-| Combat | Lightning Reflexes | 113398 |  | not modelled |
+| Combat | Lightning Reflexes | 113398 |  | modelled |
 | Combat | Puncturing Wounds | 105719 | yes | modelled |
 | Combat | Deflection | 105738 |  | modelled |
 | Combat | Precision | 105737 |  | modelled |
