@@ -156,6 +156,29 @@ impl Shaman {
             let mut heals = crate::prepare::heals::heals_effect(env, &self.heals);
             self.riptide_chain_heal_bonus(env, &mut heals);
             effects.push(heals);
+            if sim.rules == Rules::Forever
+                && sim
+                    .get_aura(player, super::heals::ANCESTRAL_HEALING_TRIGGER)
+                    .is_some()
+            {
+                let trigger = ProcTrigger {
+                    proc_mask: ProcMask::SPELL_HEALING,
+                    can_proc_from_procs: true,
+                    ..ProcTrigger::default()
+                };
+                effects.push(json!({
+                    "kind": "spell_data_stat_proc",
+                    "trigger_aura": super::heals::ANCESTRAL_HEALING_TRIGGER,
+                    "aura": super::heals::ANCESTRAL_FORTITUDE_AURA,
+                    "trigger_spells": proc_trigger_spells(env, &trigger),
+                    "callbacks": ["on_heal_dealt"],
+                    "landed_only": true,
+                    "require_damage": false,
+                    "crit_only": true,
+                    "immediate": true,
+                    "proc_chance": 1.0,
+                }));
+            }
         }
 
         // lightning_bolt.go: the overload rolls on landing, before the bolt deals its damage.

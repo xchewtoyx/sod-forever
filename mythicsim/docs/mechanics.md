@@ -1605,23 +1605,32 @@ the Go goldens and exporter uses. The departures:
   taken in `forever-sim`: Earth's Grasp (16043) improves Stoneclaw and Earthbind Totems,
   Guardian Totems (16258) improves Stoneskin, Windwall and Grounding Totems, and Improved
   Ghost Wolf (16262) improves Ghost Wolf; none of those spells is registered in the engine.
-- The twelve Restoration Shaman talents spent by ForeverDB's compared Elemental and
-  Enhancement builds are accepted in `forever-sim`. Mindfulness (1223033) keeps
-  17/33/50% of Spirit mana regeneration while casting. Natural Grace (29187) cuts spell
-  threat by 5/10/15%. Totemic Focus (16173) reduces totem mana cost by 5/10/15/20/25%.
-  Improved Reincarnation (16184) increases maximum health by 2/4% (below level 60,
-  `forever-sim` scales its synthetic `characterSheet` health so calibration does not cancel
-  the multiplier; Reincarnation's cooldown and revive amounts have no combat effect). Water
+- All sixteen Restoration Shaman talents are accepted in `forever-sim`. Improved Healing
+  Wave (16182) cuts Healing Wave cast time by 0.1/0.2/0.3/0.4/0.5 seconds. Tidal Focus
+  (16179) cuts healing mana cost by 2/4/6/8/10% and adds 1/2/3/4/5% melee and spell hit.
+  Mindfulness (1223033) keeps 17/33/50% of Spirit mana regeneration while casting. Natural
+  Grace (29187) cuts spell threat by 5/10/15%. Totemic Focus (16173) reduces totem mana
+  cost by 5/10/15/20/25%. Improved Reincarnation (16184) increases maximum health by 2/4%
+  (below level 60, `forever-sim` scales its synthetic `characterSheet` health so
+  calibration does not cancel the multiplier; Reincarnation's cooldown and revive amounts
+  have no combat effect). Ancestral Healing (16176) activates Ancestral Fortitude (16177)
+  immediately on non-periodic healing crits, raising the healer's armor by 8/17/25% for
+  15 seconds and reducing physical damage taken under `target_swing`. Healing Focus (16181)
+  gives Restoration cast-time heals a 23/47/70% chance to resist spell pushback. Water
   Shield (408510) creates three globes that restore 2% of maximum mana (408511) on spell
-  crits or landed enemy swings on a shared 3.5 second internal cooldown. Mana Tide Totem
-  (16190) adds the party Mana Tide Totem external cooldown using the character's trained
-  rank (110/166/246/363 mana every 3 seconds). Nature's Swiftness (16188, 3 minute
-  cooldown) makes the next Lightning Bolt or Chain Lightning instant. Five accepted
-  Restoration talents change no damage or damage taken in damage sims: Ancestral Healing
-  (16176, heal-crit armor buff), Healing Focus (16181, heal pushback), Tidal Mastery
-  (16194, heal crit and non-critting Lightning Shield orb), Healing Way (29206, Healing
-  Wave) and Riptide (408521, Restoration heal); Restoration healing is out of scope for
-  `forever-sim`. Improved Healing Wave, Restorative Totems and Purification remain refused.
+  crits or landed enemy swings on a shared 3.5 second internal cooldown. Tidal Mastery
+  (16194) adds 1/2/3/4/5% critical strike chance to healing spells. Restorative Totems
+  (16187) boosts Mana Spring Totem MP5 by 5/10/15/20/25% and Healing Stream Totem ticks
+  by 10/20/30/40/50%. Mana Tide Totem (16190) uses the Shaman's highest known cast rank
+  from `known_spells` or level (16190/17354/17359/1325256, restoring 110/166/246/363 mana
+  every 3 seconds) for both the Restoration self-cast and the party external cooldown.
+  Healing Way (29206) multiplies Healing Wave healing by 8/17/25% (multiplicative with
+  Purification). Nature's Swiftness (16188, 3 minute cooldown) makes the next Nature spell
+  instant. Purification (16178) increases healing by 2/4/6/8/10% and cuts Healing Wave and
+  Chain Heal cast times by 0.1/0.2/0.3/0.4/0.5 seconds. Riptide (408521) applies its HoT
+  (ticking on application plus five 3 second ticks) and increases direct Chain Heal healing
+  by 50% while active. Mental Quickness (30812) adds 15/30% of Intellect to both spell
+  damage and healing power under Forever rules.
 - The nine Shadow Priest talents that `forever-sim` accepts up to level 35, from ForeverDB's
   per-rank data. Shadow Focus (15260) adds 1% a rank to Shadow hit. Improved Mind Blast
   (15273) takes 0.5 seconds a rank off Mind Blast's 8 second cooldown, read on the prepared

@@ -536,14 +536,12 @@ fn an_imbue_uses_the_trained_rank_not_the_levels() {
     assert!(dps(50, "Windfury Weapon", Some(8232)) < dps(50, "Windfury Weapon", None));
 }
 
-/// A Shaman talent outside the accepted set is still refused by name.
+/// All 50 Shaman talents are accepted by `forever-sim`, including Improved Healing Wave.
 #[test]
-fn unsupported_talents_are_still_refused_by_name() {
+fn all_shaman_talents_are_accepted() {
     let mut request = request("--1", &[cast(LIGHTNING_BOLT)], 1);
     request["level"] = json!(20);
-    let error = simulate(request.to_string().as_bytes()).err().unwrap();
-    assert_eq!(error.code, "unsupported_talents");
-    assert_eq!(error.message, "unsupported talents: Improved Healing Wave");
+    assert!(simulate(request.to_string().as_bytes()).is_ok());
 }
 
 fn at_level(level: u32, talents: &str, rotation: &[Value], iterations: u32) -> Value {
@@ -1047,11 +1045,7 @@ fn mental_quickness_turns_intellect_into_spell_damage_and_healing() {
         number(&hit_action(&fight(&req, &[]), 6041)["hitRange"]["max"])
     };
     let hps = |rank: u32| {
-        let req = json!({
-            "class": "shaman", "spec": "restoration", "level": 40,
-            "talents_string": format!("-05503031003100{rank}"),
-            "fight_length": 60, "rotation": [cast(8010)], "iterations": 50
-        });
+        let req = resto_at(40, &format!("-05503031003100{rank}"), &[cast(8010)], 50);
         simulate(req.to_string().as_bytes()).unwrap().hps.unwrap()
     };
     let mut last_hit = hit(0);
@@ -1393,11 +1387,9 @@ fn mana_tide_totem_adds_mana_by_trained_rank() {
             assert_eq!(src.action_id.spell_id as u32, tide_id);
             assert_near(src.mp5, expected_tick * 5.0 / 3.0, 0.5, &format!("ele L{level} {tide_id}"));
 
-            let resto = json!({
-                "class": "shaman", "spec": "restoration", "level": level,
-                "talents_string": "--053052000001", "known_spells": [tide_id, heal],
-                "fight_length": 180, "rotation": [cast(tide_id), cast(heal)], "iterations": 5
-            });
+            let mut resto = resto_at(level, "--053052000001", &[cast(tide_id), cast(heal)], 5);
+            resto["fight_length"] = json!(180);
+            resto["known_spells"] = json!([tide_id, heal]);
             let prepared = prepare_as(&resto, |_| {});
             let src = prepared
                 .player
@@ -1464,4 +1456,233 @@ fn no_effect_restoration_talents_change_no_damage() {
         assert_eq!(run(40, talents), b40, "{talents}");
     }
     assert_eq!(run(45, "--0533523315013001"), run(45, "--053352331501300"));
+}
+
+fn resto_at(level: u32, talents: &str, rotation: &[Value], iterations: u32) -> Value {
+    json!({
+        "class": "shaman", "spec": "restoration", "level": level, "talents_string": talents,
+        "fight_length": 60, "rotation": rotation, "iterations": iterations
+    })
+}
+
+fn heal_target(result: &Value, spell: u32) -> &Value {
+    &player(result)["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"]["spellId"] == spell)
+        .unwrap()["targets"][1]
+}
+
+fn mean_heal(result: &Value, spell: u32) -> f64 {
+    let t = heal_target(result, spell);
+    let casts = number(&t["hits"]) + number(&t["crits"]);
+    (number(&t["healing"]) + number(&t["overhealing"])) / casts
+}
+
+/// "Reduces the casting time of your Healing Wave spell by 0.1/0.2/0.3/0.4/0.5 sec."
+#[test]
+fn improved_healing_wave_shortens_healing_wave_only() {
+    for (level, hw, lhw) in [(30, 939, 8008), (60, 10396, 10468)] {
+        let base_hw = prepared_spell(&prepare_as(&resto_at(level, "--0", &[cast(hw)], 1), |_| {}), hw as i32)
+            .default_cast.cast_time_ns;
+        let base_lhw = prepared_spell(&prepare_as(&resto_at(level, "--0", &[cast(lhw)], 1), |_| {}), lhw as i32)
+            .default_cast.cast_time_ns;
+        for rank in 0..=5 {
+            let prep = prepare_as(&resto_at(level, &format!("--{rank}"), &[cast(hw)], 1), |_| {});
+            assert_eq!(
+                prepared_spell(&prep, hw as i32).default_cast.cast_time_ns,
+                base_hw - i64::from(rank) * 100_000_000,
+                "L{level} HW r{rank}"
+            );
+            assert_eq!(
+                prepared_spell(&prep, lhw as i32).default_cast.cast_time_ns,
+                base_lhw,
+                "L{level} LHW r{rank}"
+            );
+        }
+    }
+}
+
+/// "Increases the effect of your Mana Spring Totem by 5/10/15/20/25% and increases the effect
+/// of your Healing Stream Totem by 10/20/30/40/50%."
+#[test]
+fn restorative_totems_boosts_mana_spring_and_healing_stream() {
+    let mp5 = |rank: u32| {
+        let prep = prepare_as(&resto_at(60, &format!("--0530520000{rank}"), &[cast(10497)], 1), |_| {});
+        prep.player.mp5_sources.iter()
+            .find(|s| s.aura.as_deref() == Some("Mana Spring Totem (Self)"))
+            .unwrap().mp5
+    };
+    let hst_tick = |rank: u32| {
+        let res = fight(&resto_at(60, &format!("--0530520000{rank}"), &[once(10463)], 10), &[]);
+        let t = ticking(&res, 10463);
+        number(&t["noncritHealingTicks"]["total"]) / number(&t["noncritHealingTicks"]["count"])
+    };
+    let (base_mp5, base_hst) = (mp5(0), hst_tick(0));
+    for rank in 0..=5 {
+        assert_near(mp5(rank) / base_mp5, 1.0 + 0.05 * f64::from(rank), 1e-6, &format!("ms r{rank}"));
+        assert_near(hst_tick(rank) / base_hst, 1.0 + 0.10 * f64::from(rank), 1e-6, &format!("hst r{rank}"));
+    }
+}
+
+/// "Increases the effectiveness of your healing spells by 2/4/6/8/10% and reduces the cast
+/// time of Healing Wave and Chain Heal by 0.1/0.2/0.3/0.4/0.5 sec."
+#[test]
+fn purification_boosts_healing_and_cuts_cast_times() {
+    let run = |rank: u32| {
+        let tal = format!("--55305200050000{rank}");
+        let prep = prepare_as(&resto_at(60, &tal, &[cast(10396)], 1), |_| {});
+        let hw_ct = prepared_spell(&prep, 10396).default_cast.cast_time_ns;
+        let ch_ct = prepared_spell(&prep, 10623).default_cast.cast_time_ns;
+        let lhw_ct = prepared_spell(&prep, 10468).default_cast.cast_time_ns;
+        let lhw_heal = mean_heal(&fight(&resto_at(60, &tal, &[cast(10468)], 400), &[]), 10468);
+        (hw_ct, ch_ct, lhw_ct, lhw_heal)
+    };
+    let (hw0, ch0, lhw0, heal0) = run(0);
+    // 5/5 Improved Healing Wave already cut HW from 3.0s to 2.5s; Purification stacks with it.
+    assert_eq!((hw0, ch0, lhw0), (2_500_000_000, 2_500_000_000, 1_500_000_000));
+    for rank in 0..=5 {
+        let (hw, ch, lhw, heal) = run(rank);
+        assert_eq!(hw, hw0 - i64::from(rank) * 100_000_000, "HW ct r{rank}");
+        assert_eq!(ch, ch0 - i64::from(rank) * 100_000_000, "CH ct r{rank}");
+        assert_eq!(lhw, lhw0, "LHW ct r{rank}");
+        assert_near(heal / heal0, 1.0 + 0.02 * f64::from(rank), 0.015, &format!("heal r{rank}"));
+    }
+}
+
+/// "Increases your target's armor value by 8/17/25% for 15 sec after getting a critical effect
+/// from one of your healing spells." Every back-to-back heal crit triggers Ancestral Fortitude
+/// immediately (1:1 count) and lowers physical DTPS.
+#[test]
+fn ancestral_healing_procs_on_every_heal_crit_and_reduces_dtps() {
+    let run = |rank: u32, crit_bonus: f64| {
+        let mut req = swinging(
+            resto_at(60, &format!("--053020{rank}"), &[cast(10468)], 100),
+            1000.0,
+            2,
+        );
+        req["fight_length"] = json!(20);
+        let res = fight_as(&req, |proto| {
+            if crit_bonus > 0.0 {
+                let mut stats = [0.0; 14];
+                stats[13] = 14.0 * crit_bonus;
+                proto["raid"]["parties"][0]["players"][0]["bonusStats"] = json!({"stats": stats});
+            }
+        });
+        let crits = number(&heal_target(&res, 10468)["crits"]);
+        let buffs = procs(&res, 16177, 100.0);
+        let dtps = number(&player(&res)["dtps"]["avg"]);
+        (crits, buffs, dtps)
+    };
+    let (c0, b0, d0) = run(0, 200.0);
+    assert!(c0 > 100.0 && b0 == 0.0);
+    let mut last_dtps = d0;
+    for rank in 1..=3 {
+        let (crits, buffs, dtps) = run(rank, 200.0);
+        assert_eq!(buffs, crits, "ancestral healing 1:1 on back-to-back crits r{rank}");
+        assert!(dtps < last_dtps, "dtps r{rank}: {dtps} >= {last_dtps}");
+        last_dtps = dtps;
+    }
+    // Non-swinging HPS is unchanged across ranks.
+    let base_hps = simulate(resto_at(60, "--0530200", &[cast(10468)], 50).to_string().as_bytes())
+        .unwrap().hps;
+    for rank in 1..=3 {
+        let got = simulate(resto_at(60, &format!("--053020{rank}"), &[cast(10468)], 50).to_string().as_bytes())
+            .unwrap().hps;
+        assert_eq!(got, base_hps, "non-swinging hps r{rank}");
+    }
+}
+
+/// "Gives your healing spells a 23/47/70% chance to not lose casting time when you take damage."
+#[test]
+fn healing_focus_resists_pushback_on_heals_only() {
+    let mut last_casts = 0.0;
+    for (rank, resist) in [0.0, 0.23, 0.47, 0.70].into_iter().enumerate() {
+        let tal = format!("--0530200{rank}");
+        let prep = prepare_as(&resto_at(60, &tal, &[once(10396)], 1), |_| {});
+        assert_near(prepared_spell(&prep, 10396).pushback_resist, resist, 1e-6, "HW resist");
+        assert_near(prepared_spell(&prep, 10468).pushback_resist, resist, 1e-6, "LHW resist");
+        assert_near(prepared_spell(&prep, 15208).pushback_resist, 0.0, 1e-6, "LB resist");
+        let req = swinging(resto_at(60, &tal, &[once(10396)], 1500), 10.0, 5);
+        let res = fight_as(&req, |proto| {
+            proto["encounter"]["duration"] = json!(3.2);
+        });
+        let landed = landed(heal_target(&res, 10396));
+        if rank > 0 {
+            assert!(landed > last_casts, "pushback r{rank}: {landed} <= {last_casts}");
+        }
+        last_casts = landed;
+    }
+}
+
+/// "Increases the critical effect chance of your healing spells by 1/2/3/4/5%."
+#[test]
+fn tidal_mastery_raises_heal_crit_rank_by_rank() {
+    let crit_pct = |rank: u32| {
+        let res = fight(&resto_at(60, &format!("--053052000{rank}"), &[cast(10468)], 1500), &[]);
+        let t = heal_target(&res, 10468);
+        100.0 * number(&t["crits"]) / landed(t)
+    };
+    let base = crit_pct(0);
+    for rank in 1..=5 {
+        assert_near(crit_pct(rank) - base, f64::from(rank), 0.7, &format!("tidal mastery r{rank}"));
+    }
+}
+
+/// "Increases the amount healed by your Healing Wave spell by 8/17/25%" (multiplicative with
+/// Purification).
+#[test]
+fn healing_way_boosts_healing_wave_multiplicatively() {
+    let hw = |tal: &str| mean_heal(&fight(&resto_at(60, tal, &[cast(10396)], 600), &[]), 10396);
+    let lhw = |tal: &str| mean_heal(&fight(&resto_at(60, tal, &[cast(10468)], 300), &[]), 10468);
+    let base_hw = hw("--0530520005500");
+    let base_lhw = lhw("--0530520005500");
+    for (rank, bonus) in [(1, 0.08), (2, 0.17), (3, 0.25)] {
+        let tal = format!("--053052000550{rank}");
+        assert_near(hw(&tal) / base_hw, 1.0 + bonus, 0.015, &format!("hw r{rank}"));
+        assert_near(lhw(&tal) / base_lhw, 1.0, 0.015, &format!("lhw r{rank}"));
+    }
+    assert_near(hw("--053052000550305") / base_hw, 1.25 * 1.10, 0.02, "hw + purification");
+}
+
+/// "Heals a friendly target for 445 over 15 sec, and increases the effectiveness of your Chain
+/// Heal casts directly on that target by 50%."
+#[test]
+fn riptide_ticks_and_boosts_chain_heal() {
+    let no_rip = fight(&resto_at(40, "--5530520015013000", &[once(408521), cast(1064)], 200), &[]);
+    assert!(player(&no_rip)["actions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|a| a["id"]["spellId"] != 408521));
+    let base_ch = mean_heal(&no_rip, 1064);
+
+    let mut rip_req = resto_at(40, "--5530520015013001", &[once(408521)], 50);
+    rip_req["fight_length"] = json!(20);
+    let rip = fight(&rip_req, &[]);
+    let t = ticking(&rip, 408521);
+    let casts = number(&action(&rip, 408521)["casts"]);
+    let ticks = (number(&t["ticks"]) + number(&t["critTicks"])) / casts;
+    assert_near(ticks, 6.0, 1e-6, "riptide application + 5 ticks");
+
+    let mut ch_req = resto_at(40, "--5530520015013001", &[once(408521), cast(1064)], 400);
+    ch_req["fight_length"] = json!(10);
+    let boosted_ch = mean_heal(&fight(&ch_req, &[]), 1064);
+    assert_near(boosted_ch / base_ch, 1.50, 0.02, "riptide +50% chain heal");
+}
+
+/// Legal Restoration Shaman builds at level 30 (21 points) and level 40 (31 points, reaching
+/// Riptide) run from the CLI and report positive healing per second.
+#[test]
+fn whole_restoration_builds_run_at_30_and_40() {
+    let l30 = resto_at(30, "--5530200015", &[cast(8008), cast(939)], 50);
+    let r30 = simulate(l30.to_string().as_bytes()).unwrap();
+    assert!(r30.hps.unwrap() > 0.0);
+    assert!(r30.casts.iter().any(|c| c.spell_id == 8008 && c.casts > 0));
+    let l40 = resto_at(40, "--5530200015313111", &[cast(408521), cast(1064), cast(8010)], 50);
+    let r40 = simulate(l40.to_string().as_bytes()).unwrap();
+    assert!(r40.hps.unwrap() > r30.hps.unwrap());
+    assert!(r40.casts.iter().any(|c| c.spell_id == 408521 && c.casts > 0));
+    assert!(r40.casts.iter().any(|c| c.spell_id == 1064 && c.casts > 0));
 }

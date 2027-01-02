@@ -12,17 +12,18 @@
 
 use serde_json::{json, Value};
 
-use crate::contracts::prepared_v2::SmartHeal;
+use crate::contracts::prepared_v2::{ActionId, SmartHeal};
 use crate::prepare::env::Environment;
 use crate::prepare::heals::{
     apply_heal_talent, register_heal, register_totem_heal, talent_rank, HealShape,
 };
 use crate::prepare::hotfix_113554;
-use crate::prepare::sim::{Rules, Sim, UnitId};
+use crate::prepare::sim::{AuraConfig, EventCallbacks, Rules, Sim, UnitId, SECOND};
 use crate::prepare::spell::SpellFlag;
 use crate::prepare::spell_mod::{SpellModConfig, SpellModType};
 use crate::prepare::spelldata::store::must_find;
 use crate::prepare::spelldata::Ladder;
+use crate::prepare::stats::Stat;
 
 use super::masks;
 use super::Shaman;
@@ -53,6 +54,10 @@ pub(super) fn healing_stream_totems() -> Vec<i32> {
 /// on that target by $s3%"). December 15 raises all three to 50.
 const RIPTIDE_CHAIN_HEAL_EFFECT: i32 = 3;
 const HEALING_WAY: i32 = 29206;
+const ANCESTRAL_HEALING: i32 = 16176;
+const ANCESTRAL_FORTITUDE: i32 = 16177;
+pub(super) const ANCESTRAL_FORTITUDE_AURA: &str = "Ancestral Fortitude";
+pub(super) const ANCESTRAL_HEALING_TRIGGER: &str = "Ancestral Healing Trigger";
 
 /// The heal talents, as (talent, client row, ranks): Improved Healing Wave's cast time, Tidal
 /// Focus's cost, Tidal Mastery's crit, Healing Way, Purification's direct and Riptide periodic
@@ -75,6 +80,9 @@ impl Shaman {
             let row = must_find(id);
             let rank = register_heal(sim, unit, row, masks::HEAL, shape, None);
             if sim.rules == Rules::Forever {
+                if row.pushed_back() {
+                    sim.spell_mut(rank.spell).flags |= SpellFlag::PUSHBACK;
+                }
                 // Purification stacks with Improved Healing Wave. Lesser Healing Wave is unchanged.
                 if HEALING_WAVE.contains(&id) || CHAIN_HEAL.contains(&id) {
                     let points = self.talent("purification");
@@ -188,6 +196,41 @@ impl Shaman {
                 crate::prepare::heals::heal_talent_mod(sim, unit, &cost);
             } else {
                 apply_heal_talent(sim, unit, spell_id, max_ranks, rank);
+            }
+        }
+        if sim.rules == Rules::Forever {
+            let focus = talent_rank(&self.talents, "healing_focus");
+            if focus > 0 {
+                apply_heal_talent(sim, unit, 16181, 3, focus);
+            }
+            let ancestral = talent_rank(&self.talents, "ancestral_healing");
+            if ancestral > 0 {
+                let multiplier = Ladder::talent(ANCESTRAL_HEALING, 3)
+                    .effect_at(1)
+                    .multiplier_at(ancestral);
+                let armor = sim.new_dynamic_multiply_stat(unit, Stat::Armor, multiplier);
+                let buff = sim.register_aura(
+                    unit,
+                    AuraConfig {
+                        label: ANCESTRAL_FORTITUDE_AURA.to_string(),
+                        action_id: Some(ActionId::spell(ANCESTRAL_FORTITUDE)),
+                        duration: 15 * SECOND,
+                        ..AuraConfig::default()
+                    },
+                );
+                sim.attach_stat_dependency(buff, armor);
+                let trigger = sim.register_aura(
+                    unit,
+                    AuraConfig {
+                        label: ANCESTRAL_HEALING_TRIGGER.to_string(),
+                        events: EventCallbacks {
+                            on_heal_dealt: true,
+                            ..EventCallbacks::default()
+                        },
+                        ..AuraConfig::default()
+                    },
+                );
+                sim.make_permanent(trigger);
             }
         }
     }

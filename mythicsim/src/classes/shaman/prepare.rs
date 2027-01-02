@@ -532,6 +532,9 @@ impl PrepAgent for Shaman {
         // Stormcaller's Garb's proc aura, which Forever's rules describe.
         if sim.rules == crate::prepare::sim::Rules::Forever {
             labels.push("Stormcaller's Wrath".to_string());
+            if self.spec == Spec::Restoration && self.talent("ancestral_healing") > 0 {
+                labels.push(heals::ANCESTRAL_FORTITUDE_AURA.to_string());
+            }
         }
         labels
     }
