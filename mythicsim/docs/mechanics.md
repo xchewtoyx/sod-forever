@@ -1563,6 +1563,29 @@ the Go goldens and exporter uses. The departures:
   takes 2% a rank off healing mana and adds 1% a rank to melee and spell hit; a damage
   rotation casts no heal, so only its hit shows in damage, and its healing half shows in a
   heal's mana cost.
+- The remaining eleven Shaman Elemental talents in `forever-sim` (all sixteen Elemental
+  talents are now accepted). Reverberation (16040) cuts Shock cooldowns by 0.2 seconds a
+  rank. Elemental Devastation (30160) grants 3/6/9% melee crit for 10 seconds after a
+  direct spell crit (excluding procs and Fire Nova). Elemental Warding (28996) reduces
+  Fire, Frost and Nature damage taken by 3/7/10% while leaving Physical and other schools
+  unchanged. Trial by Fire (16086) adds 10/20% Fire Nova damage, cuts Fire Nova's cooldown
+  by 2/4 seconds and extends Magma Totem by 10/20 seconds; Fire Nova now pairs each trained
+  rank (408341 to 408345) with its own damage row (408423 to 408428) instead of reading
+  rank 5 (408428) at every level. Call of Thunder (16120, in `lava_burst`'s slot) adds 5%
+  crit and cuts mana cost by 50% (multiplicative with Convection) on Lightning Bolt and
+  Chain Lightning. Lightning Overload (408438) gives Lightning Bolt a 10/20/30% chance and
+  each Chain Lightning bounce a third of that chance to cast a free, zero-threat half-damage
+  copy. Elemental Fury (16089) adds 20/40/60/80/100% to critical strike damage bonus on
+  Fire, Frost and Nature spells and Fire totems (1.6x to 2.0x crit damage). Lightning
+  Mastery (16166, in `elemental_mastery`'s slot) is a 2 minute cooldown that lasts 15
+  seconds, cutting Lightning Bolt cast time by 0.5 seconds and removing Chain Lightning's
+  cooldown. Three accepted Elemental talents change no damage in `forever-sim`: Eye of the
+  Storm (29062) resists pushback on Lightning Bolt and Chain Lightning, which carry no
+  pushback flag in the engine; Earthbound (1222988) roots targets with Earthbind Totem,
+  which is not registered and has no movement to stop; Elemental Reach (28999) adds 3/6
+  yards to Lightning Bolt and Chain Lightning range (and 8/15 to Flame Shock on the
+  prepared spell), while the compact CLI has no starting distance input and places the
+  shaman in range at 0 yards.
 - The nine Shadow Priest talents that `forever-sim` accepts up to level 35, from ForeverDB's
   per-rank data. Shadow Focus (15260) adds 1% a rank to Shadow hit. Improved Mind Blast
   (15273) takes 0.5 seconds a rank off Mind Blast's 8 second cooldown, read on the prepared

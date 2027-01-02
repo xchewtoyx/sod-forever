@@ -426,20 +426,20 @@ separately.
 | --- | --- | --- | --- | --- |
 | Elemental | Convection | 104773 |  | modelled |
 | Elemental | Concussion | 104772 |  | modelled |
-| Elemental | Elemental Devastation | 104769 |  | not modelled |
+| Elemental | Elemental Devastation | 104769 |  | modelled |
 | Elemental | Reverberation | 104767 |  | modelled |
 | Elemental | Elemental Alacrity | 104771 |  | modelled |
 | Elemental | Call of Flame | 104770 |  | modelled |
 | Elemental | Elemental Focus | 104768 |  | modelled |
-| Elemental | Elemental Warding | 104765 |  | not modelled |
-| Elemental | Trial by Fire | 104764 |  | not modelled |
+| Elemental | Elemental Warding | 104765 |  | modelled |
+| Elemental | Trial by Fire | 104764 |  | modelled |
 | Elemental | Eye of the Storm | 104763 |  | no sim effect |
 | Elemental | Earthbound | 104762 | yes | no sim effect |
 | Elemental | Elemental Reach | 104761 |  | no sim effect |
-| Elemental | Call of Thunder | 104760 |  | not modelled |
-| Elemental | Lightning Overload | 104759 |  | not modelled |
-| Elemental | Elemental Fury | 104766 |  | not modelled |
-| Elemental | Lightning Mastery | 104758 |  | not modelled |
+| Elemental | Call of Thunder | 104760 |  | modelled |
+| Elemental | Lightning Overload | 104759 |  | modelled |
+| Elemental | Elemental Fury | 104766 |  | modelled |
+| Elemental | Lightning Mastery | 104758 |  | modelled |
 | Enhancement | Earth's Grasp | 104757 |  | no sim effect |
 | Enhancement | Thundering Strikes | 104753 |  | modelled |
 | Enhancement | Ancestral Knowledge | 104756 |  | modelled |

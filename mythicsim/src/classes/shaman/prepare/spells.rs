@@ -513,11 +513,7 @@ impl Shaman {
                 damage_multiplier: 1.0,
                 threat_multiplier: 1.0,
                 // The 16 October 2026 beta notes cut it to 0.143; client 70425's row carries it.
-                bonus_coefficient: data
-                    .fire_nova_triggered
-                    .by_id(408428)
-                    .damage_effect()
-                    .coeff(),
+                bonus_coefficient: super::spell_data::fire_nova_hit().damage_effect().coeff(),
                 ..SpellConfig::default()
             },
         );
