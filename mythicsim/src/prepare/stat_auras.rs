@@ -406,7 +406,12 @@ pub(crate) fn stat_auras_effect_reading(
     if layout.stacks.iter().any(|&stacks| stacks > 0) {
         effect["stacks"] = json!(layout.stacks);
     }
-    let raw = raw_mp5_bonuses(layout, &raw_mp5, env.rules)?;
+    let raw = raw_mp5_bonuses(
+        layout,
+        &raw_mp5,
+        env.rules,
+        env.sim.character(env.player).class == "ClassShaman",
+    )?;
     if !raw.is_empty() {
         effect["raw_mp5"] = json!(raw);
     }
@@ -430,6 +435,7 @@ fn raw_mp5_bonuses(
     layout: &StatLayout,
     raw: &[f64],
     rules: super::sim::Rules,
+    is_shaman: bool,
 ) -> Result<std::collections::BTreeMap<String, f64>, Refusal> {
     let mut bonuses = std::collections::BTreeMap::new();
     for (j, label) in layout.labels.iter().enumerate() {
@@ -440,7 +446,7 @@ fn raw_mp5_bonuses(
         {
             continue;
         }
-        let value = Meta::mana_tide_mp5(rules);
+        let value = Meta::mana_tide_mp5(rules, is_shaman);
         if (label == EXTERNAL_MANA_TIDE_LABEL || label == SELF_MANA_TIDE_LABEL)
             && raw[0] + value == first
         {

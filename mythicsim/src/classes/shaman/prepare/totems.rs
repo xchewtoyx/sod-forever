@@ -267,14 +267,18 @@ impl Shaman {
         let buff = data.mana_spring_totem_triggered.highest();
         let duration = rank.duration();
         // The buff ticks its value every 2 sec, and MP5 is the form the sim takes; Restorative
-        // Totems raises it by the ladder the client states.
+        // Totems raises it by the ladder the client states. Multiply by (100 + pct) before
+        // dividing by 100 under Forever rules so exact binary quarters (e.g. 25 * 110 / 100 = 27.5)
+        // do not drift by 1 ULP and fail stat_auras::raw_mp5_bonuses.
         let tick = buff.effect(dbcenums::A_PERIODIC_ENERGIZE, 0);
-        let value = tick.average(character_level())
-            * (5.0 / duration_seconds(tick.period()))
-            * data
-                .restorative_totems
-                .effect_at(1)
-                .multiplier_at(self.talent("restorative_totems"));
+        let base_mp5 = tick.average(character_level()) * (5.0 / duration_seconds(tick.period()));
+        let rt_points = self.talent("restorative_totems");
+        let value = if sim.rules == crate::Rules::Forever && rt_points > 0 {
+            let pct = data.restorative_totems.effect_at(1).value_at(rt_points);
+            base_mp5 * (100.0 + pct) / 100.0
+        } else {
+            base_mp5 * data.restorative_totems.effect_at(1).multiplier_at(rt_points)
+        };
         let config = rank_totem_config(rank, masks::BASIC_TOTEM);
         let aura = sim.register_aura(
             unit,
@@ -303,7 +307,7 @@ impl Shaman {
         let duration = rank.duration();
         // The raid's external Mana Tide Totem reads the same row, so it is the same MP5 to the bit;
         // a levelling shaman's is the rank it knows (rank 2's 166 every 3 sec at level 42).
-        let value = crate::prepare::buffs::Meta::mana_tide_mp5(sim.rules);
+        let value = crate::prepare::buffs::Meta::mana_tide_mp5(sim.rules, true);
         let mut config = rank_totem_config(rank, masks::BASIC_TOTEM);
         config.cast.cd = Cooldown {
             timer: Some(sim.new_timer(unit)),

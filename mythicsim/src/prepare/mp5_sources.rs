@@ -7,7 +7,8 @@
 //! every tick to the totem's own resource metrics. The mana gained is the same: only the row it
 //! is reported under changes.
 
-use super::buffs::generated::{MANA_SPRING_TOTEM, MANA_TIDE_TOTEMS};
+use super::buffs::generated::MANA_SPRING_TOTEM;
+use super::buffs::Meta;
 use super::env::Environment;
 use super::sim::AuraId;
 use super::stats::Stat;
@@ -84,12 +85,12 @@ pub(crate) fn export(env: &Environment, stat_auras: &[String]) -> Vec<Mp5Source>
         _ => {}
     }
     // The raid's totem's aura is the totem's party row; the shaman's own is the cast's.
-    sources.extend(aura_source(
-        env,
-        EXTERNAL_MANA_TIDE,
-        stat_auras,
-        MANA_TIDE_TOTEMS.cast,
-    ));
+    let tide_cast = Meta::mana_tide_meta(
+        env.sim.rules,
+        env.sim.character(player).class == "ClassShaman",
+    )
+    .cast;
+    sources.extend(aura_source(env, EXTERNAL_MANA_TIDE, stat_auras, tide_cast));
     sources.extend(aura_source(env, SELF_MANA_TIDE, stat_auras, None));
     sources
 }

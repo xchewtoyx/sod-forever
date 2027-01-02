@@ -1040,24 +1040,42 @@ fn spirit_weapons_enables_parry_and_flips_threat_with_rockbiter() {
 
 /// "Increases your spell damage and healing by up to 15/30% of your Intellect".
 #[test]
-fn mental_quickness_turns_intellect_into_spell_damage() {
+fn mental_quickness_turns_intellect_into_spell_damage_and_healing() {
     let base = stats(&enh_at(40, "-055030310031000", &[], 1));
     let hit = |rank: u32| {
         let req = enh_at(40, &format!("-05503031003100{rank}"), &[cast(6041)], 50);
         number(&hit_action(&fight(&req, &[]), 6041)["hitRange"]["max"])
     };
+    let hps = |rank: u32| {
+        let req = json!({
+            "class": "shaman", "spec": "restoration", "level": 40,
+            "talents_string": format!("-05503031003100{rank}"),
+            "fight_length": 60, "rotation": [cast(8010)], "iterations": 50
+        });
+        simulate(req.to_string().as_bytes()).unwrap().hps.unwrap()
+    };
     let mut last_hit = hit(0);
+    let mut last_hps = hps(0);
     for (rank, share) in [(1, 0.15), (2, 0.30)] {
         let trained = stats(&enh_at(40, &format!("-05503031003100{rank}"), &[], 1));
         assert_near(
             trained("SpellDamage") - base("SpellDamage"),
             share * base("Intellect"),
             1e-9,
-            &format!("mental quickness r{rank}"),
+            &format!("mental quickness damage r{rank}"),
+        );
+        assert_near(
+            trained("HealingPower") - base("HealingPower"),
+            share * base("Intellect"),
+            1e-9,
+            &format!("mental quickness healing r{rank}"),
         );
         let h = hit(rank);
         assert!(h > last_hit, "r{rank}: {h} <= {last_hit}");
         last_hit = h;
+        let heal = hps(rank);
+        assert!(heal > last_hps, "healing r{rank}: {heal} <= {last_hps}");
+        last_hps = heal;
     }
 }
 
@@ -1352,6 +1370,45 @@ fn mana_tide_totem_adds_mana_by_trained_rank() {
     assert_near(mp5_60_1, 363.0 * 5.0 / 3.0, 0.5, "L60 mana tide mp5");
     assert!(m40_1 > 0.0 && c40_1 > c40_0, "L40 mana tide: {m40_1}, {c40_1} vs {c40_0}");
     assert!(m60_1 > m40_1 * 2.0 && c60_1 > c60_0, "L60 vs L40 mana tide: {m60_1} vs {m40_1}");
+
+    // With only rank 1 (16190) in known_spells, both Elemental external and Restoration self-cast
+    // use rank 1 (110 mana / 3s = 183.33 MP5) instead of the level's rank.
+    for (level, bolt, heal) in [(40, 6041, 8010), (60, 15208, 10468)] {
+        for (tide_id, expected_tick) in [(16190, 110.0), (17354, 166.0)] {
+            let mut ele = at_level(
+                level,
+                "--053052000001",
+                &[json!({"action": {"autocastOtherCooldowns": {}}}), cast(bolt)],
+                5,
+            );
+            ele["fight_length"] = json!(180);
+            ele["known_spells"] = json!([tide_id, bolt]);
+            let prepared = prepare_as(&ele, |_| {});
+            let src = prepared
+                .player
+                .mp5_sources
+                .iter()
+                .find(|s| s.aura.as_deref() == Some("Mana Tide Totem (External)"))
+                .unwrap();
+            assert_eq!(src.action_id.spell_id as u32, tide_id);
+            assert_near(src.mp5, expected_tick * 5.0 / 3.0, 0.5, &format!("ele L{level} {tide_id}"));
+
+            let resto = json!({
+                "class": "shaman", "spec": "restoration", "level": level,
+                "talents_string": "--053052000001", "known_spells": [tide_id, heal],
+                "fight_length": 180, "rotation": [cast(tide_id), cast(heal)], "iterations": 5
+            });
+            let prepared = prepare_as(&resto, |_| {});
+            let src = prepared
+                .player
+                .mp5_sources
+                .iter()
+                .find(|s| s.aura.as_deref() == Some("Mana Tide Totem (Self)"))
+                .unwrap();
+            assert_eq!(src.action_id.spell_id as u32, tide_id);
+            assert_near(src.mp5, expected_tick * 5.0 / 3.0, 0.5, &format!("resto L{level} {tide_id}"));
+        }
+    }
 }
 
 /// "When activated, your next Nature spell with a casting time less than 10 sec. becomes an
