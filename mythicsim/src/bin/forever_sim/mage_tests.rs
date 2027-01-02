@@ -403,6 +403,39 @@ fn frost_nova_freezes_for_eight_seconds_and_empowers_shatter_and_ice_lance() {
 }
 
 #[test]
+fn ice_lance_can_be_gated_on_either_target_freeze() {
+    let lance = LATE[1].ice_lance;
+    let nova = CASES[1].frost_nova;
+    for (opener, aura, target) in [
+        (nova, 122, 0),
+        (CASES[1].frostbolt, 12494, 0),
+        (nova, 122, 1),
+    ] {
+        let frozen = json!({"auraIsActive": {
+            "auraId": {"spellId": aura}, "sourceUnit": {"type": "Target", "index": target}
+        }});
+        let mut request = late(
+            60,
+            "--0533323301003",
+            &[once(opener), cast_if(lance, frozen)],
+            7,
+            200,
+        );
+        request["targets"] = json!(target + 1);
+        for enabled in [false, true] {
+            request["target_freezable"] = json!(enabled);
+            let result = simulate(request.to_string().as_bytes()).unwrap();
+            assert!(result.casts.iter().any(|cast| cast.spell_id == opener));
+            assert_eq!(
+                result.casts.iter().any(|cast| cast.spell_id == lance),
+                enabled,
+                "aura {aura}, target {target}, target_freezable {enabled}",
+            );
+        }
+    }
+}
+
+#[test]
 fn frostbite_freezes_a_landed_chill_at_each_talent_rank() {
     let bolt = CASES[1].frostbolt;
     let iterations = 8000;

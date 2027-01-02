@@ -134,7 +134,9 @@ fn prepare(
         sheet.is_some(),
         request.armor.is_some(),
     )?;
-    prepared.target_freezable = request.target_freezable;
+    if request.target_freezable {
+        forever_engine::levelling::enable_freezable_target(&mut prepared);
+    }
     Ok(prepared)
 }
 

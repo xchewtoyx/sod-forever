@@ -9,6 +9,44 @@ use super::super::agent::MageAgent;
 const FROST_NOVA: i32 = 122;
 const FROSTBITE: i32 = 12494;
 const FROSTBITE_CHANCE: [f64; 4] = [0.0, 0.05, 0.10, 0.15];
+const FREEZES: [(&str, i32); 2] = [("Frost Nova", FROST_NOVA), ("Frostbite", FROSTBITE)];
+
+pub(crate) fn prepare(prepared: &mut PreparedV2) {
+    for (label, spell_id) in FREEZES {
+        let id = ActionId {
+            spell_id,
+            ..ActionId::default()
+        };
+        if !prepared
+            .target
+            .auras
+            .iter()
+            .any(|aura| aura.action_id.as_ref() == Some(&id))
+        {
+            prepared.target.auras.push(debuff(label, id));
+        }
+    }
+}
+
+fn debuff(label: &str, id: ActionId) -> Aura {
+    Aura {
+        label: label.to_owned(),
+        tag: None,
+        duration_ns: must_find(id.spell_id).duration(),
+        action_id: Some(id),
+        action_id_for_proc: None,
+        max_stacks: 0,
+        active: false,
+        stacks: 0,
+        callbacks: Vec::new(),
+        icd: None,
+        exclusive_effects: 0,
+        displaced_by: None,
+        blocked_at_reset: false,
+        metrics_hidden: false,
+        exclusive_memberships: Vec::new(),
+    }
+}
 
 pub(crate) struct Frozen {
     auras: Vec<[AuraRef; 2]>,
@@ -26,33 +64,23 @@ impl Frozen {
         let auras = (0..fight.targets.len())
             .map(|position| {
                 let side = Side::target(position);
-                [("Frost Nova", FROST_NOVA), ("Frostbite", FROSTBITE)].map(|(label, spell_id)| {
-                    let tracker = &mut fight.trackers[side.index()];
-                    let index = tracker.auras.len();
-                    tracker.register(
-                        &Aura {
-                            label: label.to_owned(),
-                            tag: None,
-                            action_id: Some(ActionId {
-                                spell_id,
-                                ..ActionId::default()
-                            }),
-                            action_id_for_proc: None,
-                            duration_ns: must_find(spell_id).duration(),
-                            max_stacks: 0,
-                            active: false,
-                            stacks: 0,
-                            callbacks: Vec::new(),
-                            icd: None,
-                            exclusive_effects: 0,
-                            displaced_by: None,
-                            blocked_at_reset: false,
-                            metrics_hidden: false,
-                            exclusive_memberships: Vec::new(),
-                        },
-                        AuraBehavior::Inert,
-                        None,
-                    );
+                // Extra targets copy the first target's aura slots on the first run.
+                let tracker_side = if fight.trackers[side.index()].auras.is_empty() {
+                    Side::Target
+                } else {
+                    side
+                };
+                let tracker = &mut fight.trackers[tracker_side.index()];
+                FREEZES.map(|(label, spell_id)| {
+                    let id = ActionId {
+                        spell_id,
+                        ..ActionId::default()
+                    };
+                    let index = tracker.find_by_id(&id).unwrap_or_else(|| {
+                        let index = tracker.auras.len();
+                        tracker.register(&debuff(label, id), AuraBehavior::Inert, None);
+                        index
+                    });
                     AuraRef { side, index }
                 })
             })

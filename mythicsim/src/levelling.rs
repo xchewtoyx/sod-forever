@@ -224,6 +224,14 @@ pub fn prepare_request(
     prepare_with_sheet(request, scenario, auto_attack, explicit_spellbook, false, false)
 }
 
+/// Enable Mage freezes and expose their debuffs to the rotation before coverage checks.
+pub fn enable_freezable_target(prepared: &mut PreparedV2) {
+    prepared.target_freezable = true;
+    if prepared.player.class == "ClassMage" {
+        classes::mage::talents::frozen::prepare(prepared);
+    }
+}
+
 /// [`prepare_request`], where `unbuffed_sheet` says the request's `characterSheet` came from
 /// [`character_sheet`], and `trained_armor` says the request named its armor option explicitly.
 pub fn prepare_with_sheet(
