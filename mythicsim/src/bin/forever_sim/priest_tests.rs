@@ -303,18 +303,39 @@ fn whole_level_26_and_35_builds_run() {
         .any(|cast| cast.spell_id == MIND_FLAY && cast.casts > 0));
 }
 
-/// A Priest talent outside the supported set is still refused by name.
+/// Every Priest talent in `ui/core/talents/trees/priest.json` (all 52) is accepted by
+/// `forever-sim` without an `unsupported_talents` refusal.
 #[test]
-fn unsupported_talents_are_still_refused_by_name() {
-    let error = simulate(
-        request(26, "-001", &[cast(MIND_BLAST)], 1)
-            .to_string()
-            .as_bytes(),
-    )
-    .err()
-    .unwrap();
-    assert_eq!(error.code, "unsupported_talents");
-    assert_eq!(error.message, "unsupported talents: Holy Specialization");
+fn all_priest_talents_are_accepted() {
+    let trees: Value =
+        serde_json::from_str(include_str!("../../../../ui/core/talents/trees/priest.json")).unwrap();
+    let mut checked = 0usize;
+    for tree in trees.as_array().unwrap() {
+        let tree_name = tree["name"].as_str().unwrap();
+        for talent in tree["talents"].as_array().unwrap() {
+            let name = talent["name"].as_str().unwrap();
+            let id = talent["id"].as_u64().unwrap();
+            let row = talent["location"]["rowIdx"].as_u64().unwrap();
+            let req = json!({
+                "class": "priest", "level": 60, "iterations": 1,
+                "rotation": [cast(MIND_BLAST)],
+                "talents": [{"tree": tree_name, "talent": name, "id": id, "ranks": 1}],
+            });
+            match simulate(req.to_string().as_bytes()) {
+                Ok(_) => {}
+                Err(err) => {
+                    assert!(row > 0, "tier-1 Priest talent {name} ({id}) failed: {err:?}");
+                    assert_ne!(err.code, "unsupported_talents", "{name} ({id}): {err:?}");
+                    assert!(
+                        !err.message.contains("unsupported talents"),
+                        "{name} ({id}): {err:?}"
+                    );
+                }
+            }
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 52);
 }
 
 fn levelling(level: u32, talents: &str, targets: u32, seconds: u32) -> Response {
@@ -1036,4 +1057,183 @@ fn inspiration_procs_on_every_non_periodic_crit_heal_and_lowers_dtps() {
     }
     let (rc, rb, _) = run(3, 10929);
     assert!(rc > 0.0 && rb == 0.0, "Renew HoT must not proc Inspiration");
+}
+
+/// Holy Specialization (+1..5% Holy crit on DPS, heals, and Penance) and Divine Fury (-0.1..0.5s Smite/HF/Heal/GH).
+#[test]
+fn holy_specialization_and_divine_fury_scale_by_rank() {
+    for rank in 0..=5 {
+        let dps_b = format!("-00{rank}");
+        assert_near(spell(&dps_b, 10934).bonus_crit_percent, rank as f64, 1e-6, "Smite crit");
+        assert_near(spell(&dps_b, 10947).bonus_crit_percent, 0.0, 1e-6, "MB crit");
+        let hprep = prepare_as(&healer(60, &format!("005305031300001-00{rank}"), &[cast(10917)], 1), |_| {});
+        for sid in [10917, 1316995] {
+            let s = hprep.player.spells.iter().find(|s| s.action_id.as_ref().is_some_and(|i| i.spell_id == sid)).unwrap();
+            assert_near(s.bonus_crit_percent, rank as f64, 1e-6, &format!("heal {sid} crit r{rank}"));
+        }
+        let df_b = format!("-0050{rank}");
+        let df_h = prepare_as(&healer(60, &df_b, &[cast(10965)], 1), |_| {});
+        let gh = df_h.player.spells.iter().find(|s| s.action_id.as_ref().is_some_and(|i| i.spell_id == 10965)).unwrap();
+        assert_eq!(gh.default_cast.cast_time_ns, 3_000_000_000 - i64::from(rank) * 100_000_000);
+        assert_eq!(spell(&df_b, 10934).default_cast.cast_time_ns, 2_500_000_000 - i64::from(rank) * 100_000_000);
+    }
+}
+
+/// Holy Nova (AoE Holy dmg + zero-threat self heal) and Holy Reach (+10/20% Smite/HF range, unchanged stationary DPS).
+#[test]
+fn holy_nova_and_holy_reach_work_as_documented() {
+    let mut no_nova = request(60, "-005050", &[cast(27801)], 10);
+    no_nova["fight_length"] = json!(10);
+    assert_eq!(simulate(no_nova.to_string().as_bytes()).unwrap().dps, Some(0.0));
+    let mut nova = request(60, "-005051", &[cast(27801)], 10);
+    nova["fight_length"] = json!(10);
+    let res = fight(&nova, &[]);
+    assert!(number(&action(&res, 27801)["damage"]) > 0.0);
+    assert_eq!(number(&action(&res, 27801)["threat"]), 0.0);
+    assert!(number(&heal_target(&res, 27805)["healing"]) + number(&heal_target(&res, 27805)["overhealing"]) > 0.0);
+    // Holy Nova self-heal (27805) scales with Holy Specialization (0..5) and Spiritual Healing (0..3).
+    for rank in 0..=5 {
+        let p = prepare_as(&healer(60, &format!("-32{rank}501"), &[cast(27801)], 1), |_| {});
+        let s = p.player.spells.iter().find(|s| s.action_id.as_ref().is_some_and(|i| i.spell_id == 27805)).unwrap();
+        assert_near(s.bonus_crit_percent, rank as f64, 1e-6, &format!("nova heal crit r{rank}"));
+    }
+    let nova_avg = |rank: u32| {
+        let mut req = healer(60, &format!("-320551030100005{rank}"), &[once(27801)], 200);
+        req["fight_length"] = json!(10);
+        let res = fight(&req, &[]);
+        let t = heal_target(&res, 27805);
+        (number(&t["healing"]) + number(&t["overhealing"])) / (number(&t["hits"]) + number(&t["crits"]))
+    };
+    let nh0 = nova_avg(0);
+    for (rank, pct) in [(1, 0.03), (2, 0.07), (3, 0.10)] {
+        assert_near(nova_avg(rank) / nh0, 1.0 + pct, 0.015, &format!("nova heal SH r{rank}"));
+    }
+    let base_range = spell("-325050000", 10934).max_range;
+    let base_dps = dps(&request(60, "-325050000", &[cast(10934)], 20));
+    for rank in 1..=2 {
+        let b = format!("-32505000{rank}");
+        assert_near(spell(&b, 10934).max_range / base_range, 1.0 + 0.10 * rank as f64, 1e-6, "range");
+        assert_eq!(dps(&request(60, &b, &[cast(10934)], 20)), base_dps, "stationary DPS r{rank}");
+    }
+}
+
+/// Improved Healing (-5/10/15% LH/Heal/GH/Penance/PoM cost) and Searing Light (+2/5% Holy dmg + 5/10% HF tick free Nova).
+#[test]
+fn improved_healing_and_searing_light_scale_by_rank() {
+    let cost_of = |rank: u32, sid: u32| {
+        let req = healer(60, &format!("005305031300001-325050000{rank}"), &[cast(sid)], 1);
+        mana_cost(&fight(&req, &[]), sid)
+    };
+    for (sid, affected) in [(10965, true), (1316995, true), (10917, false)] {
+        let base = cost_of(0, sid);
+        for rank in 1..=3 {
+            let want = if affected { 1.0 - 0.05 * rank as f64 } else { 1.0 };
+            assert_near(cost_of(rank, sid) / base, want, 0.01, &format!("imp healing {sid} r{rank}"));
+        }
+    }
+    let sl_smite = |rank: u32| {
+        let mut req = request(60, &format!("-3250510000{rank}"), &[cast(10934)], 100);
+        req["fight_length"] = json!(10);
+        number(&action(&fight(&req, &[]), 10934)["hitRange"]["max"])
+    };
+    let s0 = sl_smite(0);
+    for (rank, pct, chance) in [(1, 0.02, 0.05), (2, 0.05, 0.10)] {
+        assert_near(sl_smite(rank) / s0, 1.0 + pct, 0.002, "searing light dmg");
+        let b = format!("-3250510000{rank}");
+        let mut req = request(60, &b, &[cast(15261)], 200);
+        req["fight_length"] = json!(60);
+        let res = fight(&req, &[]);
+        let t = ticking(&res, 15261);
+        let ticks = number(&t["ticks"]) + number(&t["critTicks"]);
+        let procs = super::warrior_tests::procs(&res, 1284536, 200.0);
+        assert_near(procs / ticks, chance, 0.015, &format!("searing light proc rate r{rank}"));
+    }
+}
+
+/// Holy Binding (50% Flash Heal self-echo with 0 threat), Litany of Light (5/10% base mana on alternating heals),
+/// and Spirit of Redemption (no sim effect).
+#[test]
+fn holy_binding_litany_of_light_and_spirit_of_redemption() {
+    let hb = |rank: u32| {
+        let mut req = healer(60, &format!("-32505000000{rank}"), &[cast(10917)], 30);
+        req["fight_length"] = json!(15);
+        let res = fight(&req, &[]);
+        let fh = heal_target(&res, 10917);
+        let echo = heal_target(&res, 1328570);
+        (
+            number(&fh["healing"]) + number(&fh["overhealing"]),
+            number(&echo["healing"]) + number(&echo["overhealing"]),
+            number(&echo["threat"]),
+        )
+    };
+    assert_eq!(hb(0).1, 0.0);
+    let (fh1, echo1, threat1) = hb(1);
+    assert_eq!(threat1, 0.0, "Holy Binding zero threat");
+    assert_near(echo1 / fh1, 0.50, 1e-4, "Holy Binding 50% echo");
+
+    // Litany of Light: alternating Flash Heal (10917) and Lesser Heal (2050) refunds on every cast;
+    // repeating Flash Heal refunds only the opening cast.
+    let litany_gain = |rank: u32, rot: &[Value]| {
+        let mut req = healer(60, &format!("-325050030200{rank}"), rot, 1);
+        req["fight_length"] = json!(12);
+        rage(&fight(&req, &[]), 1317006)
+    };
+    let seq = [json!({"action": {"strictSequence": {"actions": [
+        {"castSpell": {"spellId": {"spellId": 10917}}},
+        {"castSpell": {"spellId": {"spellId": 2050}}}
+    ]}}})];
+    assert_eq!(litany_gain(0, &seq).0, 0.0);
+    let (g1, e1) = litany_gain(1, &seq);
+    let (g2, e2) = litany_gain(2, &seq);
+    let (rep_g, rep_e) = litany_gain(2, &[cast(10917)]);
+    assert!(e1 >= 6.0 && e2 == e1 && rep_e == 1.0 && rep_g > 0.0);
+    assert_near(g2 / g1, 2.0, 1e-4, "Litany 10% vs 5%");
+
+    // Spirit of Redemption: player never dies so DPS and HPS are identical at ranks 0 and 1.
+    let s0 = simulate(healer(60, "-32505003020000", &[cast(10917)], 20).to_string().as_bytes()).unwrap();
+    let s1 = simulate(healer(60, "-32505003020001", &[cast(10917)], 20).to_string().as_bytes()).unwrap();
+    assert_eq!((s1.dps, s1.hps), (s0.dps, s0.hps));
+}
+
+/// Spiritual Guidance (5..25% Spirit -> Healing Power, 1/3/5/6/8% Spirit -> Spell Damage),
+/// Spiritual Healing (+3/7/10% healing including Penance), and Prayer of Mending (5 charges at trained rank).
+#[test]
+fn spiritual_guidance_spiritual_healing_and_prayer_of_mending() {
+    let base_s = stats(&healer(60, "-325050030200000", &[], 1));
+    let spirit = base_s("Spirit");
+    let base_hp = base_s("HealingPower");
+    let base_sp = base_s("SpellDamage");
+    for (rank, dmg_pct, heal_pct) in [(1, 0.01, 0.05), (2, 0.03, 0.10), (3, 0.05, 0.15), (4, 0.06, 0.20), (5, 0.08, 0.25)] {
+        let s = stats(&healer(60, &format!("-32505003020000{rank}"), &[], 1));
+        assert_near(s("HealingPower") - base_hp, (spirit * heal_pct).floor(), 1.5, "SG healing");
+        assert_near(s("SpellDamage") - base_sp, (spirit * dmg_pct).floor(), 1.5, "SG damage");
+    }
+    let avg_heal = |rank: u32, sid: u32| {
+        let mut req = healer(60, &format!("005305031300001-325050030200005{rank}"), &[once(sid)], 100);
+        req["fight_length"] = json!(10);
+        let res = fight(&req, &[]);
+        let t = heal_target(&res, sid);
+        let n = number(&t["hits"]) + number(&t["crits"]) + number(&t["ticks"]) + number(&t["critTicks"]);
+        (number(&t["healing"]) + number(&t["overhealing"])) / n
+    };
+    for sid in [10917, 1316995] {
+        let b = avg_heal(0, sid);
+        for (rank, pct) in [(1, 0.03), (2, 0.07), (3, 0.10)] {
+            assert_near(avg_heal(rank, sid) / b, 1.0 + pct, 0.015, &format!("SH {sid} r{rank}"));
+        }
+    }
+    for (level, expected_id) in [(40, 401859), (60, 1240827)] {
+        let mut req = healer(level, "-03505003030121521", &[cast(1240827)], 20);
+        req["fight_length"] = json!(30);
+        let out = simulate(req.to_string().as_bytes()).unwrap();
+        assert!(out.hps.unwrap() > 0.0 && out.casts.iter().any(|c| c.spell_id == expected_id && c.casts > 0));
+    }
+}
+
+#[test]
+fn holy_level_30_and_40_builds_run() {
+    let l30 = simulate(healer(30, "-035051030301", &[once(6076), cast(2061)], 20).to_string().as_bytes()).unwrap();
+    let l40 = simulate(healer(40, "-03505003030121521", &[cast(401859), once(6078), cast(9474)], 20).to_string().as_bytes()).unwrap();
+    assert_eq!((l30.dps, l40.dps), (Some(0.0), Some(0.0)));
+    assert!(l30.hps.unwrap() > 0.0 && l40.hps.unwrap() > l30.hps.unwrap());
 }

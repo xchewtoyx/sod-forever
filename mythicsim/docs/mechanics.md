@@ -4635,3 +4635,28 @@ as healing.
 - Inspiration (14892, buff 14893) triggers immediately on every non-periodic critical heal
   (including all three Penance bolts, excluding Renew ticks), increasing Armor by
   8/17/25% for 15 seconds.
+- Improved Renew (14908) increases Renew tick healing by 5/10/15%.
+- Holy Specialization (14889) adds 1/2/3/4/5% critical strike chance to Holy damage and
+  healing spells (including Penance bolts).
+- Divine Fury (18530) cuts Smite, Holy Fire, Heal, and Greater Heal cast times by
+  0.1/0.2/0.3/0.4/0.5 seconds.
+- Holy Nova (15237) deals Holy AoE damage and heals the Priest with zero threat.
+- Holy Reach (27789) extends Smite and Holy Fire `max_range` by 10/20% on prepared spells,
+  but compact `forever-sim` fights have no starting distance or AoE radius check, so
+  stationary DPS and HPS are unchanged.
+- Improved Healing (14912) cuts Lesser Heal, Heal, Greater Heal, Penance, and Prayer of
+  Mending mana cost by 5/10/15%.
+- Searing Light (14909) raises Holy damage by 2/5% and gives Holy Fire ticks a 5/10%
+  chance to make the next Holy Nova free (triggered immediately with zero dropped procs).
+- Holy Binding (1328569) echoes 50% of every Flash Heal cast onto the Priest via spell
+  `1328570` with zero threat.
+- Litany of Light (1317006) refunds 5/10% of base mana when casting a healing spell from a
+  different family than the previous heal.
+- Spirit of Redemption (20711) has no sim effect: the simulated Priest never dies, so the
+  post-death 15 second free-casting form never activates.
+- Spiritual Guidance (14901) converts 5/10/15/20/25% of Spirit into Healing Power and
+  1/3/5/6/8% of Spirit into Spell Damage.
+- Spiritual Healing (14898) increases healing done by 3/7/10% across direct heals, Renew,
+  and all three Penance bolts.
+- Prayer of Mending (401859/1240826/1240827) bounces up to 5 charges across the party as
+  hits arrive (30s per jump), using the character's trained rank at 40/50/60.

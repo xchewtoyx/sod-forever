@@ -387,21 +387,21 @@ separately.
 | Discipline | Power Infusion | 105836 |  | modelled |
 | Holy | Twilight Focus | 105867 |  | modelled |
 | Holy | Improved Renew | 105866 |  | modelled |
-| Holy | Holy Specialization | 110855 |  | not modelled |
+| Holy | Holy Specialization | 110855 |  | modelled |
 | Holy | Spell Warding | 105864 |  | modelled |
-| Holy | Divine Fury | 105863 |  | not modelled |
-| Holy | Holy Nova | 105862 |  | not modelled |
+| Holy | Divine Fury | 105863 |  | modelled |
+| Holy | Holy Nova | 105862 |  | modelled |
 | Holy | Blessed Recovery | 105861 |  | modelled |
 | Holy | Inspiration | 105860 |  | modelled |
 | Holy | Holy Reach | 105859 |  | no sim effect |
-| Holy | Improved Healing | 105858 |  | not modelled |
-| Holy | Searing Light | 105857 |  | not modelled |
-| Holy | Holy Binding | 105856 | yes | not modelled |
-| Holy | Litany of Light | 105855 | yes | not modelled |
-| Holy | Spirit of Redemption | 105854 |  | not modelled |
-| Holy | Spiritual Guidance | 105853 |  | not modelled |
-| Holy | Spiritual Healing | 105852 |  | not modelled |
-| Holy | Prayer of Mending | 105851 |  | not modelled |
+| Holy | Improved Healing | 105858 |  | modelled |
+| Holy | Searing Light | 105857 |  | modelled |
+| Holy | Holy Binding | 105856 | yes | modelled |
+| Holy | Litany of Light | 105855 | yes | modelled |
+| Holy | Spirit of Redemption | 105854 |  | no sim effect |
+| Holy | Spiritual Guidance | 105853 |  | modelled |
+| Holy | Spiritual Healing | 105852 |  | modelled |
+| Holy | Prayer of Mending | 105851 |  | modelled |
 | Shadow | Shadow Focus | 110851 |  | modelled |
 | Shadow | Blackout | 105832 |  | no sim effect |
 | Shadow | Spirit Tap | 105833 |  | no sim effect |
