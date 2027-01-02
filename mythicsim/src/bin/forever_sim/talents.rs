@@ -321,6 +321,18 @@ const SUPPORTED: &[u32] = &[
     104741, // Maelstrom Weapon
     104740, // Rage of the Farseer
     104729, // Tidal Focus
+    104734, // Mindfulness
+    104736, // Natural Grace
+    104735, // Totemic Focus
+    104737, // Improved Reincarnation
+    104731, // Ancestral Healing, heal-crit target armor only (docs/mechanics.md)
+    104733, // Healing Focus, heal pushback only (docs/mechanics.md)
+    104732, // Water Shield
+    104738, // Tidal Mastery, heal crit and non-critting shield orb only (docs/mechanics.md)
+    104728, // Mana Tide Totem
+    104727, // Healing Way, Healing Wave only (docs/mechanics.md)
+    104726, // Nature's Swiftness
+    104724, // Riptide, Restoration heal only (docs/mechanics.md)
     105832, // Blackout, without stuns
     105824, // Silence, without enemy casts
     105829, // Shadow Reach

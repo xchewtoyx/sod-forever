@@ -788,6 +788,15 @@ impl Request {
                         json!(sheet["meleeCrit"].as_f64().unwrap_or(0.0) * multiplier);
                 }
             }
+            if class.name == "ClassShaman" {
+                // Calibration treats the default sheet's health as the total after talents.
+                let reincarnation = points(2, 5).unwrap_or(0.0);
+                if reincarnation > 0.0 {
+                    sheet["health"] = json!(
+                        sheet["health"].as_f64().unwrap_or(0.0) * (1.0 + 0.02 * reincarnation)
+                    );
+                }
+            }
             if class.name == "ClassWarlock" {
                 // Calibration treats the default sheet's mana as the total after talents.
                 let vitality = points(1, 6).unwrap_or(0.0);
