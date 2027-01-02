@@ -974,30 +974,36 @@ fn improved_renew_and_spell_warding_scale_by_rank() {
 }
 
 /// Blessed Recovery heals 8/17/25% of damage taken over 6s on crits or hits >30% max health,
-/// carrying over remaining healing on back-to-back triggers.
+/// keeping its tick timer and carrying over remaining healing even on hits faster than 2s.
 #[test]
 fn blessed_recovery_heals_on_crits_and_heavy_hits_with_carryover() {
-    let run = |rank: u32, swing_dmg: f64| {
+    let run = |rank: u32, swing_dmg: f64, speed: f64, seconds: u32| {
         let mut req = swinging(healer(60, &format!("-320500{rank}"), &[cast(10917)], 30), swing_dmg, 2);
-        req["fight_length"] = json!(20);
+        req["target_swing"]["speed"] = json!(speed);
+        req["fight_length"] = json!(seconds);
         let res = fight(&req, &[]);
         let t = heal_target(&res, 27813);
         let heals = number(&t["healing"]) + number(&t["overhealing"]);
         let procs = super::warrior_tests::procs(&res, 27813, 30.0);
         let dtps = number(&player(&res)["dtps"]["avg"]);
-        (heals, procs, dtps)
+        (heals / (30.0 * f64::from(seconds)), procs, dtps)
     };
-    let (h0, p0, _) = run(0, 2000.0);
+    let (h0, p0, _) = run(0, 2000.0, 2.0, 20);
     assert_eq!((h0, p0), (0.0, 0.0));
-    // Heavy hit (>30% max HP on every swing): triggers on every landed swing with rolling carryover.
-    let (h1, p1, _) = run(1, 2000.0);
-    let (h2, p2, _) = run(2, 2000.0);
-    let (h3, p3, _) = run(3, 2000.0);
+    let (h1, p1, _) = run(1, 2000.0, 2.0, 20);
+    let (h2, p2, _) = run(2, 2000.0, 2.0, 20);
+    let (h3, p3, _) = run(3, 2000.0, 2.0, 20);
     assert!(p1 >= 250.0 && p2 == p1 && p3 == p1, "heavy hit trigger count: {p1}/{p2}/{p3}");
     assert_near(h2 / h1, 17.0 / 8.0, 0.02, "blessed recovery r2/r1");
     assert_near(h3 / h1, 25.0 / 8.0, 0.02, "blessed recovery r3/r1");
-    // Small swing (<30% max HP): still triggers on enemy melee crits only.
-    let (hs3, ps3, _) = run(3, 100.0);
+    // Hits faster than the 2s tick must keep ticking and pay out >90% of the 25% pool over 60s.
+    let mut prev_hps = 0.0;
+    for speed in [2.0, 1.9, 1.5, 1.0] {
+        let (hps, _, dtps) = run(3, 2000.0, speed, 60);
+        assert!(hps > prev_hps && hps > 0.22 * dtps, "fast hit speed {speed}: hps {hps} vs dtps {dtps}");
+        prev_hps = hps;
+    }
+    let (hs3, ps3, _) = run(3, 100.0, 2.0, 20);
     assert!(hs3 > 0.0 && ps3 > 0.0 && ps3 < p3, "small swing crit triggers: {ps3} vs {p3}");
 }
 
