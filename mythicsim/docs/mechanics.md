@@ -1681,8 +1681,9 @@ the Go goldens and exporter uses. The departures:
   (1310692) adds 3 Energy a rank to Shank's generation and takes 0.4 sec a rank off its
   cooldown. The `levelling` rotation adds Blade Flurry against two or more targets from
   level 32 and Adrenaline Rush while Blade Flurry lasts from level 42, the guide's levels
-  for both. The Combat talents this build never takes (Improved Sprint,
-  Endurance and Improved Kick) stay refused.
+  for both. The Combat talents this build never takes (Improved Sprint and
+  Endurance) have been accepted since pull request 93 and run with no sim
+  effect, and only Improved Kick stays refused.
 - The ten Assassination Rogue talents that `forever-sim` accepts, the levelling build that
   reaches Venom at level 30, from ForeverDB's per-rank data. Malice (14138) adds 1/2/3/4/5%
   crit. Below level 60 the generated character sheet carries Malice's crit too

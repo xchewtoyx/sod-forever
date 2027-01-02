@@ -203,11 +203,12 @@ fn lightning_reflexes_adds_dodge_a_rank() {
         let swings = taken(&result);
         let dodge_rate = 100.0 * number(&swings["dodges"]) / number(&swings["casts"]);
         let dtps = number(&player(&result)["dtps"]["avg"]);
-        (dodge_stat, dodge_rate, dtps)
+        let dps = number(&player(&result)["dps"]["avg"]);
+        (dodge_stat, dodge_rate, dtps, dps)
     };
-    let (stat0, rate0, mut last_dtps) = run(0);
+    let (stat0, rate0, mut last_dtps, dps0) = run(0);
     for rank in 1..=5 {
-        let (stat, rate, dtps) = run(rank);
+        let (stat, rate, dtps, dps) = run(rank);
         assert_near(
             stat - stat0,
             f64::from(rank),
@@ -222,6 +223,10 @@ fn lightning_reflexes_adds_dodge_a_rank() {
         );
         assert!(dtps < last_dtps, "rank {rank}: {dtps} >= {last_dtps}");
         last_dtps = dtps;
+        // A dodge changes which random rolls follow, so the swinging damage
+        // cannot match exactly. Across ranks 0 to 5 it spread by 0.129 DPS in
+        // this fight, so 0.25 catches a change bigger than about 1% of it.
+        assert_near(dps, dps0, 0.25, "lightning reflexes swinging dps");
     }
     // Without a swinging target a dodge never happens, so the damage stays put.
     let still = |rank: u32| {
