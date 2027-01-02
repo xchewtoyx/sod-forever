@@ -360,6 +360,10 @@ const SUPPORTED: &[u32] = &[
     105840, // Divine Aegis
     105836, // Power Infusion
     105867, // Twilight Focus
+    105866, // Improved Renew
+    105864, // Spell Warding
+    105861, // Blessed Recovery
+    105860, // Inspiration
     105846, // Improved Power Word: Shield
     105845, // Martyrdom, without Focused Casting
     105844, // Inner Focus

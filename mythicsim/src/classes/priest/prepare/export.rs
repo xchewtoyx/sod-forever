@@ -337,6 +337,54 @@ pub(super) fn effects(priest: &Priest, env: &Environment, notes: &mut Vec<String
         apply_onyxia_mending(env, &mut heals);
         effects.push(heals);
         effects.extend(priest.heal_talents(&env.sim, heals_a_raid(env)));
+        if sim.rules == Rules::Forever && priest.healer && talents.i32("inspiration") > 0 {
+            let mut trigger_spells: Vec<usize> = priest
+                .heals
+                .iter()
+                .filter(|r| r.direct.is_some())
+                .filter_map(|r| {
+                    sim.unit(player)
+                        .spellbook
+                        .iter()
+                        .position(|&s| s == r.spell)
+                })
+                .collect();
+            if talents.bool("holy_nova") {
+                data.holy_nova_triggered.each(|_, row| {
+                    if let Some(pos) = sim
+                        .unit(player)
+                        .spellbook
+                        .iter()
+                        .position(|&s| sim.spell(s).action_id.spell_id == row.id)
+                    {
+                        trigger_spells.push(pos);
+                    }
+                });
+            }
+            effects.push(json!({
+                "kind": "spell_data_stat_proc",
+                "trigger_aura": super::heals::INSPIRATION_TRIGGER,
+                "aura": super::heals::INSPIRATION_AURA,
+                "callbacks": ["on_heal_dealt"],
+                "landed_only": true,
+                "require_damage": false,
+                "proc_chance": 1.0,
+                "crit_only": true,
+                "immediate": true,
+                "trigger_spells": trigger_spells,
+            }));
+        }
+    }
+    if sim.rules == Rules::Forever && talents.i32("blessed_recovery") > 0 {
+        let br = Ladder::talent(27811, 3);
+        let rank = talents.i32("blessed_recovery");
+        effects.push(json!({
+            "kind": "blessed_recovery",
+            "spell_id": 27813,
+            "damage_taken_aura": "Blessed Recovery - Damage Taken",
+            "heal_fraction": br.effect_at(1).fraction_at(rank),
+            "hit_threshold": br.effect_at(2).fraction_at(rank),
+        }));
     }
 
     // mind_blast.go: a direct hit on the rank's own row.

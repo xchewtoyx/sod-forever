@@ -3,13 +3,14 @@
 use std::rc::Rc;
 
 use crate::contracts::prepared_v2::ActionId;
-use crate::prepare::aura_helpers::{CallbackMask, ProcTrigger};
+use crate::prepare::aura_helpers::{CallbackMask, HitOutcome, ProcTrigger};
 use crate::prepare::dbcenums;
 use crate::prepare::levels::character_level;
-use crate::prepare::sim::{AuraConfig, EventCallbacks, Sim, UnitId};
-use crate::prepare::spell::school;
+use crate::prepare::sim::{school_array_index, AuraConfig, EventCallbacks, Rules, Sim, UnitId};
+use crate::prepare::spell::{school, DotConfig, ProcMask, SpellConfig, SpellFlag};
 use crate::prepare::spell_mod::{SpellModConfig, SpellModType};
-use crate::prepare::stats::Stat;
+use crate::prepare::spelldata::{must_find, Ladder};
+use crate::prepare::stats::{SchoolIndex, Stat};
 
 use super::super::masks;
 use super::super::spell_data::spell_data;
@@ -25,12 +26,13 @@ impl Priest {
         self.apply_holy_specialization(sim, unit);
 
         // Tier 2
-        // Spell Warding models nothing in Go either.
+        self.apply_spell_warding(sim, unit);
         self.apply_divine_fury(sim, unit);
 
         // Tier 3
         self.apply_holy_nova(sim, unit);
-        // Blessed Recovery and Inspiration model nothing in Go either.
+        self.apply_blessed_recovery(sim, unit);
+        // Inspiration is registered in `heals.rs` under Forever rules.
 
         // Tier 4
         self.apply_holy_reach(sim, unit);
@@ -91,6 +93,76 @@ impl Priest {
                 float_value: spell_data().holy_specialization.value_at(points),
                 kind: SpellModType::BonusCritPercent,
                 ..SpellModConfig::default()
+            },
+        );
+    }
+
+    /// Spell Warding (27900): reduces all spell damage taken by 2/4/6/8/10% under Forever rules.
+    fn apply_spell_warding(&self, sim: &mut Sim, unit: UnitId) {
+        let points = self.talents.i32("spell_warding");
+        if points == 0 || sim.rules != Rules::Forever {
+            return;
+        }
+        let multiplier = Ladder::talent(27900, 5)
+            .effect(dbcenums::A_MOD_DAMAGE_PERCENT_TAKEN, 126)
+            .multiplier_at(points);
+        for index in [
+            SchoolIndex::Holy,
+            SchoolIndex::Fire,
+            SchoolIndex::Nature,
+            SchoolIndex::Frost,
+            SchoolIndex::Shadow,
+            SchoolIndex::Arcane,
+        ] {
+            sim.unit_mut(unit)
+                .pseudo_stats
+                .school_damage_taken_multiplier[school_array_index(index)] *= multiplier;
+        }
+    }
+
+    /// Blessed Recovery (27811, HoT 27813): after a melee/ranged crit or a hit exceeding 30% of
+    /// maximum health, heals 8/17/25% of the damage taken over 6s (3 ticks every 2s) with
+    /// carryover on refresh, under Forever rules.
+    fn apply_blessed_recovery(&self, sim: &mut Sim, unit: UnitId) {
+        if self.talents.i32("blessed_recovery") == 0 || sim.rules != Rules::Forever {
+            return;
+        }
+        let hot = must_find(27813);
+        let tick_length = hot.effect_n(1).period();
+        sim.register_spell(
+            unit,
+            SpellConfig {
+                action_id: ActionId::spell(hot.id),
+                spell_school: school::HOLY,
+                proc_mask: ProcMask::SPELL_HEALING,
+                flags: SpellFlag::PASSIVE_SPELL
+                    | SpellFlag::HELPFUL
+                    | SpellFlag::NO_ON_CAST_COMPLETE
+                    | SpellFlag::NO_SPELL_MODS,
+                damage_multiplier: 1.0,
+                threat_multiplier: 0.0,
+                hot: DotConfig {
+                    aura: AuraConfig {
+                        label: "Blessed Recovery".to_string(),
+                        action_id: Some(ActionId::spell(hot.id)),
+                        ..AuraConfig::default()
+                    },
+                    self_only: true,
+                    number_of_ticks: (hot.duration() / tick_length) as i32,
+                    tick_length,
+                    ..DotConfig::default()
+                },
+                ..SpellConfig::default()
+            },
+        );
+        sim.make_proc_trigger_aura(
+            unit,
+            &ProcTrigger {
+                name: "Blessed Recovery - Damage Taken".to_string(),
+                callback: CallbackMask::ON_SPELL_HIT_TAKEN,
+                outcome: HitOutcome::LANDED,
+                require_damage_dealt: true,
+                ..ProcTrigger::default()
             },
         );
     }

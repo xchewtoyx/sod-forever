@@ -581,6 +581,17 @@ impl HealBook {
             fight.heal_on_tank(false);
             if let (true, Some(heal)) = (crit, channel) {
                 Self::shield_crit(fight, heal, gross, true);
+                if heal.tick_uses_direct_mods {
+                    let result = super::SpellResult {
+                        armor_multiplier: 0.0,
+                        target: Side::Player,
+                        attacker: caster,
+                        outcome: OUTCOME_CRIT,
+                        damage: gross,
+                        threat: 0.0,
+                    };
+                    fight.on_heal_dealt(spell, &result);
+                }
             }
         }
     }
@@ -739,7 +750,7 @@ impl<A: Agent> Fight<A> {
     }
 
     /// Count an already resolved heal with the recipient's own overhealing and metrics.
-    fn deal_fixed_heal(&mut self, spell: SpellId, amount: f64, crit: bool) {
+    pub(crate) fn deal_fixed_heal(&mut self, spell: SpellId, amount: f64, crit: bool) {
         let target = Side::Player.index();
         let (amount, overhealing) = self.landed_healing(spell, amount.max(0.0));
         let result = super::SpellResult {

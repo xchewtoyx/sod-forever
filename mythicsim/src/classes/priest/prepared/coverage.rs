@@ -44,11 +44,13 @@ const EFFECTS: &[&str] = &[
     // MythicSim's healer sims (Rust only, checked against the client rows, not Go).
     "heals",
     "priest_heal_talents",
+    "blessed_recovery",
 ];
 
 /// Go registers Inner Focus (talents_discipline.go) and Dark Sacrifice (dark_sacrifice.go)
 /// without a class mask, so they are known by their client spell IDs.
 const INNER_FOCUS: i32 = 14751;
+const BLESSED_RECOVERY_HOT: i32 = 27813;
 const DARK_SACRIFICE: std::ops::RangeInclusive<i32> = 1277324..=1277328;
 
 /// The effect kind whose implementation executes a Priest spell.
@@ -60,6 +62,7 @@ fn spell_capability(spell: &Spell) -> Option<&'static str> {
         }
         return match id.spell_id {
             INNER_FOCUS => Some("inner_focus"),
+            BLESSED_RECOVERY_HOT if spell.dot.is_some() => Some("blessed_recovery"),
             spell_id if DARK_SACRIFICE.contains(&spell_id) && spell.dot.is_some() => {
                 Some("dark_sacrifice")
             }
@@ -119,6 +122,9 @@ fn claims(effect: &Effect) -> Vec<(&'static str, &str)> {
         Effect::Shadowform { aura, .. }
         | Effect::InnerFocus { aura, .. }
         | Effect::DarkSacrifice { aura, .. } => vec![("player", aura)],
+        Effect::BlessedRecovery {
+            damage_taken_aura, ..
+        } => vec![("player", damage_taken_aura)],
         _ => Vec::new(),
     }
 }

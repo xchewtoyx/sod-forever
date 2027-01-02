@@ -307,14 +307,14 @@ fn whole_level_26_and_35_builds_run() {
 #[test]
 fn unsupported_talents_are_still_refused_by_name() {
     let error = simulate(
-        request(26, "-01", &[cast(MIND_BLAST)], 1)
+        request(26, "-001", &[cast(MIND_BLAST)], 1)
             .to_string()
             .as_bytes(),
     )
     .err()
     .unwrap();
     assert_eq!(error.code, "unsupported_talents");
-    assert_eq!(error.message, "unsupported talents: Improved Renew");
+    assert_eq!(error.message, "unsupported talents: Holy Specialization");
 }
 
 fn levelling(level: u32, talents: &str, targets: u32, seconds: u32) -> Response {
@@ -928,4 +928,112 @@ fn discipline_level_30_and_40_builds_run() {
     let l40 = simulate(healer(40, "005302031330011531", &[cast(10060), cast(6065), cast(1240720), cast(10915)], 20).to_string().as_bytes()).unwrap();
     assert_eq!((l30.dps, l40.dps), (Some(0.0), Some(0.0)));
     assert!(l30.hps.unwrap() > 0.0 && l40.hps.unwrap() > l30.hps.unwrap());
+}
+
+/// Twilight Focus resists pushback on cast-time heals (23/47/70%) when taking enemy swings.
+#[test]
+fn twilight_focus_resists_pushback_on_heals() {
+    let casts = |rank: u32| {
+        let req = swinging(healer(60, &format!("-{rank}"), &[cast(10917)], 60), 100.0, 1);
+        number(&action(&fight(&req, &[]), 10917)["casts"])
+    };
+    let mut prev = casts(0);
+    for rank in 1..=3 {
+        let c = casts(rank);
+        assert!(c > prev, "twilight focus heal casts r{rank}: {c} <= {prev}");
+        prev = c;
+    }
+}
+
+/// Improved Renew (+5/10/15% Renew) and Spell Warding (-2/4/6/8/10% all magic damage taken).
+#[test]
+fn improved_renew_and_spell_warding_scale_by_rank() {
+    let renew_tick = |rank: u32| {
+        let mut req = healer(60, &format!("-0{rank}"), &[once(10929)], 10);
+        req["fight_length"] = json!(20);
+        let res = fight(&req, &[]);
+        let t = heal_target(&res, 10929);
+        number(&t["noncritHealingTicks"]["total"]) / number(&t["noncritHealingTicks"]["count"])
+    };
+    let r0 = renew_tick(0);
+    for rank in 1..=3 {
+        assert_near(renew_tick(rank) / r0, 1.0 + 0.05 * rank as f64, 1e-4, "improved renew");
+    }
+    for rank in 0..=5 {
+        let prep = prepare_as(&healer(60, &format!("-320{rank}"), &[cast(10917)], 1), |_| {});
+        let taken = &prep.player.pseudo_stats.school_damage_taken_multiplier;
+        assert_near(taken.physical, 1.0, 1e-9, "physical unchanged");
+        let want = 1.0 - 0.02 * rank as f64;
+        for (name, got) in [
+            ("holy", taken.holy), ("fire", taken.fire), ("nature", taken.nature),
+            ("frost", taken.frost), ("shadow", taken.shadow), ("arcane", taken.arcane),
+        ] {
+            assert_near(got, want, 1e-6, &format!("spell warding {name} r{rank}"));
+        }
+    }
+}
+
+/// Blessed Recovery heals 8/17/25% of damage taken over 6s on crits or hits >30% max health,
+/// keeping its tick timer and carrying over remaining healing even on hits faster than 2s.
+#[test]
+fn blessed_recovery_heals_on_crits_and_heavy_hits_with_carryover() {
+    let run = |rank: u32, swing_dmg: f64, speed: f64, seconds: u32| {
+        let mut req = swinging(healer(60, &format!("-320500{rank}"), &[cast(10917)], 30), swing_dmg, 2);
+        req["target_swing"]["speed"] = json!(speed);
+        req["fight_length"] = json!(seconds);
+        let res = fight(&req, &[]);
+        let t = heal_target(&res, 27813);
+        let heals = number(&t["healing"]) + number(&t["overhealing"]);
+        let procs = super::warrior_tests::procs(&res, 27813, 30.0);
+        let dtps = number(&player(&res)["dtps"]["avg"]);
+        (heals / (30.0 * f64::from(seconds)), procs, dtps)
+    };
+    let (h0, p0, _) = run(0, 2000.0, 2.0, 20);
+    assert_eq!((h0, p0), (0.0, 0.0));
+    let (h1, p1, _) = run(1, 2000.0, 2.0, 20);
+    let (h2, p2, _) = run(2, 2000.0, 2.0, 20);
+    let (h3, p3, _) = run(3, 2000.0, 2.0, 20);
+    assert!(p1 >= 250.0 && p2 == p1 && p3 == p1, "heavy hit trigger count: {p1}/{p2}/{p3}");
+    assert_near(h2 / h1, 17.0 / 8.0, 0.02, "blessed recovery r2/r1");
+    assert_near(h3 / h1, 25.0 / 8.0, 0.02, "blessed recovery r3/r1");
+    // Hits faster than the 2s tick must keep ticking and pay out >90% of the 25% pool over 60s.
+    let mut prev_hps = 0.0;
+    for speed in [2.0, 1.9, 1.5, 1.0] {
+        let (hps, _, dtps) = run(3, 2000.0, speed, 60);
+        assert!(hps > prev_hps && hps > 0.22 * dtps, "fast hit speed {speed}: hps {hps} vs dtps {dtps}");
+        prev_hps = hps;
+    }
+    let (hs3, ps3, _) = run(3, 100.0, 2.0, 20);
+    assert!(hs3 > 0.0 && ps3 > 0.0 && ps3 < p3, "small swing crit triggers: {ps3} vs {p3}");
+}
+
+/// Inspiration grants +8/17/25% Armor for 15s on every non-periodic crit heal (1:1 on
+/// back-to-back Flash Heal and 3-bolt Penance crits, never on Renew), lowering DTPS.
+#[test]
+fn inspiration_procs_on_every_non_periodic_crit_heal_and_lowers_dtps() {
+    let run = |rank: u32, spell_id: u32| {
+        let mut req = swinging(healer(60, &format!("005305031300001-3205000{rank}"), &[cast(spell_id)], 40), 1000.0, 2);
+        req["fight_length"] = json!(20);
+        let res = fight_as(&req, |proto| {
+            let mut stats = [0.0; 14];
+            stats[13] = 14.0 * 200.0;
+            proto["raid"]["parties"][0]["players"][0]["bonusStats"] = json!({"stats": stats});
+        });
+        let heal = heal_target(&res, spell_id);
+        let crits = number(&heal["crits"]) + number(&heal["critTicks"]);
+        let buffs = super::warrior_tests::procs(&res, 14893, 40.0);
+        (crits, buffs, number(&player(&res)["dtps"]["avg"]))
+    };
+    let (c0, b0, mut prev_dtps) = run(0, 10917);
+    assert!(c0 > 100.0 && b0 == 0.0);
+    for rank in 1..=3 {
+        let (crits, buffs, dtps) = run(rank, 10917);
+        assert_eq!(buffs, crits, "Flash Heal 1:1 Inspiration r{rank}");
+        assert!(dtps < prev_dtps, "Inspiration DTPS r{rank}: {dtps} >= {prev_dtps}");
+        prev_dtps = dtps;
+        let (pc, pb, _) = run(rank, 1316995);
+        assert!(pc >= 120.0 && pb == pc, "Penance 3-bolt 1:1 Inspiration r{rank}");
+    }
+    let (rc, rb, _) = run(3, 10929);
+    assert!(rc > 0.0 && rb == 0.0, "Renew HoT must not proc Inspiration");
 }

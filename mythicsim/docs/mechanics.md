@@ -4620,3 +4620,18 @@ as healing.
   60), reported under spell `431624`'s `shielding`.
 - Power Infusion (10060) grants +20% spell damage and healing for 15 seconds on a 3 minute
   cooldown and applies to the Priest as well as any target under Forever rules.
+
+### Holy Priest defensive and pushback talents
+
+- Twilight Focus (14913) adds 23/47/70% pushback resistance to both cast-time Priest
+  damage spells and cast-time Priest heals (`SpellFlag::PUSHBACK` under Forever rules).
+- Spell Warding (27900) multiplies incoming spell damage across all six magic schools
+  (Holy, Fire, Nature, Frost, Shadow, and Arcane) by 0.98/0.96/0.94/0.92/0.90 under
+  Forever rules. Physical swings from `target_swing` are unaffected.
+- Blessed Recovery (27811, HoT 27813) triggers immediately when the Priest takes a melee
+  or ranged critical strike or a single hit above 30% of maximum health, healing
+  8/17/25% of the damage taken over 6 seconds (3 ticks every 2 seconds) and carrying any
+  remaining healing pool into refreshes.
+- Inspiration (14892, buff 14893) triggers immediately on every non-periodic critical heal
+  (including all three Penance bolts, excluding Renew ticks), increasing Armor by
+  8/17/25% for 15 seconds.
