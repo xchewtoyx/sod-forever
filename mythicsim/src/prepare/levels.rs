@@ -86,6 +86,7 @@ pub(crate) struct Character {
     /// The spell ids its spellbook holds, when the export carried them.
     pub known_spells: Option<BTreeSet<i32>>,
     pub explicit_spellbook: bool,
+    pub trained_armor: bool,
     /// Its character sheet, when the export carried it.
     pub sheet: Option<Sheet>,
     /// What its sheet says about the numbers the engine has for level 60 only ([`calibrate`]).
@@ -206,6 +207,7 @@ impl Character {
             level,
             known_spells: (!spells.is_empty()).then_some(spells),
             explicit_spellbook: false,
+            trained_armor: false,
             sheet: player
                 .message("character_sheet")
                 .and_then(Sheet::from_message),

@@ -133,6 +133,7 @@ fn simulate(input: &[u8]) -> Result<Response, Error> {
         auto_attack,
         explicit_spellbook,
         sheet.is_some(),
+        request.armor.is_some(),
     )?;
     match simulate_prepared_gated(&prepared)
         .map_err(|error| Error::new("simulation", error.to_string()))?

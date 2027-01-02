@@ -362,6 +362,7 @@ mod tests {
             auto_attack,
             false,
             true,
+            false,
         )
         .unwrap();
         let stats = prepared.player.stats.clone();
@@ -426,6 +427,7 @@ mod tests {
             auto_attack,
             false,
             true,
+            false,
         )
         .unwrap();
         move |name| prepared.player.stats.get(name).copied().unwrap_or_default()
@@ -504,6 +506,7 @@ mod tests {
                         auto_attack,
                         false,
                         true,
+                        false,
                     )
                     .unwrap()
                     .player
