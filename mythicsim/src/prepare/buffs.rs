@@ -157,16 +157,61 @@ impl Meta {
         .value(talent_points)
     }
 
+    /// Each Mana Tide Totem cast rank paired with its periodic mana buff rank.
+    const MANA_TIDE_RANKS: [(i32, i32); 4] = [
+        (16190, 16191),
+        (17354, 17355),
+        (17359, 17360),
+        (1325256, 1325257),
+    ];
+
+    /// Resolve Mana Tide Totem to the rank this character knows: for a Shaman under Forever
+    /// rules, pair the highest known cast rank (`known_spells` or level) with its buff row; for
+    /// another class (an external party Shaman), keep `known_buff_rank` by level.
+    pub(crate) fn mana_tide_meta(rules: Rules, is_shaman: bool) -> Meta {
+        let tide = generated::MANA_TIDE_TOTEMS;
+        if rules != Rules::Forever {
+            return tide;
+        }
+        if is_shaman {
+            let casts: Vec<&Spell> = Self::MANA_TIDE_RANKS
+                .iter()
+                .map(|&(cast, _)| must_find(cast))
+                .collect();
+            let cast =
+                super::levels::known_rank(&casts).map_or(Self::MANA_TIDE_RANKS[0].0, |r| r.id);
+            let buff = Self::MANA_TIDE_RANKS
+                .iter()
+                .find(|&&(c, _)| c == cast)
+                .map_or(Self::MANA_TIDE_RANKS[0].1, |&(_, b)| b);
+            return Meta {
+                spell: buff,
+                cast: Some(cast),
+                ..tide
+            };
+        }
+        let buff = super::levels::known_buff_rank(tide.spell);
+        let cast = Self::MANA_TIDE_RANKS
+            .iter()
+            .find(|&&(_, b)| b == buff)
+            .map(|&(c, _)| c)
+            .or(tide.cast);
+        Meta {
+            spell: buff,
+            cast,
+            ..tide
+        }
+    }
+
     /// Use the same amount and conversion order for the caster, party and stat checks.
-    pub(crate) fn mana_tide_mp5(rules: Rules) -> f64 {
-        let tide = &generated::MANA_TIDE_TOTEMS;
+    pub(crate) fn mana_tide_mp5(rules: Rules, is_shaman: bool) -> f64 {
+        let tide = Self::mana_tide_meta(rules, is_shaman);
         if rules != Rules::Forever {
             return tide.known_value(0);
         }
-        let spell = super::levels::known_buff_rank(tide.spell);
         let mut options = tide.options(0);
-        options.amount_as = forever_amounts(spell);
-        dry_run(must_find(spell), options).applied[0].value
+        options.amount_as = forever_amounts(tide.spell);
+        dry_run(must_find(tide.spell), options).applied[0].value
     }
 
     /// Go `Meta.Duration`.
@@ -243,7 +288,7 @@ impl Meta {
     }
 
     /// [`Meta::aura`] at this meta's own row, with no rank resolved.
-    fn aura_at_rank(
+    pub(super) fn aura_at_rank(
         &self,
         sim: &mut Sim,
         unit: UnitId,

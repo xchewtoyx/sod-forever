@@ -28,7 +28,7 @@ use super::super::Refusal;
 use super::generated::{
     ATIESH_DRUID, ATIESH_MAGE, ATIESH_PRIEST, ATIESH_WARLOCK, BATTLE_SHOUT, GRACE_OF_AIR_TOTEM,
     GREATER_BLESSING_OF_LIGHT, INNERVATES, JUDGEMENT_OF_LIGHT, JUDGEMENT_OF_WISDOM,
-    LEADER_OF_THE_PACK, MANA_TIDE_TOTEMS, MOONKIN_AURA, POWER_INFUSIONS, SUNDER_ARMOR,
+    LEADER_OF_THE_PACK, MOONKIN_AURA, POWER_INFUSIONS, SUNDER_ARMOR,
     WINDFURY_TOTEM,
 };
 use super::paladin;
@@ -187,7 +187,11 @@ pub(crate) fn drive_mana_tide_totems(
     party: &Message,
 ) -> Result<(), Refusal> {
     // The initial delay is read after finalize, and only by a fight.
-    let aura = MANA_TIDE_TOTEMS.aura(&mut env.sim, unit, false, 0, 0.0);
+    let tide = super::Meta::mana_tide_meta(
+        env.sim.rules,
+        env.sim.character(unit).class == "ClassShaman",
+    );
+    let aura = tide.aura_at_rank(&mut env.sim, unit, false, 0, 0.0);
     env.post_finalize
         .push(Rc::new(move |env: &mut Environment| {
             let activation = external_cooldowns::mana_tide_activation(env);

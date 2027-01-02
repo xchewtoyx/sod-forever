@@ -659,20 +659,30 @@ impl Shaman {
         );
     }
 
-    /// Forever's Mental Quickness (30812) turns Intellect into spell damage.
+    /// Forever's Mental Quickness (30812) turns Intellect into spell damage and healing.
+    /// The Go reference tracks only the spell damage aura.
     fn apply_mental_quickness(&self, sim: &mut Sim, unit: UnitId) {
         let points = self.talent("mental_quickness");
         if points == 0 {
             return;
         }
-        sim.unit_mut(unit).sdm.add_stat_dependency(
+        let data = &spell_data().mental_quickness;
+        let rules = sim.rules;
+        let sdm = &mut sim.unit_mut(unit).sdm;
+        sdm.add_stat_dependency(
             Stat::Intellect,
             Stat::SpellDamage,
-            spell_data()
-                .mental_quickness
-                .effect(dbcenums::A_MOD_SPELL_DAMAGE_OF_STAT_PERCENT, 126)
+            data.effect(dbcenums::A_MOD_SPELL_DAMAGE_OF_STAT_PERCENT, 126)
                 .fraction_at(points),
         );
+        if rules == Rules::Forever {
+            sdm.add_stat_dependency(
+                Stat::Intellect,
+                Stat::HealingPower,
+                data.effect(dbcenums::A_MOD_SPELL_HEALING_OF_STAT_PERCENT, 3)
+                    .fraction_at(points),
+            );
+        }
     }
 
     fn apply_shamanistic_focus(&self, sim: &mut Sim, unit: UnitId) {
