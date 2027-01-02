@@ -8,11 +8,277 @@ use super::warrior_tests::{
     swings, taken,
 };
 use super::*;
+use forever_engine::contracts::prepared_v2::{Effect, PreparedV2, Spell};
 use serde_json::json;
 
 const JUDGEMENT: u32 = 20271;
 /// Flurry Axe.
 const ONE_HANDER: u32 = 871;
+
+const HOLY_TREE: &str = "55325215222121251";
+const HOLY_HEALS: [i32; 3] = [10329, 19943, 25903];
+
+fn holy_request(tree: &str) -> Value {
+    json!({
+        "class": "paladin", "spec": "holy", "level": 60, "fight_length": 45, "iterations": 10,
+        "talents_string": format!("{tree}-5-"), "rotation": [cast(19943)]
+    })
+}
+
+fn holy_rank(slot: usize, rank: usize) -> PreparedV2 {
+    let mut tree = HOLY_TREE.as_bytes().to_vec();
+    tree[slot] = b'0' + rank as u8;
+    if slot == 3 && rank < 2 {
+        tree[7] = b'0'; // Illumination needs 2/2 Reverence.
+    }
+    if slot == 13 && rank == 0 {
+        tree[14] = b'0'; // Boundless Light and Light's Vigil need Holy Shock.
+        tree[16] = b'0';
+    }
+    let request = holy_request(std::str::from_utf8(&tree).unwrap());
+    prepare(&serde_json::from_value(request).unwrap()).unwrap()
+}
+
+fn holy_spell(build: &PreparedV2, id: i32) -> Option<&Spell> {
+    build.player.spells.iter().find(|spell| {
+        spell
+            .action_id
+            .as_ref()
+            .is_some_and(|action| action.spell_id == id)
+    })
+}
+
+fn holy_effect<'a>(build: &'a PreparedV2, kind: &str) -> Option<&'a Effect> {
+    build.effects.iter().find(|effect| effect.kind() == kind)
+}
+
+fn holy_curve(slot: usize, name: &str, expected: &[f64], value: impl Fn(&PreparedV2) -> f64) {
+    for (rank, &expected) in expected.iter().enumerate() {
+        assert_near(
+            value(&holy_rank(slot, rank)),
+            expected,
+            1e-7,
+            &format!("{name} rank {rank}"),
+        );
+    }
+}
+
+#[test]
+fn holy_passive_talents_follow_foreverdb_curves() {
+    for id in HOLY_HEALS {
+        holy_curve(2, "Healing Light", &[1.0, 1.04, 1.08, 1.12], |build| {
+            holy_spell(build, id).unwrap().damage_multiplier_additive
+        });
+        holy_curve(
+            15,
+            "Holy Power",
+            &[0.0, 0.10, 0.20, 0.30, 0.40, 0.50],
+            |build| holy_spell(build, id).unwrap().crit_multiplier_additive,
+        );
+    }
+    holy_curve(3, "Reverence", &[0.0, 0.15, 0.30], |build| {
+        build.player.pseudo_stats.spirit_regen_rate_casting
+    });
+    for id in [10314, 10318] {
+        holy_curve(5, "Purifying Power", &[1.0, 0.83, 0.67], |build| {
+            holy_spell(build, id).unwrap().cd_multiplier
+        });
+        holy_curve(9, "Divine Precision", &[0.0, 4.0, 8.0], |build| {
+            holy_spell(build, id).unwrap().bonus_hit_percent
+        });
+    }
+    holy_curve(14, "Boundless Light", &[0.0, 15.0, 30.0], |build| {
+        let bonus = holy_spell(build, 25903).unwrap().bonus_crit_percent;
+        let Some(Effect::OathOfLight {
+            boundless_light_crit,
+            ..
+        }) = holy_effect(build, "oath_of_light")
+        else {
+            panic!("missing Oath of Light");
+        };
+        assert_eq!(bonus, *boundless_light_crit);
+        bonus
+    });
+}
+
+#[test]
+fn holy_triggered_talents_follow_foreverdb_curves() {
+    holy_curve(
+        7,
+        "Illumination",
+        &[0.0, 0.2, 0.4, 0.6, 0.8, 1.0],
+        |build| match holy_effect(build, "illumination") {
+            Some(Effect::Illumination {
+                proc_chance,
+                refund,
+                ..
+            }) => {
+                assert_eq!(*refund, 0.70);
+                *proc_chance
+            }
+            _ => 0.0,
+        },
+    );
+    holy_curve(
+        10,
+        "Infusion of Light",
+        &[0.0, -0.5, -1.0],
+        |build| match holy_effect(build, "holy_light_haste") {
+            Some(Effect::HolyLightHaste {
+                on_crit,
+                cast_time_ns,
+                aura,
+                ..
+            }) => {
+                assert!(*on_crit);
+                let buff = build
+                    .player
+                    .auras
+                    .iter()
+                    .find(|buff| buff.label == *aura)
+                    .unwrap();
+                assert_eq!(buff.duration_ns, 15_000_000_000);
+                *cast_time_ns as f64 / 1e9
+            }
+            _ => 0.0,
+        },
+    );
+    holy_curve(12, "Consecrated Ground", &[1.0, 1.05, 1.10], |build| {
+        let Some(Effect::Consecration {
+            consecrated_ground, ..
+        }) = holy_effect(build, "consecration")
+        else {
+            panic!("missing Consecration");
+        };
+        consecrated_ground
+            .as_ref()
+            .map_or(1.0, |mark| mark.multiplier)
+    });
+}
+
+#[test]
+fn holy_active_talents_unlock_their_spells() {
+    for (slot, kind, id) in [
+        (6, "divine_favor", 20216),
+        (11, "oath_of_light", 1328548),
+        (13, "holy_shock", 1311606),
+        (16, "lights_vigil_ally", 1310911),
+    ] {
+        let absent = holy_rank(slot, 0);
+        assert!(holy_spell(&absent, id).is_none(), "{kind} rank 0 spell");
+        assert!(holy_effect(&absent, kind).is_none(), "{kind} rank 0 effect");
+        let learned = holy_rank(slot, 1);
+        assert!(holy_spell(&learned, id).is_some(), "{kind} rank 1 spell");
+        match holy_effect(&learned, kind).unwrap() {
+            Effect::DivineFavor { crit, spells, .. } => {
+                assert_eq!(*crit, 100.0);
+                assert_eq!(
+                    spells,
+                    &[
+                        "holy_light",
+                        "flash_of_light",
+                        "holy_shock_heal",
+                        "holy_shock"
+                    ]
+                );
+            }
+            Effect::OathOfLight {
+                aura,
+                holy_light,
+                flash_of_light,
+                holy_shock,
+                ..
+            } => {
+                assert_eq!(
+                    [*holy_light, *flash_of_light, *holy_shock],
+                    [600.0, 350.0, 600.0]
+                );
+                let buff = learned
+                    .player
+                    .auras
+                    .iter()
+                    .find(|buff| buff.label == *aura)
+                    .unwrap();
+                assert_eq!(buff.duration_ns, 3_600_000_000_000);
+            }
+            Effect::HolyShock { ranks } => {
+                assert_eq!(
+                    (ranks[0].spell_id, ranks[0].min, ranks[0].max),
+                    (id, 128.0, 140.0)
+                );
+                assert!(holy_spell(&absent, 1311605).is_none());
+                let damage = holy_spell(&learned, id).unwrap();
+                let heal = holy_spell(&learned, 1311605).unwrap();
+                assert_eq!(damage.cd.as_ref().unwrap().duration_ns, 10_000_000_000);
+                assert_eq!(
+                    damage.cd.as_ref().unwrap().timer,
+                    heal.cd.as_ref().unwrap().timer
+                );
+                let Some(Effect::PaladinHeals { ranks, .. }) =
+                    holy_effect(&learned, "paladin_heals")
+                else {
+                    panic!("missing Holy Shock heal");
+                };
+                let heal = ranks.iter().find(|rank| rank.spell_id == 1311605).unwrap();
+                assert_eq!([heal.min.round(), heal.max.round()], [264.0, 284.0]);
+            }
+            Effect::LightsVigilAlly { ranks } => {
+                assert_eq!(ranks.len(), 3);
+                for (rank, (average, cost)) in
+                    ranks
+                        .iter()
+                        .zip([(334.0, 585), (500.0, 800), (704.0, 1070)])
+                {
+                    assert_eq!(rank.average, average);
+                    assert_eq!(rank.players, 5);
+                    let buff = learned
+                        .player
+                        .auras
+                        .iter()
+                        .find(|buff| buff.label == rank.aura)
+                        .unwrap();
+                    assert_eq!(buff.duration_ns, 30_000_000_000);
+                    let spell = holy_spell(&learned, rank.spell_id).unwrap();
+                    assert_eq!(spell.cost.as_ref().unwrap().base_cost, cost);
+                }
+            }
+            _ => panic!("unexpected effect for {kind}"),
+        }
+    }
+}
+
+#[test]
+fn level_60_holy_build_runs_in_forever_sim() {
+    let mut request = holy_request(HOLY_TREE);
+    request["rotation"] = json!([
+        cast(20216),
+        cast_if(
+            1311595,
+            json!({"not": {"val": {"auraIsActive": {"auraId": {"spellId": 1311597}}}}})
+        ),
+        cast(25903),
+        cast(19943),
+    ]);
+    for entry in request["rotation"].as_array_mut().unwrap() {
+        entry["action"]["castSpell"]["target"] = json!({"type": "Self"});
+    }
+    let run = |request: &Value| simulate(&serde_json::to_vec(request).unwrap());
+    let output = run(&request).unwrap();
+    assert!(output.hps.is_some_and(|hps| hps > 0.0));
+    for id in [20216, 1311595, 25903] {
+        assert!(
+            output
+                .casts
+                .iter()
+                .any(|cast| cast.spell_id == id && cast.casts > 0),
+            "missing {id}"
+        );
+    }
+    request["talents_string"] = json!(format!("{HOLY_TREE}-41-"));
+    let refusal = run(&request).err().expect("Redoubt remains unsupported");
+    assert_eq!(refusal.code, "unsupported_talents");
+    assert!(refusal.message.contains("Redoubt"));
+}
 
 /// A level, a two-hander for it, and the ranks known there.
 struct Case {
@@ -764,8 +1030,8 @@ fn whole_retribution_builds_run() {
     }
 }
 
-/// The builds of `fixtures/paladin_builds.py`, ForeverDB's at 60, through the engine because
-/// `forever-sim` refuses their Holy and Protection talents. The script ranks them, in raid gear.
+/// The builds of `fixtures/paladin_builds.py`, ForeverDB's at 60, through the engine.
+/// Some use Protection talents the compact CLI still refuses.
 #[test]
 fn foreverdbs_retribution_builds_run() {
     let case = &CASES[1];

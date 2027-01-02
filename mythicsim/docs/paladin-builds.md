@@ -10,7 +10,8 @@ tuned to it.
 python3 fixtures/paladin_builds.py --engine mythicsim/target/release/forever-engine
 ```
 
-It uses `forever-engine sim`, because `forever-sim` refuses the builds' Holy and Protection talents.
+It uses `forever-engine sim`. The compact `forever-sim` now accepts Holy talents, but Protection
+talents outside the existing allowlist are still refused pending the Protection follow-up (PR 2).
 `paladin_tests.rs` runs the same six builds in CI.
 
 ## Level 60
