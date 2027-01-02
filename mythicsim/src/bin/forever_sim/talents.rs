@@ -265,8 +265,21 @@ const SUPPORTED: &[u32] = &[
     113563, // Shifting Power
     105335, // Spiritual Focus, without pushback on its heals (docs/mechanics.md)
     113630, // Divine Strength
+    105333, // Healing Light
+    110871, // Reverence
     105334, // Improved Seals
+    105327, // Purifying Power
+    105325, // Divine Favor
+    105329, // Illumination
     105704, // Holy Conduit
+    105324, // Divine Precision
+    110873, // Infusion of Light
+    105330, // Oath of Light
+    110872, // Consecrated Ground
+    105323, // Holy Shock
+    113631, // Boundless Light
+    105321, // Holy Power
+    105320, // Light's Vigil
     105332, // Divine Intellect
     105638, // Precision
     105707, // Deflection

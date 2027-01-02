@@ -1925,8 +1925,8 @@ the Go goldens and exporter uses. The departures:
   Specialization 15/30% and 50/100%, Improved Righteous Fury 3/6/9%, Iron Creed 10-30% and
   2-6%, Boundless Light 15/30% Holy Shock heal crit. Oath of Light is a castable spell (below), and
   Boundless Light holds on a Holy Shock heal only while the Oath is not on the heal target;
-  Light's Vigil, now friendly only, refuses a rotation that reaches it, since its party
-  heal is not modelled yet; Shieldsworn's spell block, Stoicism and Turn Evil change nothing
+  Light's Vigil is friendly only and its party heal is modelled for Holy Paladins;
+  other specs cannot cast it. Shieldsworn's spell block, Stoicism and Turn Evil change nothing
   the sim models. Holy Binding (1328569) takes Binding Heal's field: a healer Priest's Flash Heal
   heals the priest for half its gross amount under spell 1328570. The copy inherits the amount
   of a critical Flash Heal, counts as a hit, and has its own overhealing. Binding Heal's ranks leave the tree.
@@ -2179,13 +2179,13 @@ the Go goldens and exporter uses. The departures:
   which it stacks with. It stands in the water totem slot: its cast ends a Healing Stream Totem
   and its heals over time, and a Healing Stream Totem cast ends it, so a rotation recasts neither
   while the other stands. A cast takes no target. Light's Vigil on an ally (rank 3, 1311595 at
-  level 60; push 113554, the Holy Paladin healer sim) costs the row's 1,340 mana on a 1.5 second
+  level 60; push 113554, the Holy Paladin healer sim) now costs 1,070 mana on a 1.5 second
   cast with a 6 second cooldown and puts a 30 second vigil on the player, one at a time; the next
   Holy Shock heal on the player spends it, triggers no cooldown and heals the player and the four
   others of the party for 704 plus 0.143 of healing power, each with its own roll and crit (Holy
   Power's crit healing reaches it and a group heal's overhealing share comes off; Healing Light
-  does not, as its mask omits the vigil, and Illumination does not, since the heal has no cost
-  to refund). The enemy strike and the refund are gone. Any other build's rotation that casts it is
+  does not, as its mask omits the vigil). Illumination uses the originating cast's base cost
+  for refunds. The enemy strike and its old refund are gone. Any other build's rotation that casts it is
   refused as before. The prepared effects are `mana_tide_totem` and `lights_vigil_ally`
   (`tests/healer_talents.rs`).
 - Chance on hit items with no stated rate, a MythicSim assumption: Blizzard states no rate for
@@ -4009,6 +4009,33 @@ Mana Tide Totem restores 25% more at each rank for both the caster and the party
 The existing MP5 model converts the increased amount without intermediate rounding.
 
 ### Holy Paladin
+
+#### Holy Paladin talents
+
+These talents are accepted by the compact `forever-sim` CLI. Rank tests use
+[ForeverDB's talent data](https://foreverdb.net/data/classes.json).
+
+| Talent | Modelled effect |
+| --- | --- |
+| Healing Light | Holy Light, Flash of Light and Holy Shock heal for 4/8/12% more. |
+| Reverence | Retains 15/30% of Spirit mana regeneration while casting. |
+| Purifying Power | Exorcism and Holy Wrath cooldowns are 17/33% shorter. Cleanse and Purify and their 10/20% mana savings are not modelled. |
+| Divine Favor | The next Holy Light, Flash of Light or Holy Shock after activation gains 100 percentage points of crit chance. |
+| Illumination | Eligible heal crits have a 20/40/60/80/100% chance to return 70% of base mana cost, including Light's Vigil via its paid cast. |
+| Divine Precision | Adds 4/8 percentage points of hit to the affected Holy spells. The 10/20% reduction to silence duration is not modelled. |
+| Infusion of Light | Holy Shock and Flash of Light crits shorten every Holy Light cast by 0.5/1.0 seconds for 15 seconds. |
+| Oath of Light | One ally gets level-scaled heal bonuses for an hour: at level 60, +600 Holy Light, +350 Flash of Light and +600 Holy Shock. The level-60 Holy model assigns 40% of heals to the Oath holder. |
+| Consecrated Ground | Holy damage is 5/10% higher against the first four stationary targets marked by Consecration. |
+| Holy Shock | Unlocks damage and healing casts with a shared 10-second cooldown. Rank-one healing rolls 264-284 rounded, before modifiers. |
+| Boundless Light | Holy Shock heals gain 15/30 percentage points of crit chance only on allies without the Paladin's Oath. |
+| Holy Power | Increases the critical healing bonus by 10/20/30/40/50%, making crits 155/160/165/170/175% of normal heals. |
+| Light's Vigil | In Holy spec, applies a 30-second Vigil. The next Holy Shock heal on that ally resets its cooldown and heals the five-player party. Only one Vigil is active at a time. |
+
+Holy Shock rank-one damage remains 128-140, versus ForeverDB's tooltip of 129-139.
+The pinned `spells.jsonl` row 1311606 has no damage base points or variance, and
+`spell-effects.jsonl` supplies no replacement. The older row 1311604 has base 134
+and variance 0.07547 (about 128.94-139.06), consistent with the rounded tooltip,
+but does not establish the active row's bounds.
 
 The [December 15 announcement](https://us.forums.blizzard.com/en/wow/t/2447984/1)
 doubles the four base Holy Shock heals before healing power, keeping their
