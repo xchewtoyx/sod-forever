@@ -1746,6 +1746,10 @@ pub struct HealSpell {
     /// heal over time ranks is up (Idol of Rejuvenation on Regrowth).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hot_bonus: Option<HotBonus>,
+    /// Whether the ticks of a channelled heal (Penance) use the spell's own direct damage
+    /// multipliers rather than periodic ones.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub tick_uses_direct_mods: bool,
     /// A healer's gear under Forever's rules: what each of the healer's heals over time up
     /// takes off this spell's cooldown when it is cast, in nanoseconds (Idol of Synthesis on
     /// Swiftmend).
@@ -1765,6 +1769,9 @@ pub struct CritAbsorb {
     /// time never does.
     #[serde(default, skip_serializing_if = "is_false")]
     pub ticks: bool,
+    /// Maximum absorb per shield, when positive (Divine Aegis caps at 20 * caster level).
+    #[serde(default, skip_serializing_if = "is_zero_f64")]
+    pub cap: f64,
 }
 
 /// A direct heal's bonus while a heal over time of the healer is up.

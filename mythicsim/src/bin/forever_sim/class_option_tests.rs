@@ -24,11 +24,10 @@ pub(super) fn gained(class: &str, level: u32, options: &Value, stat: &str) -> f6
     let stat_of = |options: Value| {
         let request = caster(class, level, 0, options);
         let request: translate::Request = serde_json::from_value(request).unwrap();
+        let armor = request.armor.is_some();
         let (request, auto_attack) = request.to_protojson().unwrap();
         let bytes = serde_json::to_vec(&request).unwrap();
-        let prepared =
-            forever_engine::levelling::prepare_request(&bytes, "forever-sim", auto_attack, false)
-                .unwrap();
+        let prepared = forever_engine::levelling::prepare_with_sheet(&bytes, "forever-sim", auto_attack, false, false, armor).unwrap();
         number(&serde_json::to_value(&prepared.player).unwrap()["stats"][stat])
     };
     stat_of(options.clone()) - stat_of(json!({}))

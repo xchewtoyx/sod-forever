@@ -31,9 +31,19 @@ the base branch. The remaining rows identify what to check before enabling each 
 | Mental Strength | 2/4/6/8/10% Intellect | Stat multiplier, comment says 3% per point |
 | Meditation | 17/33/50% | Casting regeneration |
 | Twilight Focus | 23/47/70% | Pushback resistance |
-| Improved Power Word: Shield | 7/14/20% | Healer absorb modifier only |
+| Improved Power Word: Shield | 7/14/20% | Healer and prepull absorb modifier |
 | Martyrdom | 50/100% | No Focused Casting proc |
 | Inner Focus | Free next spell, +25% crit on eligible spells | Activated aura |
+| Power in Light | +2/4/6/8/10% Smite and Penance on Holy Fire or SW:P | Matches, dynamic damage taken modifier |
+| Holy Precision | +6/12/18% Holy hit | Matches, Holy spell hit modifier |
+| Mental Agility | -3/7/10% Smite, Holy Fire, and instant spell cost | Matches, DPS and heal cost modifiers |
+| Improved Inner Fire | +15/30/45% Inner Fire armor, +4/8/12 charges | Added armor scaling under Forever rules; charges not tracked |
+| Improved Mana Burn | -0.5/1.0 s Mana Burn cast time | No sim effect, Mana Burn not registered |
+| Soul Warding | -4 s PW:S cooldown, -60% PW:S cost | Matches (push 115007), Weakened Soul party gating |
+| Penance | 3 bolts over 2 s (dmg or heal) | Matches; healer carries bolt class flags under Forever rules |
+| Renewed Hope | +2/4/6/8/10% crit, -1/2/3/4/5 s Weakened Soul | Matches, per-member Weakened Soul tracking |
+| Divine Aegis | 5/10/15% non-periodic crit heal absorb, cap 20*level | Matches, cap enforced under Forever rules |
+| Power Infusion | +20% spell damage and healing, 15 s / 3 min CD | Matches, applies to caster under Forever rules |
 
 ## Levelling from 10 to 26
 

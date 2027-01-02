@@ -2,7 +2,11 @@
 //! levels 10 to 60 and held against ForeverDB's per-rank text
 //! (<https://foreverdb.net/data/classes.json>, read 1 January 2027).
 
-use super::warrior_tests::{action, assert_near, cast, cast_if, fight, number, player, prepare_as};
+use super::druid_tests::stats;
+use super::warrior_tests::{
+    action, assert_near, cast, cast_if, fight, fight_as, number, player, prepare_as, rage,
+    swinging,
+};
 use super::*;
 use serde_json::json;
 
@@ -303,14 +307,14 @@ fn whole_level_26_and_35_builds_run() {
 #[test]
 fn unsupported_talents_are_still_refused_by_name() {
     let error = simulate(
-        request(26, "1", &[cast(MIND_BLAST)], 1)
+        request(26, "-01", &[cast(MIND_BLAST)], 1)
             .to_string()
             .as_bytes(),
     )
     .err()
     .unwrap();
     assert_eq!(error.code, "unsupported_talents");
-    assert_eq!(error.message, "unsupported talents: Power in Light");
+    assert_eq!(error.message, "unsupported talents: Improved Renew");
 }
 
 fn levelling(level: u32, talents: &str, targets: u32, seconds: u32) -> Response {
@@ -698,4 +702,230 @@ fn inspiration_checks_the_channel_at_the_tick() {
             assert_eq!(buffs, (ticks / 3.0).floor());
         }
     }
+}
+
+fn healer(level: u32, talents: &str, rotation: &[Value], iterations: u32) -> Value {
+    json!({"class": "priest", "spec": "discipline", "level": level, "talents_string": talents,
+        "fight_length": 60, "rotation": rotation, "iterations": iterations})
+}
+
+fn heal_target(result: &Value, spell: u32) -> &Value {
+    player(result)["actions"].as_array().unwrap().iter().find(|a| a["id"]["spellId"] == spell)
+        .and_then(|a| a["targets"].as_array()).map_or(&Value::Null, |t| t.get(1).unwrap_or(&t[0]))
+}
+
+fn mana_cost(result: &Value, spell: u32) -> f64 {
+    let (spent, casts) = rage(result, spell);
+    -spent / casts
+}
+
+/// Power in Light (+2/4/6/8/10% Smite and Penance on Holy Fire or SW:P) and Holy Precision (+6/12/18% Holy hit).
+#[test]
+fn power_in_light_and_holy_precision_scale_by_rank() {
+    let smite = |rank: u32, dot: Option<u32>| {
+        let mut rot: Vec<Value> = dot.into_iter().map(once).collect();
+        rot.push(cast(10934));
+        let mut req = request(60, &format!("{rank}"), &rot, 200);
+        req["fight_length"] = json!(10);
+        number(&action(&fight(&req, &[]), 10934)["hitRange"]["max"])
+    };
+    let bare = smite(0, None);
+    for rank in 1..=5 {
+        assert_near(smite(rank, None), bare, 1e-6, "no dot");
+        assert_near(smite(rank, Some(15261)) / bare, 1.0 + 0.02 * rank as f64, 0.002, "HF");
+        assert_near(smite(rank, Some(10894)) / bare, 1.0 + 0.02 * rank as f64, 0.002, "SWP");
+    }
+    let pen = |r: u32| {
+        let mut req = request(60, &format!("{r}05305030330001"), &[once(10894), cast(1316995)], 200);
+        req["fight_length"] = json!(10);
+        let res = fight(&req, &[]);
+        let t = ticking(&res, 1316995);
+        number(&t["damage"]) / (number(&t["hits"]) + number(&t["crits"]) + number(&t["ticks"]) + number(&t["critTicks"]))
+    };
+    assert_near(pen(5) / pen(0), 1.10, 0.02, "power in light penance");
+    for rank in 0..=3 {
+        let build = format!("0050{rank}");
+        assert_near(spell(&build, 10934).bonus_hit_percent, 6.0 * rank as f64, 1e-6, "Smite hit");
+        assert_near(spell(&build, 10947).bonus_hit_percent, 0.0, 1e-6, "Mind Blast hit");
+    }
+}
+
+/// Mental Agility (-3/7/10% Smite, Holy Fire, and instant cost) and Improved Mana Burn (no sim effect).
+#[test]
+fn mental_agility_and_improved_mana_burn() {
+    let cost_of = |is_heal: bool, rank: u32, sid: u32| {
+        let build = format!("0053020{rank}");
+        let req = if is_heal { healer(60, &build, &[cast(sid)], 1) } else { request(60, &build, &[cast(sid)], 1) };
+        mana_cost(&fight(&req, &[]), sid)
+    };
+    for (is_heal, sid, affected) in [
+        (false, 10894, true), (false, 15261, true), (false, 10934, true),
+        (true, 10901, true), (true, 10929, true), (true, 10917, false),
+    ] {
+        let base = cost_of(is_heal, 0, sid);
+        for (rank, cut) in [(1, 0.03), (2, 0.07), (3, 0.10)] {
+            assert_near(cost_of(is_heal, rank, sid) / base, if affected { 1.0 - cut } else { 1.0 }, 0.01, "cost");
+        }
+    }
+    let base = simulate(healer(40, "0053020303000", &[cast(10915)], 20).to_string().as_bytes()).unwrap();
+    for rank in 1..=2 {
+        let got = simulate(healer(40, &format!("005302030300{rank}"), &[cast(10915)], 20).to_string().as_bytes()).unwrap();
+        assert_eq!((got.dps, got.hps), (base.dps, base.hps), "mana burn r{rank}");
+    }
+}
+
+/// Improved Inner Fire (+15/30/45% Inner Fire armor, lowering DTPS on swinging targets),
+/// and explicit level 60 `"armor": "Inner Fire"` matching trained rank 10952 (1395 armor).
+#[test]
+fn improved_inner_fire_raises_armor_and_lowers_dtps() {
+    let bare40 = stats(&healer(40, "005302030300", &[], 1))("Armor");
+    let mut prev_dtps = f64::INFINITY;
+    for (rank, pct) in [(0, 0.0), (1, 0.15), (2, 0.30), (3, 0.45)] {
+        let mut req = swinging(healer(40, &format!("00530203030{rank}"), &[cast(10915)], 50), 200.0, 2);
+        req["armor"] = json!("Inner Fire");
+        assert_near(stats(&req)("Armor") - bare40, 945.0 * (1.0 + pct), 0.5, "armor");
+        let dtps = number(&player(&fight(&req, &[]))["dtps"]["avg"]);
+        assert!(dtps < prev_dtps, "dtps r{rank}");
+        prev_dtps = dtps;
+    }
+    let bare60 = stats(&healer(60, "005302030300", &[], 1))("Armor");
+    for (rank, pct) in [(0, 0.0), (3, 0.45)] {
+        let mut no_book = swinging(healer(60, &format!("00530203030{rank}"), &[cast(10917)], 50), 1000.0, 2);
+        no_book["armor"] = json!("Inner Fire");
+        let mut with_10952 = no_book.clone();
+        with_10952["known_spells"] = json!([10952, 10917]);
+        assert_near(stats(&no_book)("Armor") - bare60, 1395.0 * (1.0 + pct), 0.5, "L60 armor");
+        assert_eq!(stats(&no_book)("Armor"), stats(&with_10952)("Armor"));
+        assert_eq!(simulate(no_book.to_string().as_bytes()).unwrap().dtps, simulate(with_10952.to_string().as_bytes()).unwrap().dtps);
+    }
+}
+
+/// Improved Power Word: Shield (+7/14/20% absorbs without double-counting) and Soul Warding (-4s CD, -60% cost).
+#[test]
+fn shield_talents_scale_absorbs_and_party_gating() {
+    let pws_run = |rank: u32| {
+        let mut req = healer(60, &format!("005302000{rank}"), &[once(10901)], 10);
+        req["fight_length"] = json!(10);
+        let res = fight(&req, &[]);
+        let t = heal_target(&res, 10901);
+        (number(&t["shielding"]), number(&t["healing"]), number(&player(&res)["hps"]["avg"]))
+    };
+    let (s0, h0, hps0) = pws_run(0);
+    assert!(s0 > 0.0 && h0 == 0.0);
+    assert_near(hps0, s0 / 100.0, 1e-6, "pws hps");
+    for (rank, pct) in [(1, 0.07), (2, 0.14), (3, 0.20)] {
+        let (s, h, hps) = pws_run(rank);
+        assert_eq!(h, 0.0);
+        assert_near(s / s0, 1.0 + pct, 1e-6, "pws absorb");
+        assert_near(hps, s / 100.0, 1e-6, "pws hps");
+    }
+    let sw_run = |rank: u32| {
+        let mut req = healer(60, &format!("0053050003000{rank}"), &[cast(10901)], 1);
+        req["fight_length"] = json!(10);
+        let prep = prepare_as(&req, |_| {});
+        let pws = prep.player.spells.iter().find(|s| s.action_id.as_ref().is_some_and(|i| i.spell_id == 10901)).unwrap();
+        let res = fight(&req, &[]);
+        (pws.cd.as_ref().map_or(0, |c| c.duration_ns), mana_cost(&res, 10901), number(&action(&res, 10901)["casts"]))
+    };
+    let ((cd0, cost0, casts0), (cd1, cost1, casts1)) = (sw_run(0), sw_run(1));
+    assert_eq!((cd0, cd1, casts0, casts1), (4_000_000_000, 0, 3.0, 5.0));
+    assert_near(cost1 / cost0, 0.40, 0.01, "soul warding -60% cost");
+}
+
+/// Penance (trained ranks at 30/40/60 + Twin Disciplines on all 3 bolts) and Power Infusion (+20% DPS & healing).
+#[test]
+fn penance_and_power_infusion_work_for_dps_and_healer() {
+    for (level, expected_id) in [(30, 402174), (40, 1240720), (60, 1316995)] {
+        let mut req = healer(level, "005305031300001", &[cast(1316995)], 5);
+        req["fight_length"] = json!(10);
+        let out = simulate(req.to_string().as_bytes()).unwrap();
+        assert!(out.hps.unwrap() > 0.0 && out.casts.iter().any(|c| c.spell_id == expected_id && c.casts == 5));
+    }
+    let avg_pen = |twin: u32| {
+        let mut req = healer(60, &format!("50{twin}305031330001"), &[once(1316995)], 200);
+        req["fight_length"] = json!(10);
+        let res = fight(&req, &[]); let t = heal_target(&res, 1316995);
+        assert_eq!((number(&t["hits"]) + number(&t["crits"]), number(&t["ticks"]) + number(&t["critTicks"])), (200.0, 400.0));
+        (number(&t["healing"]) + number(&t["overhealing"])) / 600.0
+    };
+    assert_near(avg_pen(5) / avg_pen(0), 1.05, 0.015, "penance twin disciplines");
+    let smite_max = |pi: u32| {
+        let mut req = request(60, &format!("00530503033001153{pi}"), &[cast(10060), cast(10934)], 100);
+        req["fight_length"] = json!(10);
+        number(&action(&fight(&req, &[]), 10934)["hitRange"]["max"])
+    };
+    let heal_avg = |pi: u32| {
+        let mut req = healer(60, &format!("00530503033001153{pi}"), &[cast(10060), cast(10917)], 100);
+        req["fight_length"] = json!(10);
+        let res = fight(&req, &[]); let t = heal_target(&res, 10917);
+        (number(&t["healing"]) + number(&t["overhealing"])) / (number(&t["hits"]) + number(&t["crits"]))
+    };
+    assert_near(smite_max(1) / smite_max(0), 1.20, 0.005, "PI +20% Smite");
+    assert_near(heal_avg(1) / heal_avg(0), 1.20, 0.02, "PI +20% Flash Heal");
+}
+
+/// Renewed Hope (+2..10% crit and -1..5s Weakened Soul) on back-to-back heals.
+#[test]
+fn renewed_hope_raises_crit_and_cuts_weakened_soul() {
+    let run = |rank: u32| {
+        let mut req = healer(60, &format!("005305000330010{rank}"), &[cast(10901), cast(2050)], 400);
+        req["fight_length"] = json!(25);
+        let (crit_pct, cut_ns) = prepare_as(&req, |_| {}).effects.iter().find_map(|e| match e {
+            forever_engine::contracts::prepared_v2::Effect::PriestHealTalents { renewed_hope: Some(rh), .. } => Some((rh.crit_percent, rh.cut_ns)),
+            _ => None,
+        }).unwrap_or((0.0, 0));
+        let res = fight(&req, &[]);
+        let lh = heal_target(&res, 2050);
+        (crit_pct, cut_ns, number(&action(&res, 10901)["casts"]), number(&lh["crits"]) / (number(&lh["hits"]) + number(&lh["crits"])))
+    };
+    let (cp0, cut0, mut prev_s, c0) = run(0);
+    assert_eq!((cp0, cut0), (0.0, 0));
+    let mut c5 = 0.0;
+    for rank in 1..=5 {
+        let (cp, cut, s, c) = run(rank);
+        assert_eq!((cp, cut), (2.0 * rank as f64, i64::from(rank) * 1_000_000_000));
+        assert!(s > prev_s, "more shields r{rank}");
+        prev_s = s;
+        c5 = c;
+    }
+    assert!(c5 > c0 + 0.03, "renewed hope r5 crit {c5} vs r0 {c0}");
+}
+
+/// Divine Aegis (5/10/15% of non-periodic crit heals, cap 20 * level, 1:1 on back-to-back casts, never double-counted).
+#[test]
+fn divine_aegis_shields_every_non_periodic_crit_with_cap_and_no_hot_proc() {
+    let run = |rank: u32, spell_id: u32, extra_hp: f64| {
+        let mut req = healer(60, &format!("0053050303300111{rank}"), &[cast(spell_id)], 50);
+        req["fight_length"] = json!(15);
+        let res = fight_as(&req, |proto| {
+            let mut stats = [0.0; 14];
+            stats[4] = extra_hp;
+            stats[13] = 14.0 * 200.0;
+            proto["raid"]["parties"][0]["players"][0]["bonusStats"] = json!({"stats": stats});
+        });
+        let (heal, a) = (heal_target(&res, spell_id), heal_target(&res, 431624));
+        (number(&heal["crits"]) + number(&heal["critTicks"]), number(&heal["healing"]) + number(&heal["overhealing"]),
+         number(&a["hits"]), number(&a["shielding"]), number(&a["healing"]))
+    };
+    let (c0, _, h0, s0, _) = run(0, 10917, 0.0);
+    assert!(c0 > 100.0 && h0 == 0.0 && s0 == 0.0);
+    for (rank, share) in [(1, 0.05), (2, 0.10), (3, 0.15)] {
+        let (crits, gross, hits, shield, aegis_heal) = run(rank, 10917, 0.0);
+        assert_eq!((hits, aegis_heal), (crits, 0.0));
+        assert_near(shield / gross, share, 1e-4, "flash heal aegis share");
+        let (pc, pg, ph, ps, _) = run(rank, 1316995, 0.0);
+        assert!(pc >= 150.0 && ph == pc);
+        assert_near(ps / pg, share, 1e-4, "penance aegis share");
+    }
+    let ((rc, _, rh, rs, _), (bc, _, bh, bs, _)) = (run(3, 10929, 0.0), run(3, 10917, 25_000.0));
+    assert!(rc > 0.0 && rh == 0.0 && rs == 0.0 && bh == bc);
+    assert_near(bs / bh, 1200.0, 1e-4, "Divine Aegis 1200 cap at L60");
+}
+
+#[test]
+fn discipline_level_30_and_40_builds_run() {
+    let l30 = simulate(healer(30, "005305031300001", &[cast(3747), cast(402174), cast(2061)], 20).to_string().as_bytes()).unwrap();
+    let l40 = simulate(healer(40, "005302031330011531", &[cast(10060), cast(6065), cast(1240720), cast(10915)], 20).to_string().as_bytes()).unwrap();
+    assert_eq!((l30.dps, l40.dps), (Some(0.0), Some(0.0)));
+    assert!(l30.hps.unwrap() > 0.0 && l40.hps.unwrap() > l30.hps.unwrap());
 }

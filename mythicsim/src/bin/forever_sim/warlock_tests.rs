@@ -897,11 +897,11 @@ fn affliction_all_seven_tiers_run() {
 #[test]
 fn unsupported_talents_are_still_refused_by_name() {
     for (talents, name) in [
-        ("1", "Power in Light"),
-        ("-01", "Improved Renew"),
-        ("-001", "Holy Specialization"),
+        ("-01", "Redoubt"),
+        ("501", "Healing Light"),
+        ("5001", "Reverence"),
     ] {
-        let r = json!({"class": "priest", "level": 40, "talents_string": talents});
+        let r = json!({"class": "paladin", "level": 40, "talents_string": talents});
         let err = simulate(r.to_string().as_bytes()).err().unwrap();
         assert_eq!(err.code, "unsupported_talents");
         assert_eq!(err.message, format!("unsupported talents: {name}"));

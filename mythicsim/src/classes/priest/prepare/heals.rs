@@ -24,8 +24,8 @@ use crate::contracts::prepared_v2::{
 };
 use crate::core::time::NS_PER_SECOND;
 use crate::prepare::heals::{
-    apply_heal_talent, heal_talent_mod, register_channel_heal, register_heal, register_heal_from,
-    talent_rank, ChannelHeal, HealShape,
+    apply_heal_talent, heal_talent_mod, register_channel_heal_with_flags, register_heal,
+    register_heal_from, talent_rank, ChannelHeal, HealShape,
 };
 use crate::prepare::hotfix_113554;
 use crate::prepare::levels::character_level;
@@ -217,9 +217,11 @@ impl Priest {
             let timer = sim.new_timer(unit);
             for &id in PENANCE {
                 let row = must_find(id);
-                let bolt = hotfix_113554::row(sim.rules, row.refs()[1].id).heal_effect();
+                let bolt_row = hotfix_113554::row(sim.rules, row.refs()[1].id);
+                let bolt = bolt_row.heal_effect();
                 let amount = bolt.average(character_level());
-                let mut rank = register_channel_heal(
+                let extra_flags = (sim.rules == Rules::Forever).then_some(bolt_row.class_flags);
+                let mut rank = register_channel_heal_with_flags(
                     sim,
                     unit,
                     row,
@@ -232,9 +234,13 @@ impl Priest {
                         tick_can_crit: true,
                     },
                     masks::HEAL,
+                    extra_flags,
                     HealShape::SINGLE,
                     Some(timer),
                 );
+                if sim.rules == Rules::Forever {
+                    rank.tick_uses_direct_mods = true;
+                }
                 // Each bolt of the channel is a heal of its own, so each can shield.
                 rank.crit_absorb = aegis.map(|absorb| CritAbsorb {
                     ticks: true,
@@ -275,11 +281,9 @@ impl Priest {
         if rank <= 0 || sim.rules != Rules::Forever {
             return None;
         }
-        let share = Ladder::talent(DIVINE_AEGIS, DIVINE_AEGIS_RANKS)
-            .rank(rank)
-            .effect_n(1)
-            .base_points
-            / 100.0;
+        let row = Ladder::talent(DIVINE_AEGIS, DIVINE_AEGIS_RANKS).rank(rank);
+        let share = row.effect_n(1).base_points / 100.0;
+        let cap = row.effect_n(2).base_points * f64::from(character_level());
         let absorb = must_find(DIVINE_AEGIS_ABSORB);
         sim.register_spell(
             unit,
@@ -297,6 +301,7 @@ impl Priest {
             share,
             spell_id: absorb.id,
             ticks: false,
+            cap,
         })
     }
 
