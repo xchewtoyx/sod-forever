@@ -8,6 +8,8 @@ import statistics
 import subprocess
 
 # ForeverDB sim-defaults.json and builds-compared/shaman.json, 1 January 2027 (build 71619).
+ITERATIONS = 500
+BATCHES = 10
 ELE_GEAR = [22267, 22403, 15067, 272411, 280057, 19595, 20133, 18405,
             252486, 276541, 275982, 20682, 272438, 13213, 272856, 19315]
 ELE_BUILDS = [
@@ -88,7 +90,7 @@ def run(binary, spec, gear, rotation, talents, seed, required, imbue_mh=None,
         fight_length=250, target_level=62):
     request = dict(level=60, spec=spec, gear=gear, target_level=target_level,
                    talents_string=talents, fight_length=fight_length, rotation=rotation,
-                   iterations=500, seed=seed)
+                   iterations=ITERATIONS, seed=seed)
     request["class"] = "shaman"
     if imbue_mh:
         request["imbue_mh"] = imbue_mh
@@ -110,11 +112,12 @@ def compare(binary, title, spec, gear, rotation, builds, required, imbue_mh=None
     print(f"\n### {title}\n")
     print("| Build | Talents | ForeverDB | Here |")
     print("| --- | --- | --- | --- |")
+    seeds = [1 + batch * ITERATIONS for batch in range(BATCHES)]
     runs = {}
     for name, talents, mean, se in builds:
         runs[name] = [run(binary, spec, gear, rotation, talents, seed, required,
                           imbue_mh, fight_length, target_level)
-                      for seed in range(1, 11)]
+                      for seed in seeds]
         values = [row[metric] for row in runs[name]]
         error = standard_error(values)
         print(f"| {name} | `{talents}` | {mean:.2f} ± {se:.3f} | "

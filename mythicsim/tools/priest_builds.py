@@ -7,6 +7,8 @@ import math
 import statistics
 import subprocess
 
+ITERATIONS = 500
+BATCHES = 10
 GEAR = [22267, 19426, 273922, 272411, 280057, 19595, 18407, 18405, 22342,
         273923, 20682, 22339, 272438, 13213, 272856, 19309, 13396]
 # ForeverDB builds-compared/priest.json, 1 January 2027. Mean DPS and standard error.
@@ -66,7 +68,7 @@ def run(binary, spec, gear, rotation, talents, seed, required,
         fight_length=250, target_level=62, shadowform=False):
     request = dict(level=60, spec=spec, gear=gear, target_level=target_level,
                    talents_string=talents, fight_length=fight_length, rotation=rotation,
-                   iterations=500, seed=seed)
+                   iterations=ITERATIONS, seed=seed)
     request["class"] = "priest"
     result = json.loads(subprocess.run([binary], input=json.dumps(request),
                                        capture_output=True, text=True).stdout)
@@ -74,7 +76,7 @@ def run(binary, spec, gear, rotation, talents, seed, required,
         raise ValueError((spec, talents, result["error"]))
     casts = {row["spell_id"]: row["casts"] for row in result["casts"]}
     if shadowform:
-        assert casts[15473] == 500
+        assert casts[15473] == ITERATIONS
     assert all(casts.get(s, 0) > 0 for s in required), (spec, talents, casts)
     return result
 
@@ -88,11 +90,12 @@ def compare(binary, title, spec, gear, rotation, builds, required,
     print(f"\n### {title}\n")
     print("| Build | Talents | ForeverDB | Here |")
     print("| --- | --- | --- | --- |")
+    seeds = [1 + batch * ITERATIONS for batch in range(BATCHES)]
     runs = {}
     for name, talents, mean, se in builds:
         runs[name] = [run(binary, spec, gear, rotation, talents, seed, required,
                           fight_length, target_level, shadowform)
-                      for seed in range(1, 11)]
+                      for seed in seeds]
         values = [row[metric] for row in runs[name]]
         error = standard_error(values)
         print(f"| {name} | `{talents}` | {mean:.2f} ± {se:.3f} | "

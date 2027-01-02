@@ -91,7 +91,8 @@ mana. The CLI caps the target at 62 and runs unbuffed. ForeverDB targets 63 with
 raid buffs, consumables, enchants and (for Elemental) Weakness Analyzer, so absolute
 DPS measures different conditions.
 
-Here the error is the standard error of ten seed means of 500 fights each. For each
+Here the error is the standard error of ten independent 500-fight batch means (start
+seeds 1, 501, ..., 4501, spaced by the iteration count). For each
 pair, compare ForeverDB's gap against three times the quadrature sum of its published
 errors; a separated pair agrees when the ten paired differences here have the same
 sign and exceed three standard errors. Nothing was tuned.
@@ -100,14 +101,14 @@ sign and exceed three standard errors. Nothing was tuned.
 
 | Build | Talents | ForeverDB | Here |
 | --- | --- | --- | --- |
-| Wowhead Shamanistic Focus 1 | `4500331023101351-05500001-053` | 729.85 ± 0.231 | 327.52 ± 0.016 |
-| Icy Veins max throughput | `5500331023001351-053-053020001` | 728.98 ± 0.230 | 306.94 ± 0.020 |
-| ForeverDB dungeon | `5505331023021351-052-05` | 728.68 ± 0.228 | 247.52 ± 0.020 |
-| Icy Veins PvP/leveling | `5500331023101351-052-053002001` | 728.60 ± 0.230 | 303.14 ± 0.019 |
-| Wowhead raid | `3500331023101351-04-053150001001` | 721.84 ± 0.227 | 291.72 ± 0.020 |
-| Icy Veins raid support | `4500331023001351-04-053150001001` | 721.78 ± 0.227 | 294.29 ± 0.031 |
-| Wowhead Shamanistic Focus 3 | `0505301303121351-2522000130012` | 659.83 ± 0.248 | 227.70 ± 0.031 |
-| Wowhead Ele/Resto hybrid | `050530120312134--05300213140101` | 657.15 ± 0.202 | 237.25 ± 0.018 |
+| Wowhead Shamanistic Focus 1 | `4500331023101351-05500001-053` | 729.85 ± 0.231 | 325.92 ± 0.258 |
+| Icy Veins max throughput | `5500331023001351-053-053020001` | 728.98 ± 0.230 | 304.72 ± 0.324 |
+| ForeverDB dungeon | `5505331023021351-052-05` | 728.68 ± 0.228 | 246.98 ± 0.217 |
+| Icy Veins PvP/leveling | `5500331023101351-052-053002001` | 728.60 ± 0.230 | 301.68 ± 0.296 |
+| Wowhead raid | `3500331023101351-04-053150001001` | 721.84 ± 0.227 | 290.27 ± 0.276 |
+| Icy Veins raid support | `4500331023001351-04-053150001001` | 721.78 ± 0.227 | 293.22 ± 0.211 |
+| Wowhead Shamanistic Focus 3 | `0505301303121351-2522000130012` | 659.83 ± 0.248 | 226.87 ± 0.204 |
+| Wowhead Ele/Resto hybrid | `050530120312134--05300213140101` | 657.15 ± 0.202 | 236.58 ± 0.154 |
 
 20 of 23 separated pairs agree. All three reversals (`ForeverDB dungeon` vs `Wowhead raid`,
 `ForeverDB dungeon` vs `Icy Veins raid support`, and `Wowhead Shamanistic Focus 3` vs
@@ -121,25 +122,25 @@ Major Mana Potion, Baked Salmon and Scroll of Intellect IV; without those buffs 
 
 | Build | Talents | ForeverDB | Here |
 | --- | --- | --- | --- |
-| Wowhead raid | `053303102-053030310051212151-01` | 657.53 ± 0.290 | 298.44 ± 0.023 |
-| Icy Veins endgame PvE | `053303102-055030110051212251` | 651.20 ± 0.290 | 303.88 ± 0.023 |
-| Icy Veins solo/dungeon | `503001-055030110051212251-053` | 650.66 ± 0.269 | 324.44 ± 0.019 |
-| ForeverDB dungeon | `05-055230310551012251-05` | 644.94 ± 0.290 | 287.58 ± 0.024 |
-| Wowhead dungeon | `053303102-053030310031202251-03` | 640.35 ± 0.283 | 294.26 ± 0.013 |
-| Wowhead PvP 1 | `05350310001-2502300130212122-050002` | 568.72 ± 0.266 | 224.66 ± 0.018 |
-| Wowhead PvP 2 | `-0512300131012-0530523315003101` | 542.36 ± 0.248 | 205.59 ± 0.013 |
+| Wowhead raid | `053303102-053030310051212151-01` | 657.53 ± 0.290 | 299.93 ± 0.340 |
+| Icy Veins endgame PvE | `053303102-055030110051212251` | 651.20 ± 0.290 | 305.04 ± 0.310 |
+| Icy Veins solo/dungeon | `503001-055030110051212251-053` | 650.66 ± 0.269 | 323.39 ± 0.289 |
+| ForeverDB dungeon | `05-055230310551012251-05` | 644.94 ± 0.290 | 288.84 ± 0.273 |
+| Wowhead dungeon | `053303102-053030310031202251-03` | 640.35 ± 0.283 | 293.83 ± 0.235 |
+| Wowhead PvP 1 | `05350310001-2502300130212122-050002` | 568.72 ± 0.266 | 224.91 ± 0.186 |
+| Wowhead PvP 2 | `-0512300131012-0530523315003101` | 542.36 ± 0.248 | 206.35 ± 0.224 |
 
 17 of 20 separated pairs agree. Three pairs reverse:
 
-- `Wowhead raid` vs `Icy Veins endgame PvE` (`-5.441 ± 0.016` here vs `+6.33` on ForeverDB)
-  and `Wowhead raid` vs `Icy Veins solo/dungeon` (`-26.002 ± 0.027` vs `+6.87`): ForeverDB
+- `Wowhead raid` vs `Icy Veins endgame PvE` (`-5.111 ± 0.433` here vs `+6.33` on ForeverDB)
+  and `Wowhead raid` vs `Icy Veins solo/dungeon` (`-23.460 ± 0.424` vs `+6.87`): ForeverDB
   does not model Improved Stormstrike and gives full raid mana buffs, so Wowhead's 3/3 vs
   1/3 Elemental Weapons wins there. Here Improved Stormstrike is modelled (2/2 vs 1/2
   doubles its 50% casting regeneration procs), Icy Veins also adds 5/5 vs 3/5 Ancestral
   Knowledge (and 5/5 Convection plus 3/3 Mindfulness in solo/dungeon), and without raid
   mana buffs that extra mana funds more Earth Shocks above 40% mana while 1/5 Tidal Focus
   adds less hit at target level 62 than at 63.
-- `ForeverDB dungeon` vs `Wowhead dungeon` (`-6.681 ± 0.014` here vs `+4.59` on ForeverDB):
+- `ForeverDB dungeon` vs `Wowhead dungeon` (`-4.987 ± 0.255` here vs `+4.59` on ForeverDB):
   ForeverDB does not model Elemental Devastation or Elemental Focus in Enhancement
   (`modelled: false`), whereas `forever-sim` models both (plus Reverberation and Call of
   Flame), and 5/5 vs 3/5 Tidal Focus has less hit headroom at level 62 than at 63.
@@ -155,20 +156,19 @@ absolute HPS measures different conditions. Nothing was tuned.
 
 | Build | Talents | ForeverDB | Here | Difference |
 | --- | --- | --- | --- | --- |
-| Wowhead PvP | `-2552000100002-3530003315013151` | 366.02 ± 0.138 | 371.93 ± 0.006 | +1.6% |
-| Icy Veins / Wowhead raid 1 | `-055-5530003315513151` | 365.95 ± 0.139 | 371.93 ± 0.006 | +1.6% |
-| Wowhead raid 2 / dungeon | `-2552000100002-5530003115013151` | 365.95 ± 0.139 | 371.93 ± 0.006 | +1.6% |
-| ForeverDB healing | `--5533523315513151` | 359.41 ± 0.174 | 344.73 ± 0.009 | -4.1% |
+| Wowhead PvP | `-2552000100002-3530003315013151` | 366.02 ± 0.138 | 371.82 ± 0.155 | +1.6% |
+| Icy Veins / Wowhead raid 1 | `-055-5530003315513151` | 365.95 ± 0.139 | 371.82 ± 0.155 | +1.6% |
+| Wowhead raid 2 / dungeon | `-2552000100002-5530003115013151` | 365.95 ± 0.139 | 371.82 ± 0.155 | +1.6% |
+| ForeverDB healing | `--5533523315513151` | 359.41 ± 0.174 | 345.13 ± 0.215 | -4.0% |
 
 Pairs too close to rank on ForeverDB (gap within 3 SE): `Wowhead PvP` vs `Icy Veins /
 Wowhead raid 1` (`+0.07` vs `0.588`), `Wowhead PvP` vs `Wowhead raid 2 / dungeon`
 (`+0.07` vs `0.588`), and `Icy Veins / Wowhead raid 1` vs `Wowhead raid 2 / dungeon`
 (`+0.00` vs `0.590`). Those three builds share every modelled throughput talent and tie
-exactly here (`371.93`).
+exactly here (`371.82`).
 
-3 of 3 separated pairs agree. All three top builds take 5/5 Thundering Strikes (+5% crit)
-and 5/5 Ancestral Knowledge (+10% Intellect), whereas `ForeverDB healing` spends those 10
-points on Totemic Focus, Natural Grace and Improved Reincarnation, which add no healing
-output in either sim (and without raid mana buffs here, losing 10% Intellect costs more
-mana and widens the gap from -1.8% on ForeverDB to -7.3% here, leaving `ForeverDB healing`
-4.1% below ForeverDB's figure).
+3 of 3 separated pairs agree. On seed 1 (500 fights), removing Ancestral Knowledge (5/5
+to 0/5) from `Icy Veins / Wowhead raid 1` lowers healing from `371.92` to `357.01`,
+removing Thundering Strikes (5/5 to 0/5) lowers it to `355.99`, and removing both lowers
+it to `344.58`, accounting for the entire gap to `ForeverDB healing` (which spends those
+10 points on Totemic Focus, Natural Grace and Improved Reincarnation).
