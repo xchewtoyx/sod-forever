@@ -125,11 +125,11 @@ def improved_corruption(sim):
 
 def named_refusals(sim):
     cases = [
-        ("priest", 40, 6060, "1", "Power in Light"),
-        ("priest", 40, 6060, "-01", "Improved Renew"),
-        ("priest", 40, 6060, "-001", "Holy Specialization"),
-        ("priest", 40, 6060, "00530201", "Mental Agility"),
-        ("priest", 40, 6060, "50001", "Holy Precision"),
+        ("paladin", 40, None, "-01", "Redoubt"),
+        ("paladin", 40, None, "501", "Healing Light"),
+        ("paladin", 40, None, "5001", "Reverence"),
+        ("paladin", 40, None, "-5001", "Guardian's Favor"),
+        ("paladin", 40, None, "-50001", "Sacred Duty"),
     ]
     refused = []
     accepted = []

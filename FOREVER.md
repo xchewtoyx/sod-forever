@@ -367,24 +367,24 @@ separately.
 
 | Tree | Talent | ID | New | Support |
 | --- | --- | --- | --- | --- |
-| Discipline | Power in Light | 110853 | yes | not modelled |
+| Discipline | Power in Light | 110853 | yes | modelled |
 | Discipline | Wand Specialization | 105850 |  | no sim effect |
 | Discipline | Twin Disciplines | 105849 | yes | modelled |
 | Discipline | Silent Resolve | 105848 |  | modelled |
-| Discipline | Holy Precision | 110852 | yes | not modelled |
+| Discipline | Holy Precision | 110852 | yes | modelled |
 | Discipline | Mental Strength | 105837 |  | modelled |
 | Discipline | Martyrdom | 105845 |  | no sim effect |
-| Discipline | Mental Agility | 105842 |  | not modelled |
+| Discipline | Mental Agility | 105842 |  | modelled |
 | Discipline | Inner Focus | 105844 |  | modelled |
 | Discipline | Improved Power Word: Shield | 105846 |  | modelled |
 | Discipline | Meditation | 105843 |  | modelled |
-| Discipline | Improved Inner Fire | 105841 |  | not modelled |
-| Discipline | Improved Mana Burn | 105838 |  | not modelled |
-| Discipline | Soul Warding | 105839 |  | not modelled |
-| Discipline | Penance | 105834 |  | not modelled |
-| Discipline | Renewed Hope | 105835 |  | not modelled |
-| Discipline | Divine Aegis | 105840 |  | not modelled |
-| Discipline | Power Infusion | 105836 |  | not modelled |
+| Discipline | Improved Inner Fire | 105841 |  | modelled |
+| Discipline | Improved Mana Burn | 105838 |  | no sim effect |
+| Discipline | Soul Warding | 105839 |  | modelled |
+| Discipline | Penance | 105834 |  | modelled |
+| Discipline | Renewed Hope | 105835 |  | modelled |
+| Discipline | Divine Aegis | 105840 |  | modelled |
+| Discipline | Power Infusion | 105836 |  | modelled |
 | Holy | Twilight Focus | 105867 |  | modelled |
 | Holy | Improved Renew | 105866 |  | not modelled |
 | Holy | Holy Specialization | 110855 |  | not modelled |

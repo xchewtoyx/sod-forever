@@ -92,6 +92,8 @@ pub(crate) struct HealRank {
     pub copied_tick_coefficient: Option<f64>,
     /// The heal's row states Periodic Can Crit, which Forever's rules follow for its ticks.
     pub tick_can_crit: bool,
+    /// Whether channel ticks use the spell's own direct damage multipliers (Penance bolts).
+    pub tick_uses_direct_mods: bool,
     /// The shield's absorb, when the rank shields.
     pub absorb: Option<f64>,
     /// Under Forever's rules, the share of a crit of this heal that becomes an absorb.
@@ -210,6 +212,7 @@ pub(crate) fn register_heal_from(
         tick_base_drop: None,
         copied_tick_coefficient: None,
         tick_can_crit: tick.is_some() && row.periodic_can_crit(),
+        tick_uses_direct_mods: false,
         absorb: shield,
         crit_absorb: None,
     }
@@ -242,9 +245,31 @@ pub(crate) fn register_channel_heal(
     shape: HealShape,
     cd_timer: Option<TimerId>,
 ) -> HealRank {
+    register_channel_heal_with_flags(sim, unit, row, heal, class_mask, None, shape, cd_timer)
+}
+
+/// [`register_channel_heal`] with extra client class flags OR'd into the registered spell before
+/// static modifiers run (for Penance, whose heal bolt carries its own talent flags).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn register_channel_heal_with_flags(
+    sim: &mut Sim,
+    unit: UnitId,
+    row: &'static Row,
+    heal: ChannelHeal,
+    class_mask: i64,
+    extra_flags: Option<crate::data::spells::ClassFlags>,
+    shape: HealShape,
+    cd_timer: Option<TimerId>,
+) -> HealRank {
     let mana = row.mana_cost();
     let cooldown = row.cooldown().max(row.category_cooldown());
     let channel = heal.period * Duration::from(heal.ticks);
+    let mut class_flags = row.class_flags;
+    if let Some(extra) = extra_flags {
+        for (word, other) in class_flags.mask.iter_mut().zip(extra.mask) {
+            *word |= other;
+        }
+    }
     let config = SpellConfig {
         action_id: ActionId {
             spell_id: row.id,
@@ -255,7 +280,7 @@ pub(crate) fn register_channel_heal(
         proc_mask: ProcMask::SPELL_HEALING,
         flags: SpellFlag::APL | SpellFlag::HELPFUL,
         class_spell_mask: class_mask,
-        class_flags: row.class_flags,
+        class_flags,
         rank: row.rank_number(),
         max_range: f64::from(row.max_range),
         cost: CostOptions {
@@ -307,6 +332,7 @@ pub(crate) fn register_channel_heal(
         tick_base_drop: None,
         copied_tick_coefficient: None,
         tick_can_crit: heal.tick_can_crit,
+        tick_uses_direct_mods: false,
         absorb: None,
         crit_absorb: None,
     }
@@ -385,6 +411,7 @@ pub(crate) fn register_totem_heal(
         tick_base_drop: None,
         copied_tick_coefficient: None,
         tick_can_crit: heal.periodic_can_crit(),
+        tick_uses_direct_mods: false,
         absorb: None,
         crit_absorb: None,
     }
@@ -544,6 +571,9 @@ pub(crate) fn heals_effect(env: &Environment, ranks: &[HealRank]) -> Value {
                 // the reference's never do.
                 if rank.tick_can_crit && env.rules == Rules::Forever {
                     heal["tick_can_crit"] = json!(true);
+                }
+                if rank.tick_uses_direct_mods && env.rules == Rules::Forever {
+                    heal["tick_uses_direct_mods"] = json!(true);
                 }
             }
             if let Some(absorb) = rank.absorb {

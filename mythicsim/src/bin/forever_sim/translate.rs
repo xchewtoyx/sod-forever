@@ -135,6 +135,12 @@ const WARLOCK_ARMORS: &[Choice] = &[(
     20,
     &[706, 1086, 11733, 11734, 11735],
 )];
+const PRIEST_ARMORS: &[Choice] = &[(
+    &["Inner Fire"],
+    "InnerFire",
+    12,
+    &[588, 7128, 602, 1006, 10951, 10952],
+)];
 const DEMONS: &[Choice] = &[
     (&["Imp"], "Imp", 1, &[688]),
     (&["Voidwalker"], "Voidwalker", 10, &[697]),
@@ -302,6 +308,7 @@ impl Request {
     ) -> Result<(Value, Option<&'static str>, Option<Value>), Error> {
         let (armors, demons): (_, &[Choice]) = match class {
             "ClassMage" => (MAGE_ARMORS, &[]),
+            "ClassPriest" => (PRIEST_ARMORS, &[]),
             "ClassWarlock" => (WARLOCK_ARMORS, DEMONS),
             _ => (&[][..], &[]),
         };
@@ -1077,25 +1084,24 @@ mod tests {
     #[test]
     fn refuses_all_unsupported_talents_by_name() {
         let request: Request = serde_json::from_value(json!({
-            "class": "priest", "level": 10, "talents_string": "111"
+            "class": "paladin", "level": 10, "talents_string": "-11"
         }))
         .unwrap();
         let error = request.to_protojson().unwrap_err();
         assert_eq!(error.code, "talents");
         assert!(error.message.contains("budget"));
-        assert!(error.message.contains("Power in Light"));
+        assert!(error.message.contains("Redoubt"));
         for request in [
-            json!({"class": "priest", "level": 29, "talents_string": "111"}),
-            json!({"class": "priest", "level": 29, "talents": [
-                {"tree": "Discipline", "talent": "Power in Light", "id": 110853, "ranks": 1},
-                {"tree": "Discipline", "talent": "Wand Specialization", "id": 105850, "ranks": 1},
-                {"tree": "Discipline", "talent": "Twin Disciplines", "id": 105849, "ranks": 1}
+            json!({"class": "paladin", "level": 29, "talents_string": "-11"}),
+            json!({"class": "paladin", "level": 29, "talents": [
+                {"tree": "Protection", "talent": "Divine Intellect", "id": 105332, "ranks": 1},
+                {"tree": "Protection", "talent": "Redoubt", "id": 105626, "ranks": 1}
             ]}),
         ] {
             let request: Request = serde_json::from_value(request).unwrap();
             let error = request.to_protojson().unwrap_err();
             assert_eq!(error.code, "unsupported_talents");
-            assert_eq!(error.message, "unsupported talents: Power in Light");
+            assert_eq!(error.message, "unsupported talents: Redoubt");
         }
     }
 }

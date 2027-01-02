@@ -346,9 +346,19 @@ const SUPPORTED: &[u32] = &[
     110854, // Early Demise
     105828, // Improved Psychic Scream, without fear
     105849, // Twin Disciplines
+    110853, // Power in Light
     105848, // Silent Resolve
+    110852, // Holy Precision
     105837, // Mental Strength
+    105842, // Mental Agility
     105843, // Meditation
+    105841, // Improved Inner Fire, armor only without charge depletion (docs/mechanics.md)
+    105838, // Improved Mana Burn, without Mana Burn (docs/mechanics.md)
+    105839, // Soul Warding
+    105834, // Penance
+    105835, // Renewed Hope
+    105840, // Divine Aegis
+    105836, // Power Infusion
     105867, // Twilight Focus
     105846, // Improved Power Word: Shield
     105845, // Martyrdom, without Focused Casting
@@ -934,12 +944,10 @@ mod tests {
 
     #[test]
     fn discipline_tier_three_accepts_ten_earlier_points() {
-        let error =
+        assert!(
             super::super::simulate(br#"{"class":"Priest","level":20,"talents_string":"50500001"}"#)
-                .err()
-                .unwrap();
-        assert_eq!(error.code, "unsupported_talents");
-        assert!(error.message.contains("Mental Agility"));
+                .is_ok()
+        );
     }
 
     #[test]

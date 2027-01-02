@@ -192,7 +192,7 @@ pub(crate) fn new_priest(
     sim.enable_mana_bar(unit);
     if armor == "InnerFire" {
         let character = levels::current();
-        let amount = if character.level == levels::MAX_LEVEL && !character.explicit_spellbook {
+        let mut amount = if character.level == levels::MAX_LEVEL && !character.explicit_spellbook {
             // Preserve the reference presets at the cap.
             INNER_FIRE_ARMOR
         } else {
@@ -212,6 +212,12 @@ pub(crate) fn new_priest(
                     .average(character.level)
             })
         };
+        let improved = talents.i32("improved_inner_fire");
+        if sim.rules == crate::prepare::sim::Rules::Forever && improved > 0 {
+            amount *= spelldata::Ladder::talent(14747, 3)
+                .effect_at(1)
+                .multiplier_at(improved);
+        }
         sim.add_stat(unit, Stat::Armor, amount);
     }
     let crit_per_agi = sim.crit_per_agi_max_level(unit);

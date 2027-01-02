@@ -42,6 +42,7 @@ pub(crate) struct BoundHeal {
     tick_base_drop: Option<f64>,
     copied_tick_coefficient: Option<f64>,
     tick_can_crit: bool,
+    tick_uses_direct_mods: bool,
     tick_on_application: bool,
     pub(crate) dot: Option<DotId>,
     absorb: Option<f64>,
@@ -54,8 +55,8 @@ pub(crate) struct BoundHeal {
     /// The absorb a crit of the direct heal puts on its player.
     crit_shield: Option<f64>,
     /// The share of a crit a heal turns into an absorb (Divine Aegis), the spell the shielding
-    /// counts on, and whether the ticks of a channel shield too.
-    crit_absorb: Option<(f64, SpellId, bool)>,
+    /// counts on, whether the ticks of a channel shield too, and the per-shield cap (0 = none).
+    crit_absorb: Option<(f64, SpellId, bool, f64)>,
     /// The direct heal's multiplier while any of these heal over time ranks is up, and whether
     /// it is the first player's alone.
     hot_bonus: Option<(Vec<usize>, f64, bool)>,
@@ -136,7 +137,7 @@ impl HealBook {
                             .position(|state| {
                                 state.id.spell_id == absorb.spell_id && state.id.tag == 0
                             })
-                            .map(|shield| (absorb.share, shield, absorb.ticks))
+                            .map(|shield| (absorb.share, shield, absorb.ticks, absorb.cap))
                             .ok_or_else(|| {
                                 format!(
                                     "heal {} shields on a crit with spell {}, no spell",
@@ -154,6 +155,7 @@ impl HealBook {
                     tick_base_drop: heal.tick_base_drop,
                     copied_tick_coefficient: heal.copied_tick_coefficient,
                     tick_can_crit: heal.tick_can_crit,
+                    tick_uses_direct_mods: heal.tick_uses_direct_mods,
                     tick_on_application: heal.tick_on_application,
                     dot: heal.tick.and(dot),
                     absorb: heal.absorb,
@@ -333,13 +335,17 @@ impl HealBook {
     /// computed, before the share real healers overheal comes off, and the absorb is full: it
     /// is shielding, which has no overhealing.
     fn shield_crit<A: Agent>(fight: &mut Fight<A>, heal: &BoundHeal, gross: f64, tick: bool) {
-        let Some((share, shield, ticks)) = heal.crit_absorb else {
+        let Some((share, shield, ticks, cap)) = heal.crit_absorb else {
             return;
         };
         if tick && !ticks {
             return;
         }
-        fight.deal_shield(shield, share * gross);
+        let mut amount = share * gross;
+        if cap > 0.0 {
+            amount = amount.min(cap);
+        }
+        fight.deal_shield(shield, amount);
     }
 
     /// Refresh an assigned tank's periodic heal in place. On a spread cast, the previous
@@ -388,7 +394,7 @@ impl HealBook {
             } else {
                 tick
             };
-            let snapshot = self.scale_tick(fight, heal.spell, dot, base, healing) * scale;
+            let snapshot = self.scale_tick(fight, heal.spell, dot, base, healing, heal.tick_uses_direct_mods) * scale;
             if let Some(player) = fight.friendly.current {
                 fight.apply_friendly_hot(player, dot, snapshot, healing, heal.tick_can_crit);
                 if heal.tick_on_application {
@@ -398,10 +404,10 @@ impl HealBook {
             }
             let copied_bonus = heal.copied_tick_coefficient.map_or(0.0, |full| {
                 let extra = (full - coefficient) * healing.healing_power;
-                self.scale_tick(fight, heal.spell, dot, extra, healing) * scale
+                self.scale_tick(fight, heal.spell, dot, extra, healing, heal.tick_uses_direct_mods) * scale
             });
             let drop = heal.tick_base_drop.map_or(0.0, |step| {
-                self.scale_tick(fight, heal.spell, dot, step, healing) * scale
+                self.scale_tick(fight, heal.spell, dot, step, healing, heal.tick_uses_direct_mods) * scale
             });
             fight.apply_dot(dot);
             fight.dots[dot].snapshot_base = snapshot;
@@ -503,13 +509,21 @@ impl HealBook {
         dot: DotId,
         base: f64,
         healing: Healing,
+        uses_direct_mods: bool,
     ) -> f64 {
-        let caster = if fight.spells[spell].flags.ignore_attacker_modifiers {
+        let state = &fight.spells[spell];
+        let caster = if state.flags.ignore_attacker_modifiers {
             1.0
         } else {
             healing.dealt_multiplier * fight.healing_dealt_factor
         };
+        let own = if uses_direct_mods && !state.flags.ignore_attacker_modifiers {
+            state.damage_multiplier * state.damage_multiplier_additive
+        } else {
+            1.0
+        };
         base * caster
+            * own
             * self.modifiers.periodic_healing_dealt_multiplier
             * fight.dots[dot].periodic_damage_multiplier
     }

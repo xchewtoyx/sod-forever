@@ -4582,5 +4582,41 @@ In an uninterrupted stationary damage fight, Silent Resolve cuts threat by 10/20
 without changing damage. No enemy control effects run, so its duration reduction,
 Improved Psychic Scream's fear cooldown and Martyrdom's Focused Casting proc have
 no damage effect. Twilight Focus supplies 23/47/70% pushback resistance, which needs
-incoming damage to matter. Improved Power Word: Shield adds 7/14/20% to the prepull
-absorb without increasing damage.
+incoming damage to matter. Improved Power Word: Shield adds 7/14/20% to the shield
+absorb on both prepull and healer casts.
+
+### Discipline Priest healing and utility talents
+
+In `forever-sim`, heals report direct and periodic healing in per-action `healing`,
+while shields (Power Word: Shield and Divine Aegis) report absorbs in `shielding`
+with `healing` equal to zero. Aggregate `hps` sums `healing + shielding` divided by
+fight length, so absorbs are included in throughput without ever being counted twice
+as healing.
+
+- Power in Light (1309969) increases Smite and Penance damage by 2/4/6/8/10% while the
+  target is afflicted with the Priest's Holy Fire or Shadow Word: Pain.
+- Holy Precision (1309957) adds 6/12/18% hit chance to Holy spells (Smite, Holy Fire,
+  Holy Nova, and Penance).
+- Mental Agility (14520) reduces the mana cost of Smite, Holy Fire, and instant spells
+  (including Shadow Word: Pain, Renew, Power Word: Shield, Prayer of Mending, Holy Nova,
+  and Power Infusion) by 3/7/10%.
+- Improved Inner Fire (14747) multiplies the armor of the Priest's known Inner Fire rank
+  (`"armor": "Inner Fire"`) by 1.15/1.30/1.45 under Forever rules. Inner Fire charges are
+  not consumed in simulation, so the +4/8/12 charge bonus has no combat effect.
+- Improved Mana Burn (14750) has no sim effect: enemies do not have a mana bar to burn and
+  Mana Burn is not registered in the engine.
+- Soul Warding (402000) removes Power Word: Shield's 4 second cooldown and cuts its mana
+  cost by 60% (hotfix push 115007), while gating shields in a 5-player party by each
+  member's 15 second Weakened Soul debuff.
+- Penance (402174/1240720/1240721/1316995) channels three Holy bolts over 2 seconds
+  (damage on a DPS Priest, healing on a Healer Priest) using the character's trained rank.
+  Under Forever rules the healer channel carries the heal bolt's class flags so Twin
+  Disciplines, Holy Specialization, and Spiritual Healing apply to all three bolts.
+- Renewed Hope (425280) adds 2/4/6/8/10% crit chance to Flash Heal, Lesser Heal, Heal,
+  Greater Heal, and Penance on targets with Weakened Soul and cuts Weakened Soul's
+  remaining duration by 1/2/3/4/5 seconds per heal.
+- Divine Aegis (431622) shields for 5/10/15% of each non-periodic critical heal (including
+  all three Penance bolts, excluding Renew ticks), capped at `20 * level` (1200 at level
+  60), reported under spell `431624`'s `shielding`.
+- Power Infusion (10060) grants +20% spell damage and healing for 15 seconds on a 3 minute
+  cooldown and applies to the Priest as well as any target under Forever rules.
