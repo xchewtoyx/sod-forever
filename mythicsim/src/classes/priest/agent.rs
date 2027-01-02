@@ -1046,20 +1046,21 @@ impl Agent for PriestAgent {
             return;
         }
         let max_hp = fight.player_max_health();
-        let trigger = fight.agent.blessed_recovery.as_mut().and_then(|br| {
-            if result.crit() || result.damage > max_hp * br.hit_threshold {
-                br.pool += result.damage * br.share;
-                Some(br.dot)
-            } else {
-                None
+        let Some((dot, add)) = fight.agent.blessed_recovery.as_ref().and_then(|br| {
+            (result.crit() || result.damage > max_hp * br.hit_threshold)
+                .then_some((br.dot, result.damage * br.share))
+        }) else {
+            return;
+        };
+        let active = fight.aura(fight.dots[dot].aura).active;
+        fight.apply_dot_keeping_tick_timer(dot);
+        let ticks = f64::from(fight.dots[dot].remaining_ticks.max(1));
+        if let Some(br) = &mut fight.agent.blessed_recovery {
+            if !active {
+                br.pool = 0.0;
             }
-        });
-        if let Some(dot) = trigger {
-            let ticks = f64::from(fight.dots[dot].base_tick_count);
-            if let Some(br) = &mut fight.agent.blessed_recovery {
-                br.tick_amount = br.pool / ticks;
-            }
-            fight.apply_dot(dot);
+            br.pool += add;
+            br.tick_amount = br.pool / ticks;
         }
     }
 

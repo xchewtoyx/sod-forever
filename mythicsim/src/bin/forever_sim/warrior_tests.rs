@@ -77,12 +77,13 @@ pub(super) fn prepare_as(
     change: impl Fn(&mut Value),
 ) -> forever_engine::contracts::prepared_v2::PreparedV2 {
     let request: translate::Request = serde_json::from_value(request.clone()).unwrap();
+    let (explicit, armor) = (request.known_spells.is_some(), request.armor.is_some());
     let (mut request, auto_attack) = request
         .to_protojson()
         .unwrap_or_else(|error| panic!("{}", error.message));
     change(&mut request);
     let bytes = serde_json::to_vec(&request).unwrap();
-    forever_engine::levelling::prepare_request(&bytes, "forever-sim", auto_attack, false).unwrap()
+    forever_engine::levelling::prepare_with_sheet(&bytes, "forever-sim", auto_attack, explicit, false, armor).unwrap()
 }
 
 pub(super) fn fight_as(request: &Value, change: impl Fn(&mut Value)) -> Value {

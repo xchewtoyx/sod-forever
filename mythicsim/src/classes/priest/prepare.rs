@@ -192,7 +192,7 @@ pub(crate) fn new_priest(
     sim.enable_mana_bar(unit);
     if armor == "InnerFire" {
         let character = levels::current();
-        let mut amount = if character.level == levels::MAX_LEVEL && !character.explicit_spellbook {
+        let mut amount = if character.level == levels::MAX_LEVEL && !character.explicit_spellbook && !character.trained_armor {
             // Preserve the reference presets at the cap.
             INNER_FIRE_ARMOR
         } else {

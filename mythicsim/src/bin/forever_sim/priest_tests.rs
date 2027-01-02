@@ -731,10 +731,8 @@ fn healer(level: u32, talents: &str, rotation: &[Value], iterations: u32) -> Val
 }
 
 fn heal_target(result: &Value, spell: u32) -> &Value {
-    player(result)["actions"].as_array().unwrap().iter()
-        .find(|a| a["id"]["spellId"] == spell)
-        .and_then(|a| a["targets"].as_array())
-        .map_or(&Value::Null, |t| t.get(1).unwrap_or(&t[0]))
+    player(result)["actions"].as_array().unwrap().iter().find(|a| a["id"]["spellId"] == spell)
+        .and_then(|a| a["targets"].as_array()).map_or(&Value::Null, |t| t.get(1).unwrap_or(&t[0]))
 }
 
 fn mana_cost(result: &Value, spell: u32) -> f64 {
@@ -797,18 +795,29 @@ fn mental_agility_and_improved_mana_burn() {
     }
 }
 
-/// Improved Inner Fire (+15/30/45% Inner Fire armor, lowering DTPS on swinging targets).
+/// Improved Inner Fire (+15/30/45% Inner Fire armor, lowering DTPS on swinging targets),
+/// and explicit level 60 `"armor": "Inner Fire"` matching trained rank 10952 (1395 armor).
 #[test]
 fn improved_inner_fire_raises_armor_and_lowers_dtps() {
-    let bare_armor = stats(&healer(40, "005302030300", &[], 1))("Armor");
+    let bare40 = stats(&healer(40, "005302030300", &[], 1))("Armor");
     let mut prev_dtps = f64::INFINITY;
     for (rank, pct) in [(0, 0.0), (1, 0.15), (2, 0.30), (3, 0.45)] {
         let mut req = swinging(healer(40, &format!("00530203030{rank}"), &[cast(10915)], 50), 200.0, 2);
         req["armor"] = json!("Inner Fire");
-        assert_near(stats(&req)("Armor") - bare_armor, 945.0 * (1.0 + pct), 0.5, "armor");
+        assert_near(stats(&req)("Armor") - bare40, 945.0 * (1.0 + pct), 0.5, "armor");
         let dtps = number(&player(&fight(&req, &[]))["dtps"]["avg"]);
         assert!(dtps < prev_dtps, "dtps r{rank}");
         prev_dtps = dtps;
+    }
+    let bare60 = stats(&healer(60, "005302030300", &[], 1))("Armor");
+    for (rank, pct) in [(0, 0.0), (3, 0.45)] {
+        let mut no_book = swinging(healer(60, &format!("00530203030{rank}"), &[cast(10917)], 50), 1000.0, 2);
+        no_book["armor"] = json!("Inner Fire");
+        let mut with_10952 = no_book.clone();
+        with_10952["known_spells"] = json!([10952, 10917]);
+        assert_near(stats(&no_book)("Armor") - bare60, 1395.0 * (1.0 + pct), 0.5, "L60 armor");
+        assert_eq!(stats(&no_book)("Armor"), stats(&with_10952)("Armor"));
+        assert_eq!(simulate(no_book.to_string().as_bytes()).unwrap().dtps, simulate(with_10952.to_string().as_bytes()).unwrap().dtps);
     }
 }
 
@@ -827,7 +836,7 @@ fn shield_talents_scale_absorbs_and_party_gating() {
     assert_near(hps0, s0 / 100.0, 1e-6, "pws hps");
     for (rank, pct) in [(1, 0.07), (2, 0.14), (3, 0.20)] {
         let (s, h, hps) = pws_run(rank);
-        assert_eq!(h, 0.0, "shield never counts as healing");
+        assert_eq!(h, 0.0);
         assert_near(s / s0, 1.0 + pct, 1e-6, "pws absorb");
         assert_near(hps, s / 100.0, 1e-6, "pws hps");
     }
@@ -839,8 +848,7 @@ fn shield_talents_scale_absorbs_and_party_gating() {
         let res = fight(&req, &[]);
         (pws.cd.as_ref().map_or(0, |c| c.duration_ns), mana_cost(&res, 10901), number(&action(&res, 10901)["casts"]))
     };
-    let (cd0, cost0, casts0) = sw_run(0);
-    let (cd1, cost1, casts1) = sw_run(1);
+    let ((cd0, cost0, casts0), (cd1, cost1, casts1)) = (sw_run(0), sw_run(1));
     assert_eq!((cd0, cd1, casts0, casts1), (4_000_000_000, 0, 3.0, 5.0));
     assert_near(cost1 / cost0, 0.40, 0.01, "soul warding -60% cost");
 }
@@ -857,8 +865,7 @@ fn penance_and_power_infusion_work_for_dps_and_healer() {
     let avg_pen = |twin: u32| {
         let mut req = healer(60, &format!("50{twin}305031330001"), &[once(1316995)], 200);
         req["fight_length"] = json!(10);
-        let res = fight(&req, &[]);
-        let t = heal_target(&res, 1316995);
+        let res = fight(&req, &[]); let t = heal_target(&res, 1316995);
         assert_eq!((number(&t["hits"]) + number(&t["crits"]), number(&t["ticks"]) + number(&t["critTicks"])), (200.0, 400.0));
         (number(&t["healing"]) + number(&t["overhealing"])) / 600.0
     };
@@ -871,8 +878,7 @@ fn penance_and_power_infusion_work_for_dps_and_healer() {
     let heal_avg = |pi: u32| {
         let mut req = healer(60, &format!("00530503033001153{pi}"), &[cast(10060), cast(10917)], 100);
         req["fight_length"] = json!(10);
-        let res = fight(&req, &[]);
-        let t = heal_target(&res, 10917);
+        let res = fight(&req, &[]); let t = heal_target(&res, 10917);
         (number(&t["healing"]) + number(&t["overhealing"])) / (number(&t["hits"]) + number(&t["crits"]))
     };
     assert_near(smite_max(1) / smite_max(0), 1.20, 0.005, "PI +20% Smite");
@@ -885,11 +891,8 @@ fn renewed_hope_raises_crit_and_cuts_weakened_soul() {
     let run = |rank: u32| {
         let mut req = healer(60, &format!("005305000330010{rank}"), &[cast(10901), cast(2050)], 400);
         req["fight_length"] = json!(25);
-        let prep = prepare_as(&req, |_| {});
-        let (crit_pct, cut_ns) = prep.effects.iter().find_map(|e| match e {
-            forever_engine::contracts::prepared_v2::Effect::PriestHealTalents {
-                renewed_hope: Some(rh), ..
-            } => Some((rh.crit_percent, rh.cut_ns)),
+        let (crit_pct, cut_ns) = prepare_as(&req, |_| {}).effects.iter().find_map(|e| match e {
+            forever_engine::contracts::prepared_v2::Effect::PriestHealTalents { renewed_hope: Some(rh), .. } => Some((rh.crit_percent, rh.cut_ns)),
             _ => None,
         }).unwrap_or((0.0, 0));
         let res = fight(&req, &[]);
@@ -921,11 +924,9 @@ fn divine_aegis_shields_every_non_periodic_crit_with_cap_and_no_hot_proc() {
             stats[13] = 14.0 * 200.0;
             proto["raid"]["parties"][0]["players"][0]["bonusStats"] = json!({"stats": stats});
         });
-        let heal = heal_target(&res, spell_id);
-        let crits = number(&heal["crits"]) + number(&heal["critTicks"]);
-        let gross = number(&heal["healing"]) + number(&heal["overhealing"]);
-        let a = heal_target(&res, 431624);
-        (crits, gross, number(&a["hits"]), number(&a["shielding"]), number(&a["healing"]))
+        let (heal, a) = (heal_target(&res, spell_id), heal_target(&res, 431624));
+        (number(&heal["crits"]) + number(&heal["critTicks"]), number(&heal["healing"]) + number(&heal["overhealing"]),
+         number(&a["hits"]), number(&a["shielding"]), number(&a["healing"]))
     };
     let (c0, _, h0, s0, _) = run(0, 10917, 0.0);
     assert!(c0 > 100.0 && h0 == 0.0 && s0 == 0.0);
@@ -937,10 +938,8 @@ fn divine_aegis_shields_every_non_periodic_crit_with_cap_and_no_hot_proc() {
         assert!(pc >= 150.0 && ph == pc);
         assert_near(ps / pg, share, 1e-4, "penance aegis share");
     }
-    let (rc, _, rh, rs, _) = run(3, 10929, 0.0);
-    assert!(rc > 0.0 && rh == 0.0 && rs == 0.0);
-    let (bc, _, bh, bs, _) = run(3, 10917, 25_000.0);
-    assert_eq!(bh, bc);
+    let ((rc, _, rh, rs, _), (bc, _, bh, bs, _)) = (run(3, 10929, 0.0), run(3, 10917, 25_000.0));
+    assert!(rc > 0.0 && rh == 0.0 && rs == 0.0 && bh == bc);
     assert_near(bs / bh, 1200.0, 1e-4, "Divine Aegis 1200 cap at L60");
 }
 
@@ -996,30 +995,36 @@ fn improved_renew_and_spell_warding_scale_by_rank() {
 }
 
 /// Blessed Recovery heals 8/17/25% of damage taken over 6s on crits or hits >30% max health,
-/// carrying over remaining healing on back-to-back triggers.
+/// keeping its tick timer and carrying over remaining healing even on hits faster than 2s.
 #[test]
 fn blessed_recovery_heals_on_crits_and_heavy_hits_with_carryover() {
-    let run = |rank: u32, swing_dmg: f64| {
+    let run = |rank: u32, swing_dmg: f64, speed: f64, seconds: u32| {
         let mut req = swinging(healer(60, &format!("-320500{rank}"), &[cast(10917)], 30), swing_dmg, 2);
-        req["fight_length"] = json!(20);
+        req["target_swing"]["speed"] = json!(speed);
+        req["fight_length"] = json!(seconds);
         let res = fight(&req, &[]);
         let t = heal_target(&res, 27813);
         let heals = number(&t["healing"]) + number(&t["overhealing"]);
         let procs = super::warrior_tests::procs(&res, 27813, 30.0);
         let dtps = number(&player(&res)["dtps"]["avg"]);
-        (heals, procs, dtps)
+        (heals / (30.0 * f64::from(seconds)), procs, dtps)
     };
-    let (h0, p0, _) = run(0, 2000.0);
+    let (h0, p0, _) = run(0, 2000.0, 2.0, 20);
     assert_eq!((h0, p0), (0.0, 0.0));
-    // Heavy hit (>30% max HP on every swing): triggers on every landed swing with rolling carryover.
-    let (h1, p1, _) = run(1, 2000.0);
-    let (h2, p2, _) = run(2, 2000.0);
-    let (h3, p3, _) = run(3, 2000.0);
+    let (h1, p1, _) = run(1, 2000.0, 2.0, 20);
+    let (h2, p2, _) = run(2, 2000.0, 2.0, 20);
+    let (h3, p3, _) = run(3, 2000.0, 2.0, 20);
     assert!(p1 >= 250.0 && p2 == p1 && p3 == p1, "heavy hit trigger count: {p1}/{p2}/{p3}");
     assert_near(h2 / h1, 17.0 / 8.0, 0.02, "blessed recovery r2/r1");
     assert_near(h3 / h1, 25.0 / 8.0, 0.02, "blessed recovery r3/r1");
-    // Small swing (<30% max HP): still triggers on enemy melee crits only.
-    let (hs3, ps3, _) = run(3, 100.0);
+    // Hits faster than the 2s tick must keep ticking and pay out >90% of the 25% pool over 60s.
+    let mut prev_hps = 0.0;
+    for speed in [2.0, 1.9, 1.5, 1.0] {
+        let (hps, _, dtps) = run(3, 2000.0, speed, 60);
+        assert!(hps > prev_hps && hps > 0.22 * dtps, "fast hit speed {speed}: hps {hps} vs dtps {dtps}");
+        prev_hps = hps;
+    }
+    let (hs3, ps3, _) = run(3, 100.0, 2.0, 20);
     assert!(hs3 > 0.0 && ps3 > 0.0 && ps3 < p3, "small swing crit triggers: {ps3} vs {p3}");
 }
 

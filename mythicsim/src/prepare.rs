@@ -173,6 +173,7 @@ pub(crate) fn prepare_json_raid(
         crate::classes::prepare_agent,
         false,
         false,
+        false,
     )
 }
 
@@ -184,6 +185,7 @@ pub(crate) fn prepare_json_with_agent(
     factory: env::AgentFactory,
     explicit_spellbook: bool,
     unbuffed_sheet: bool,
+    trained_armor: bool,
 ) -> Result<serde_json::Value, PrepareError> {
     let bytes = request;
     let mut request = Request::from_json(bytes).map_err(PrepareError::Invalid)?;
@@ -199,6 +201,7 @@ pub(crate) fn prepare_json_with_agent(
     }
     let mut character = levels::Character::from_request(request.message());
     character.unbuffed_sheet = unbuffed_sheet;
+    character.trained_armor = trained_armor;
     if explicit_spellbook {
         character.explicit_spellbook = true;
         character.known_spells.get_or_insert_with(Default::default);
