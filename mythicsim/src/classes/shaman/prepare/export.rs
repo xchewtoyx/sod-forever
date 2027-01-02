@@ -192,8 +192,8 @@ impl Shaman {
             }));
         }
         // fire_totems.go registerFireNovaSpell: one hit on each target from the nova's damage
-        // row average.
-        let nova = data.fire_nova_triggered.by_id(408428);
+        // row average, paired with the Fire Nova rank the character knows.
+        let nova = super::spell_data::fire_nova_hit();
         let mut fire_nova = json!({
             "kind": "fire_nova", "spell_id": data.fire_nova.highest().id,
             "base_damage": nova.damage_effect().average(character_level()),

@@ -288,9 +288,20 @@ const SUPPORTED: &[u32] = &[
     105692, // Unsealed Wrath
     104773, // Convection
     104772, // Concussion
+    104769, // Elemental Devastation
+    104767, // Reverberation
     104771, // Elemental Alacrity
     104770, // Call of Flame
     104768, // Elemental Focus
+    104765, // Elemental Warding
+    104764, // Trial by Fire
+    104763, // Eye of the Storm, without Shaman pushback (docs/mechanics.md)
+    104762, // Earthbound, without Earthbind Totem or movement (docs/mechanics.md)
+    104761, // Elemental Reach, without a starting distance input (docs/mechanics.md)
+    104760, // Call of Thunder
+    104759, // Lightning Overload
+    104766, // Elemental Fury
+    104758, // Lightning Mastery
     104753, // Thundering Strikes
     104755, // Mental Dexterity
     104756, // Ancestral Knowledge

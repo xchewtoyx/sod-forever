@@ -117,6 +117,8 @@ const FROSTBRAND_WEAPON_ATTACKS: [i32; 5] = [8034, 8037, 10458, 16352, 16353];
 const WINDFURY_WEAPON_TRIGGERED: [i32; 4] = [8233, 8236, 10484, 16361];
 /// Each Magma Totem rank's pulse (Magma Totem 8187 and on, 20 to 73 a pulse).
 const MAGMA_TOTEM_PULSES: [i32; 4] = [8187, 10579, 10580, 10581];
+/// Each Fire Nova rank's damage row (408423 to 408428, base 33 to 239).
+const FIRE_NOVA_HITS: [i32; 5] = [408423, 408424, 408426, 408427, 408428];
 /// Each Lightning Shield rank's orb (13 to 178 a discharge).
 const LIGHTNING_SHIELD_ORBS: [i32; 7] = [26364, 26365, 26366, 26367, 26369, 26370, 26363];
 
@@ -162,6 +164,13 @@ pub(crate) fn magma_totem_pulse() -> &'static Spell {
     let data = spell_data();
     data.magma_totem_triggered
         .by_id(paired_rank(&data.magma_totem, &MAGMA_TOTEM_PULSES))
+}
+
+/// The hit of the Fire Nova rank the character knows: rank 5's (408428) from level 52.
+pub(crate) fn fire_nova_hit() -> &'static Spell {
+    let data = spell_data();
+    data.fire_nova_triggered
+        .by_id(paired_rank(&data.fire_nova, &FIRE_NOVA_HITS))
 }
 
 /// The orb of the Lightning Shield rank the character knows: rank 7's (26363) at level 60.
