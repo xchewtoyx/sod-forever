@@ -253,8 +253,8 @@ pub(super) struct Request<R = Rotation> {
     /// Execute's. Without it the target stays at full health.
     #[serde(default)]
     execute_phase: bool,
-    /// The armor spell a Mage or Warlock has up, none when left out.
-    armor: Option<String>,
+    /// The armor spell a Mage, Priest or Warlock has up, none when left out.
+    pub(super) armor: Option<String>,
     /// The demon a Warlock has out, none when left out.
     summon: Option<String>,
     /// The tamed pet a Hunter has out, none when left out.

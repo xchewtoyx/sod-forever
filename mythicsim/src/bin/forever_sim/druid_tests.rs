@@ -703,11 +703,12 @@ const HEALS: [(u32, u32, u32, u32, u32); 2] = [
 /// The player's stats as the fight starts.
 pub(super) fn stats(request: &Value) -> impl Fn(&str) -> f64 {
     let request: translate::Request = serde_json::from_value(request.clone()).unwrap();
+    let (explicit, armor) = (request.known_spells.is_some(), request.armor.is_some());
     let (request, auto_attack) = request
         .to_protojson()
         .unwrap_or_else(|error| panic!("{}", error.message));
     let bytes = serde_json::to_vec(&request).unwrap();
-    let stats = forever_engine::levelling::prepare_request(&bytes, "stats", auto_attack, false)
+    let stats = forever_engine::levelling::prepare_with_sheet(&bytes, "stats", auto_attack, explicit, false, armor)
         .unwrap()
         .player
         .stats
