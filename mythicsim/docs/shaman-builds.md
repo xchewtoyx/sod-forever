@@ -73,11 +73,14 @@ Earth Shock and (at 40) five-stack Maelstrom Lightning Bolt and Rage of the Fars
 ## Level 60 comparison
 
 Run `python3 mythicsim/tools/shaman_builds.py` from the repository root with the
-release CLI built. The eight unique Elemental builds and seven unique Enhancement
-builds come from [ForeverDB compared Shaman builds](https://foreverdb.net/data/builds-compared/shaman.json)
+release CLI built. The eight unique Elemental builds, seven unique Enhancement
+builds and four unique Restoration builds come from
+[ForeverDB compared Shaman builds](https://foreverdb.net/data/builds-compared/shaman.json)
 (1 January 2027, client build 71619). Master builds duplicate Wowhead Shamanistic
-Focus 1 (Elemental) and Wowhead raid (Enhancement); Wowhead Shamanistic Focus 2
-duplicates Wowhead raid (Elemental).
+Focus 1 (Elemental), Wowhead raid (Enhancement) and Icy Veins / Wowhead raid 1
+(Restoration); Wowhead Shamanistic Focus 2 duplicates Wowhead raid (Elemental),
+Wowhead raid 1 duplicates Icy Veins (Restoration), and Wowhead dungeon duplicates
+Wowhead raid 2 (Restoration).
 
 Each spec uses ForeverDB's [published default gear and priority](https://foreverdb.net/data/sim-defaults.json)
 over a 250 second fight: Elemental keeps Searing Totem and Flame Shock V (`10448`) up
@@ -140,3 +143,32 @@ Major Mana Potion, Baked Salmon and Scroll of Intellect IV; without those buffs 
   ForeverDB does not model Elemental Devastation or Elemental Focus in Enhancement
   (`modelled: false`), whereas `forever-sim` models both (plus Reverberation and Call of
   Flame), and 5/5 vs 3/5 Tidal Focus has less hit headroom at level 62 than at 63.
+
+### Restoration
+
+Restoration uses ForeverDB's published level 60 healer gear and spells over a 180 second
+fight: keep Water Shield up, drop Mana Tide Totem at or below 75% mana, use Nature's
+Swiftness on cooldown, keep Riptide up and fill with Chain Heal. ForeverDB's level 60
+healing comparison leaves out overhealing for a group taking damage and adds raid buffs
+and a mana potion; `forever-sim` heals continuously without pause or raid buffs, so
+absolute HPS measures different conditions. Nothing was tuned.
+
+| Build | Talents | ForeverDB | Here | Difference |
+| --- | --- | --- | --- | --- |
+| Wowhead PvP | `-2552000100002-3530003315013151` | 366.02 ± 0.138 | 371.93 ± 0.006 | +1.6% |
+| Icy Veins / Wowhead raid 1 | `-055-5530003315513151` | 365.95 ± 0.139 | 371.93 ± 0.006 | +1.6% |
+| Wowhead raid 2 / dungeon | `-2552000100002-5530003115013151` | 365.95 ± 0.139 | 371.93 ± 0.006 | +1.6% |
+| ForeverDB healing | `--5533523315513151` | 359.41 ± 0.174 | 344.73 ± 0.009 | -4.1% |
+
+Pairs too close to rank on ForeverDB (gap within 3 SE): `Wowhead PvP` vs `Icy Veins /
+Wowhead raid 1` (`+0.07` vs `0.588`), `Wowhead PvP` vs `Wowhead raid 2 / dungeon`
+(`+0.07` vs `0.588`), and `Icy Veins / Wowhead raid 1` vs `Wowhead raid 2 / dungeon`
+(`+0.00` vs `0.590`). Those three builds share every modelled throughput talent and tie
+exactly here (`371.93`).
+
+3 of 3 separated pairs agree. All three top builds take 5/5 Thundering Strikes (+5% crit)
+and 5/5 Ancestral Knowledge (+10% Intellect), whereas `ForeverDB healing` spends those 10
+points on Totemic Focus, Natural Grace and Improved Reincarnation, which add no healing
+output in either sim (and without raid mana buffs here, losing 10% Intellect costs more
+mana and widens the gap from -1.8% on ForeverDB to -7.3% here, leaving `ForeverDB healing`
+4.1% below ForeverDB's figure).

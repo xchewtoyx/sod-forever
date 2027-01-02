@@ -1,4 +1,4 @@
-"""Replay the published Elemental and Enhancement Shaman builds at 60. See docs/shaman-builds.md."""
+"""Replay the published Elemental, Enhancement and Restoration Shaman builds at 60. See docs/shaman-builds.md."""
 
 import argparse
 import itertools
@@ -33,6 +33,15 @@ ENH_BUILDS = [
     ("Wowhead PvP 2", "-0512300131012-0530523315003101", 542.36, .248),
 ]
 
+RESTO_GEAR = [252561, 20685, 22234, 18510, 10020, 13969, 18409, 14553,
+              18386, 13954, 275983, 16058, 272439, 11302, 272857, 19312]
+RESTO_BUILDS = [
+    ("Wowhead PvP", "-2552000100002-3530003315013151", 366.02, .138),
+    ("Icy Veins / Wowhead raid 1", "-055-5530003315513151", 365.95, .139),
+    ("Wowhead raid 2 / dungeon", "-2552000100002-5530003115013151", 365.95, .139),
+    ("ForeverDB healing", "--5533523315513151", 359.41, .174),
+]
+
 
 def cast(spell, condition=None):
     action = {"castSpell": {"spellId": {"spellId": spell}}}
@@ -64,9 +73,21 @@ def enh_rotation():
             cast(17364), cast(15208, mw5), cast(10448, fs), cast(10414, mana40)]
 
 
-def run(binary, spec, gear, rotation, talents, seed, required, imbue_mh=None):
-    request = dict(level=60, spec=spec, gear=gear, target_level=62,
-                   talents_string=talents, fight_length=250, rotation=rotation,
+def resto_rotation():
+    # ForeverDB sim-defaults.json, Restoration at level 60: Water Shield, Mana Tide <= 75%,
+    # Nature's Swiftness on CD, Riptide kept up, Chain Heal filler.
+    no_ws = {"not": {"val": {"auraIsActive": {"auraId": {"spellId": 408510}}}}}
+    mana75 = {"cmp": {"op": "OpLe", "lhs": {"currentManaPercent": {}},
+                      "rhs": {"const": {"val": "75%"}}}}
+    no_rt = {"not": {"val": {"auraIsActive": {"auraId": {"spellId": 1239243}}}}}
+    return [cast(408510, no_ws), cast(1325256, mana75), cast(16188),
+            cast(1239243, no_rt), cast(10623)]
+
+
+def run(binary, spec, gear, rotation, talents, seed, required, imbue_mh=None,
+        fight_length=250, target_level=62):
+    request = dict(level=60, spec=spec, gear=gear, target_level=target_level,
+                   talents_string=talents, fight_length=fight_length, rotation=rotation,
                    iterations=500, seed=seed)
     request["class"] = "shaman"
     if imbue_mh:
@@ -84,29 +105,33 @@ def standard_error(values):
     return statistics.stdev(values) / math.sqrt(len(values))
 
 
-def compare(binary, title, spec, gear, rotation, builds, required, imbue_mh=None):
+def compare(binary, title, spec, gear, rotation, builds, required, imbue_mh=None,
+            metric="dps", fight_length=250, target_level=62):
     print(f"\n### {title}\n")
     print("| Build | Talents | ForeverDB | Here |")
     print("| --- | --- | --- | --- |")
     runs = {}
     for name, talents, mean, se in builds:
-        runs[name] = [run(binary, spec, gear, rotation, talents, seed, required, imbue_mh)
+        runs[name] = [run(binary, spec, gear, rotation, talents, seed, required,
+                          imbue_mh, fight_length, target_level)
                       for seed in range(1, 11)]
-        values = [row["dps"] for row in runs[name]]
+        values = [row[metric] for row in runs[name]]
         error = standard_error(values)
         print(f"| {name} | `{talents}` | {mean:.2f} ± {se:.3f} | "
               f"{statistics.mean(values):.2f} ± {error:.3f} |", flush=True)
 
     compared = agreed = 0
+    close = []
     for a, b in itertools.combinations(builds, 2):
         name, _, mean, se = a
         other, _, ref, ref_se = b
         gap = mean - ref
         threshold = 3 * math.hypot(se, ref_se)
         if abs(gap) <= threshold:
+            close.append((name, other, gap, threshold))
             continue
         compared += 1
-        paired = [x["dps"] - y["dps"] for x, y in zip(runs[name], runs[other])]
+        paired = [x[metric] - y[metric] for x, y in zip(runs[name], runs[other])]
         delta = statistics.mean(paired)
         se_paired = standard_error(paired)
         if delta * gap > 0 and abs(delta) > 3 * se_paired:
@@ -115,6 +140,8 @@ def compare(binary, title, spec, gear, rotation, builds, required, imbue_mh=None
             print(f"{name} vs {other}: ForeverDB gap {gap:.2f}, 3 SE {threshold:.3f}, "
                   f"here {delta:.3f} ± {se_paired:.3f}, "
                   f"identical CLI responses: {runs[name] == runs[other]}")
+    for name, other, gap, threshold in close:
+        print(f"Too close to rank: {name} vs {other} (gap {gap:+.2f}, 3 SE {threshold:.3f})")
     print(f"Agreed on {agreed} of {compared} separated pairs.")
 
 
@@ -126,6 +153,9 @@ def main():
             (10438, 10448, 15208))
     compare(args.bin, "Enhancement", "enhancement", ENH_GEAR, enh_rotation(), ENH_BUILDS,
             (10614, 10438, 17364, 10448, 10414), imbue_mh="Windfury Weapon")
+    compare(args.bin, "Restoration", "restoration", RESTO_GEAR, resto_rotation(),
+            RESTO_BUILDS, (408510, 1325256, 16188, 1239243, 10623),
+            metric="hps", fight_length=180, target_level=60)
 
 
 if __name__ == "__main__":
