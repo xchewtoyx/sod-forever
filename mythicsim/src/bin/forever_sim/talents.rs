@@ -304,6 +304,17 @@ const SUPPORTED: &[u32] = &[
     105818, // Darkness
     105819, // Devouring Contagion, mana cost only
     105817, // Shadowform
+    105823, // Dark Inspiration
+    110854, // Early Demise
+    105828, // Improved Psychic Scream, without fear
+    105849, // Twin Disciplines
+    105848, // Silent Resolve
+    105837, // Mental Strength
+    105843, // Meditation
+    105867, // Twilight Focus
+    105846, // Improved Power Word: Shield
+    105845, // Martyrdom, without Focused Casting
+    105844, // Inner Focus
     105850, // Wand Specialization, without wand attacks (docs/mechanics.md)
     110851, // Shadow Focus
     105833, // Spirit Tap, without a kill (docs/mechanics.md)

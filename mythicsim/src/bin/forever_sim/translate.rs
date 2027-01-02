@@ -1086,10 +1086,7 @@ mod tests {
             let request: Request = serde_json::from_value(request).unwrap();
             let error = request.to_protojson().unwrap_err();
             assert_eq!(error.code, "unsupported_talents");
-            assert_eq!(
-                error.message,
-                "unsupported talents: Power in Light, Twin Disciplines"
-            );
+            assert_eq!(error.message, "unsupported talents: Power in Light");
         }
     }
 }

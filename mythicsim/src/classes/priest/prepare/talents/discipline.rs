@@ -269,7 +269,7 @@ impl Priest {
         sim.add_talent_casting_regen(unit, talent, talent.fraction_at(points));
     }
 
-    /// +3% Intellect per point in the Forever client, where TBC's raised total mana.
+    /// +2% Intellect per point in the Forever client, where TBC's raised total mana.
     fn apply_mental_strength(&self, sim: &mut Sim, unit: UnitId) {
         let points = self.talents.i32("mental_strength");
         if points == 0 {

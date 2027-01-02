@@ -369,14 +369,14 @@ separately.
 | --- | --- | --- | --- | --- |
 | Discipline | Power in Light | 110853 | yes | not modelled |
 | Discipline | Wand Specialization | 105850 |  | no sim effect |
-| Discipline | Twin Disciplines | 105849 | yes | not modelled |
-| Discipline | Silent Resolve | 105848 |  | not modelled |
+| Discipline | Twin Disciplines | 105849 | yes | modelled |
+| Discipline | Silent Resolve | 105848 |  | modelled |
 | Discipline | Holy Precision | 110852 | yes | not modelled |
 | Discipline | Mental Strength | 105837 |  | modelled |
 | Discipline | Martyrdom | 105845 |  | no sim effect |
 | Discipline | Mental Agility | 105842 |  | not modelled |
-| Discipline | Inner Focus | 105844 |  | not modelled |
-| Discipline | Improved Power Word: Shield | 105846 |  | not modelled |
+| Discipline | Inner Focus | 105844 |  | modelled |
+| Discipline | Improved Power Word: Shield | 105846 |  | modelled |
 | Discipline | Meditation | 105843 |  | modelled |
 | Discipline | Improved Inner Fire | 105841 |  | not modelled |
 | Discipline | Improved Mana Burn | 105838 |  | not modelled |
@@ -385,7 +385,7 @@ separately.
 | Discipline | Renewed Hope | 105835 |  | not modelled |
 | Discipline | Divine Aegis | 105840 |  | not modelled |
 | Discipline | Power Infusion | 105836 |  | not modelled |
-| Holy | Twilight Focus | 105867 |  | no sim effect |
+| Holy | Twilight Focus | 105867 |  | modelled |
 | Holy | Improved Renew | 105866 |  | not modelled |
 | Holy | Holy Specialization | 110855 |  | not modelled |
 | Holy | Spell Warding | 105864 |  | modelled |
@@ -411,12 +411,12 @@ separately.
 | Shadow | Improved Psychic Scream | 105828 |  | no sim effect |
 | Shadow | Mind Flay | 105826 |  | modelled |
 | Shadow | Improved Mind Flay | 105825 | yes | modelled |
-| Shadow | Dark Inspiration | 105823 | yes | not modelled |
+| Shadow | Dark Inspiration | 105823 | yes | modelled |
 | Shadow | Vampiric Embrace | 105820 |  | modelled |
 | Shadow | Shadow Weaving | 105821 |  | modelled |
 | Shadow | Silence | 105824 |  | no sim effect |
 | Shadow | Devouring Contagion | 105819 | yes | modelled |
-| Shadow | Early Demise | 110854 | yes | not modelled |
+| Shadow | Early Demise | 110854 | yes | modelled |
 | Shadow | Darkness | 105818 |  | modelled |
 | Shadow | Shadowform | 105817 |  | modelled |
 

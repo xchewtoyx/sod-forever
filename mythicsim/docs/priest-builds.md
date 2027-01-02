@@ -53,3 +53,40 @@ the preset uses Shadow Word: Death after the opener in the final fifth only with
 At 42 a trained Shadowform goes up before Shield. These are guide thresholds, separate
 from the talent tree's legal point budget. The CLI uses the existing combat model
 for the target's health, with time remaining as the estimate of time to live.
+
+## Level 60 comparison
+
+Run `python3 mythicsim/tools/priest_builds.py` from the repository root with the
+release CLI built. The five unique [compared Shadow builds](https://foreverdb.net/data/builds-compared/priest.json)
+include ForeverDB's dungeon build. Its master recommendation duplicates Icy Veins.
+The input snapshot and [default gear and rotation](https://foreverdb.net/data/sim-defaults.json)
+are from 1 January 2027, client build 71619.
+
+Each build uses the same public default gear, enters Shadowform on the first global,
+keeps Pain up, casts Plague and Mind Blast on cooldown and fills with Mind Flay.
+The fight lasts 250 seconds. The CLI caps the target at 62. ForeverDB uses 63 and
+includes wand attacks, Weakness Analyzer, raid buffs, consumables and enchants
+missing from this replay. Absolute DPS therefore measures different conditions.
+
+Here the error is the standard error of ten seed means of 500 fights each.
+For each pair compare the published gap against three times the quadrature sum
+of its published errors. For a separated pair, require the same sign and a gap over
+three standard errors of the ten paired differences here. Nothing was tuned.
+
+| Build | Talents | ForeverDB | Here |
+| --- | --- | --- | --- |
+| Icy Veins | `00530400003-3-50042101251312051` | 674.74 ± 0.235 | 390.47 ± 0.010 |
+| Wowhead raid | `00530200103-3-50042201251312051` | 668.88 ± 0.236 | 389.05 ± 0.007 |
+| Wowhead dungeon | `00530200003--40542201251312051` | 661.80 ± 0.243 | 389.05 ± 0.007 |
+| Wowhead PvP | `00530020033-3-45002221211312051` | 654.20 ± 0.230 | 377.62 ± 0.007 |
+| ForeverDB dungeon | `005004--50552201251312251` | 564.24 ± 0.230 | 295.74 ± 0.006 |
+
+After checking Dark Inspiration at the final channel tick, 9 of 10 separated pairs agree. Wowhead raid leads Wowhead dungeon by 7.08 DPS
+on ForeverDB (three standard errors of the difference are 1.016). Here they tie.
+Every seed returned identical DPS and cast records. The prepared gear gives both
+8.6% spell hit before Shadow Focus adds 5% or 4%. Either already covers a level 62
+target's 6% miss chance down to the 1% floor. At level 63 the base miss chance
+would be 17%, leaving room for that point to matter. The other differences are
+Spirit Tap without kills, Twilight Focus without pushback and Inner Focus without
+an activation in the published priority. This explains the tie here. The comparison
+cannot isolate the exact size of each contribution in ForeverDB.
