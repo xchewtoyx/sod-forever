@@ -1586,6 +1586,25 @@ the Go goldens and exporter uses. The departures:
   yards to Lightning Bolt and Chain Lightning range (and 8/15 to Flame Shock on the
   prepared spell), while the compact CLI has no starting distance input and places the
   shaman in range at 0 yards.
+- The remaining twelve Shaman Enhancement talents in `forever-sim` (all eighteen
+  Enhancement talents are now accepted). Improved Lightning Shield (16261) adds 5/10/15%
+  to Lightning Shield orb hits when the shaman is struck. Anticipation (16254) adds 2/4/6%
+  dodge, reducing melee damage taken. Toughness (16252) raises Stamina by 2/4/6/8/10%
+  (raising maximum health, not armor or incoming hit mitigation). Flurry (16256) grants
+  6/12/18/24/30% melee attack speed for three swings after a melee critical strike. Spirit
+  Weapons (16268) enables parry (reducing melee damage taken), cuts threat by 30% without
+  Rockbiter Weapon and raises threat by 30.2% (0.70 x 1.86 from effect 2) while Rockbiter
+  Weapon is active. Mental Quickness (30812) converts 15/30% of Intellect into spell
+  damage. Improved Stormstrike (1223031) gives Stormstrike a 50/100% chance to grant 50%
+  casting spirit regeneration for 15 seconds and gives dodges and parries a 50/100% chance
+  to reset Stormstrike's cooldown. Maelstrom Weapon (408498) adds 1/3/5/7/9% spell hit and
+  procs at 6/7/8/9/10 PPM on landed melee attacks (up to five stacks), cutting Lightning
+  Bolt cast time and mana cost by 20% a stack and raising its damage by 3/6/9/12/15% a
+  stack. Rage of the Farseer (425336) increases melee attack speed by 30% for 25 seconds
+  on a 3 minute cooldown. Three accepted Enhancement talents change no damage or damage
+  taken in `forever-sim`: Earth's Grasp (16043) improves Stoneclaw and Earthbind Totems,
+  Guardian Totems (16258) improves Stoneskin, Windwall and Grounding Totems, and Improved
+  Ghost Wolf (16262) improves Ghost Wolf; none of those spells is registered in the engine.
 - The nine Shadow Priest talents that `forever-sim` accepts up to level 35, from ForeverDB's
   per-rank data. Shadow Focus (15260) adds 1% a rank to Shadow hit. Improved Mind Blast
   (15273) takes 0.5 seconds a rank off Mind Blast's 8 second cooldown, read on the prepared
