@@ -30,10 +30,13 @@ use crate::prepare::heals::{
 use crate::prepare::hotfix_113554;
 use crate::prepare::levels::character_level;
 use crate::prepare::party_damage;
-use crate::prepare::sim::{Duration, Rules, Sim, UnitId, MILLISECOND};
+use crate::prepare::sim::{
+    AuraConfig, Duration, EventCallbacks, Rules, Sim, UnitId, MILLISECOND, SECOND,
+};
 use crate::prepare::spell::{ProcMask, SpellConfig, SpellFlag};
 use crate::prepare::spelldata::store::must_find;
 use crate::prepare::spelldata::{Ladder, Spell as Row};
+use crate::prepare::stats::Stat;
 
 use super::masks;
 use super::Priest;
@@ -101,6 +104,10 @@ const RENEWED_HOPE_HEALS: &[&str] = &[
 /// base mana cost that returns (5, 10).
 const LITANY_OF_LIGHT: i32 = 1317006;
 const LITANY_OF_LIGHT_RANKS: i32 = 2;
+const INSPIRATION: i32 = 14892;
+const INSPIRATION_BUFF: i32 = 14893;
+pub(super) const INSPIRATION_AURA: &str = "Inspiration";
+pub(super) const INSPIRATION_TRIGGER: &str = "Inspiration Trigger";
 
 /// The heal talents, as (talent, client row, ranks). Each applies every spell modifier its row
 /// states to the heals its client masks name: Spiritual Healing to the direct heals and to
@@ -149,6 +156,9 @@ impl Priest {
                 // the hotfixes of 11 December 2026) in place of the frozen one.
                 let row = crate::prepare::hotfix_113554::row(sim.rules, id);
                 let mut rank = register_heal(sim, unit, row, masks::HEAL, shape, timer);
+                if sim.rules == Rules::Forever && row.pushed_back() && row.cast_time() > 0 {
+                    sim.spell_mut(rank.spell).flags |= SpellFlag::PUSHBACK;
+                }
                 if sim.rules == Rules::Forever
                     && matches!(ids, LESSER_HEAL | HEAL | GREATER_HEAL | FLASH_HEAL | RENEW)
                 {
@@ -386,6 +396,41 @@ impl Priest {
                 max_ranks,
                 talent_rank(&self.talents, name),
             );
+        }
+        if sim.rules == Rules::Forever {
+            let focus = talent_rank(&self.talents, "twilight_focus");
+            if focus > 0 {
+                apply_heal_talent(sim, unit, 14913, 3, focus);
+            }
+            let insp = talent_rank(&self.talents, "inspiration");
+            if self.healer && insp > 0 {
+                let multiplier = Ladder::talent(INSPIRATION, 3)
+                    .effect_at(1)
+                    .multiplier_at(insp);
+                let armor = sim.new_dynamic_multiply_stat(unit, Stat::Armor, multiplier);
+                let buff = sim.register_aura(
+                    unit,
+                    AuraConfig {
+                        label: INSPIRATION_AURA.to_string(),
+                        action_id: Some(ActionId::spell(INSPIRATION_BUFF)),
+                        duration: 15 * SECOND,
+                        ..AuraConfig::default()
+                    },
+                );
+                sim.attach_stat_dependency(buff, armor);
+                let trigger = sim.register_aura(
+                    unit,
+                    AuraConfig {
+                        label: INSPIRATION_TRIGGER.to_string(),
+                        events: EventCallbacks {
+                            on_heal_dealt: true,
+                            ..EventCallbacks::default()
+                        },
+                        ..AuraConfig::default()
+                    },
+                );
+                sim.make_permanent(trigger);
+            }
         }
     }
 }

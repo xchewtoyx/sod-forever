@@ -289,12 +289,19 @@ impl PrepAgent for Priest {
     }
 
     /// talents_shadow.go applyDarkInspiration: its Spirit multiplier is a stat aura.
-    fn stat_auras(&self, _sim: &Sim, _unit: UnitId) -> Vec<String> {
+    /// Under Forever rules, Inspiration adds an Armor multiplier stat aura on critical heals.
+    fn stat_auras(&self, sim: &Sim, _unit: UnitId) -> Vec<String> {
+        let mut auras = Vec::new();
         if self.talents.i32("dark_inspiration") > 0 {
-            vec!["Dark Inspiration".to_string()]
-        } else {
-            Vec::new()
+            auras.push("Dark Inspiration".to_string());
         }
+        if sim.rules == crate::prepare::sim::Rules::Forever
+            && self.healer
+            && self.talents.i32("inspiration") > 0
+        {
+            auras.push(heals::INSPIRATION_AURA.to_string());
+        }
+        auras
     }
 
     fn talents(&self) -> &Message {

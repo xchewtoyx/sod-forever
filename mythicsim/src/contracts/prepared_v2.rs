@@ -5248,6 +5248,14 @@ pub enum Effect {
         health_fraction: f64,
         hit_threshold: f64,
     },
+    /// Blessed Recovery: heals a share of damage taken over 6s after a crit or >30% max HP hit,
+    /// carrying over any remaining healing on refresh.
+    BlessedRecovery {
+        spell_id: i32,
+        damage_taken_aura: String,
+        heal_fraction: f64,
+        hit_threshold: f64,
+    },
     /// Aimed Shot: a normalized ranged weapon shot plus the rank's flat bonus, dealt after
     /// travel.
     AimedShot {
@@ -6317,6 +6325,7 @@ impl Effect {
             Effect::RageOnAvoid { .. } => "rage_on_avoid",
             Effect::WarriorEnrage { .. } => "warrior_enrage",
             Effect::BloodCraze { .. } => "blood_craze",
+            Effect::BlessedRecovery { .. } => "blessed_recovery",
             Effect::ImprovedHamstring { .. } => "improved_hamstring",
             Effect::AimedShot { .. } => "aimed_shot",
             Effect::ArcaneShot { .. } => "arcane_shot",

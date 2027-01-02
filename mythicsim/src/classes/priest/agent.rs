@@ -45,6 +45,7 @@ pub(crate) enum PriestSpell {
     Penance,
     /// A heal of MythicSim's healer sims (`core::fight::heals`).
     Heal,
+    BlessedRecovery,
     VampiricEmbrace,
 }
 
@@ -59,8 +60,20 @@ pub(crate) enum PriestAura {
     SearingLight,
     SearingLightTrigger,
     ShadowfiendManaRestore,
+    BlessedRecoveryDamageTaken,
     /// Vampiric Embrace's debuff on the target.
     VampiricEmbrace,
+}
+
+/// Blessed Recovery runtime state: rolling HoT pool with carryover on refresh.
+#[derive(Clone, Copy, Debug)]
+struct BlessedRecovery {
+    dot: DotId,
+    spell: SpellId,
+    share: f64,
+    hit_threshold: f64,
+    pool: f64,
+    tick_amount: f64,
 }
 
 /// Priest state that Go keeps in the `Priest` struct and its closures.
@@ -101,6 +114,7 @@ pub(crate) struct PriestAgent {
     pub(crate) last_heal: Option<usize>,
     power_infusion: Option<Rc<power_infusion::PowerInfusion>>,
     shadowfiend: Option<Rc<shadowfiend::Shadowfiend>>,
+    blessed_recovery: Option<BlessedRecovery>,
     /// Vampiric Embrace's debuff, its heal share and health metrics.
     vampiric_embrace: Option<(AuraRef, f64, usize)>,
 }
@@ -166,6 +180,14 @@ fn player_auras(prepared: &PreparedV2) -> Vec<(String, PriestAura)> {
                 auras.push((aura.clone(), PriestAura::SearingLight));
                 auras.push((trigger_aura.clone(), PriestAura::SearingLightTrigger));
             }
+            Effect::BlessedRecovery {
+                damage_taken_aura, ..
+            } => {
+                auras.push((
+                    damage_taken_aura.clone(),
+                    PriestAura::BlessedRecoveryDamageTaken,
+                ));
+            }
             _ => {}
         }
     }
@@ -177,6 +199,7 @@ fn player_auras(prepared: &PreparedV2) -> Vec<(String, PriestAura)> {
 pub(crate) struct UnmaskedSpells {
     pub(crate) inner_focus: Option<i32>,
     pub(crate) dark_sacrifice: Option<i32>,
+    pub(crate) blessed_recovery: Option<i32>,
     /// Holy Nova's triggered heals, which carry no class mask.
     pub(crate) holy_nova_heals: [i32; 8],
 }
@@ -188,6 +211,7 @@ impl UnmaskedSpells {
             match effect {
                 Effect::InnerFocus { spell_id, .. } => ids.inner_focus = Some(*spell_id),
                 Effect::DarkSacrifice { spell_id, .. } => ids.dark_sacrifice = Some(*spell_id),
+                Effect::BlessedRecovery { spell_id, .. } => ids.blessed_recovery = Some(*spell_id),
                 Effect::HolyNova { ranks, .. } => {
                     for (slot, rank) in ids.holy_nova_heals.iter_mut().zip(ranks) {
                         *slot = rank.heal_spell_id;
@@ -218,6 +242,8 @@ impl PriestAgent {
                 Some(PriestSpell::InnerFocus)
             } else if own(unmasked.dark_sacrifice) && spell.dot.is_some() {
                 Some(PriestSpell::DarkSacrifice)
+            } else if own(unmasked.blessed_recovery) && spell.dot.is_some() {
+                Some(PriestSpell::BlessedRecovery)
             } else {
                 None
             };
@@ -543,6 +569,26 @@ impl PriestAgent {
                     )?;
                     fight.agent.shadow_weaving = Some(Rc::new(bound));
                 }
+                Effect::BlessedRecovery {
+                    spell_id,
+                    heal_fraction,
+                    hit_threshold,
+                    ..
+                } => {
+                    let spell = find_spell(&fight, *spell_id)
+                        .ok_or_else(|| format!("Blessed Recovery {spell_id} is not registered"))?;
+                    let dot = fight.spells[spell]
+                        .dot
+                        .ok_or("Blessed Recovery has no hot".to_string())?;
+                    fight.agent.blessed_recovery = Some(BlessedRecovery {
+                        dot,
+                        spell,
+                        share: *heal_fraction,
+                        hit_threshold: *hit_threshold,
+                        pool: 0.0,
+                        tick_amount: 0.0,
+                    });
+                }
                 Effect::DarkSacrifice {
                     spell_id,
                     tick_base,
@@ -671,6 +717,10 @@ impl Agent for PriestAgent {
         fight.agent.friendly_weakened.clear();
         fight.agent.souls.clear();
         fight.agent.last_heal = None;
+        if let Some(br) = &mut fight.agent.blessed_recovery {
+            br.pool = 0.0;
+            br.tick_amount = 0.0;
+        }
     }
 
     fn on_class_action(fight: &mut Fight<Self>, tag: u32) {
@@ -831,6 +881,7 @@ impl Agent for PriestAgent {
                 fight.activate_aura(aura);
             }
             PriestSpell::DarkSacrifice => Self::dark_sacrifice(fight).apply(fight),
+            PriestSpell::BlessedRecovery => {}
         }
     }
 
@@ -885,6 +936,20 @@ impl Agent for PriestAgent {
                 devouring_plague::tick(fight, dot, metrics);
             }
             PriestSpell::DarkSacrifice => Self::dark_sacrifice(fight).tick(fight),
+            PriestSpell::BlessedRecovery => {
+                if let Some(br) = &mut fight.agent.blessed_recovery {
+                    let spell = br.spell;
+                    let amount = br.tick_amount.min(br.pool);
+                    br.pool = (br.pool - amount).max(0.0);
+                    if fight.dots[dot].remaining_ticks == 0 {
+                        br.pool = 0.0;
+                        br.tick_amount = 0.0;
+                    }
+                    if amount > 0.0 {
+                        fight.deal_fixed_heal(spell, amount, false);
+                    }
+                }
+            }
             _ => {}
         }
     }
@@ -897,6 +962,7 @@ impl Agent for PriestAgent {
             PriestAura::ShadowWeavingTrigger
             | PriestAura::SearingLightTrigger
             | PriestAura::ShadowfiendManaRestore
+            | PriestAura::BlessedRecoveryDamageTaken
             | PriestAura::DarkInspirationMindBlast
             | PriestAura::DarkInspirationMindFlay
             | PriestAura::VampiricEmbrace => {}
@@ -911,6 +977,7 @@ impl Agent for PriestAgent {
             PriestAura::ShadowWeavingTrigger
             | PriestAura::SearingLightTrigger
             | PriestAura::ShadowfiendManaRestore
+            | PriestAura::BlessedRecoveryDamageTaken
             | PriestAura::DarkInspirationMindBlast
             | PriestAura::DarkInspirationMindFlay
             | PriestAura::VampiricEmbrace => {}
@@ -965,6 +1032,34 @@ impl Agent for PriestAgent {
                 fight.schedule_delayed_proc(aura, spell, *result);
             }
             _ => {}
+        }
+    }
+
+    fn on_enemy_hit_taken(
+        fight: &mut Fight<Self>,
+        _aura: AuraRef,
+        kind: PriestAura,
+        result: &SpellResult,
+    ) {
+        if kind != PriestAura::BlessedRecoveryDamageTaken || !result.landed() || result.damage <= 0.0
+        {
+            return;
+        }
+        let max_hp = fight.player_max_health();
+        let trigger = fight.agent.blessed_recovery.as_mut().and_then(|br| {
+            if result.crit() || result.damage > max_hp * br.hit_threshold {
+                br.pool += result.damage * br.share;
+                Some(br.dot)
+            } else {
+                None
+            }
+        });
+        if let Some(dot) = trigger {
+            let ticks = f64::from(fight.dots[dot].base_tick_count);
+            if let Some(br) = &mut fight.agent.blessed_recovery {
+                br.tick_amount = br.pool / ticks;
+            }
+            fight.apply_dot(dot);
         }
     }
 

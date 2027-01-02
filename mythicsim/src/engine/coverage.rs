@@ -1742,6 +1742,7 @@ const DEFENDER_STATS: &[&str] = &["Stamina", "Health"];
 
 /// Effects whose behaviors act on the hits the player takes from the target's swings.
 const HIT_TAKEN_EFFECTS: &[&str] = &[
+    "blessed_recovery",
     "chance_of_death",
     "sulfuras_hand_of_ragnaros",
     "natural_reaction",

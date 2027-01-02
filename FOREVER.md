@@ -386,13 +386,13 @@ separately.
 | Discipline | Divine Aegis | 105840 |  | modelled |
 | Discipline | Power Infusion | 105836 |  | modelled |
 | Holy | Twilight Focus | 105867 |  | modelled |
-| Holy | Improved Renew | 105866 |  | not modelled |
+| Holy | Improved Renew | 105866 |  | modelled |
 | Holy | Holy Specialization | 110855 |  | not modelled |
 | Holy | Spell Warding | 105864 |  | modelled |
 | Holy | Divine Fury | 105863 |  | not modelled |
 | Holy | Holy Nova | 105862 |  | not modelled |
-| Holy | Blessed Recovery | 105861 |  | not modelled |
-| Holy | Inspiration | 105860 |  | not modelled |
+| Holy | Blessed Recovery | 105861 |  | modelled |
+| Holy | Inspiration | 105860 |  | modelled |
 | Holy | Holy Reach | 105859 |  | no sim effect |
 | Holy | Improved Healing | 105858 |  | not modelled |
 | Holy | Searing Light | 105857 |  | not modelled |
