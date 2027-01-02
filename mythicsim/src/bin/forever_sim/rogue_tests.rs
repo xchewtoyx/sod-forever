@@ -186,6 +186,64 @@ fn deflection_parries_more_of_the_targets_swings() {
     }
 }
 
+/// "Increases your Dodge chance by 1/2/3/4/5%": the prepared DodgePercent rises by
+/// that much a rank, a swinging target is dodged that much more and takes less
+/// damage from it, and the Rogue's own damage does not move, because no Combat
+/// ability in this build triggers on a dodge.
+#[test]
+fn lightning_reflexes_adds_dodge_a_rank() {
+    let run = |rank: u32| {
+        let request = swinging(
+            request(&format!("-32{rank}"), &[cast(SINISTER_STRIKE)], 400),
+            10.0,
+            1,
+        );
+        let dodge_stat = stats(&request)("DodgePercent");
+        let result = fight(&request, &[]);
+        let swings = taken(&result);
+        let dodge_rate = 100.0 * number(&swings["dodges"]) / number(&swings["casts"]);
+        let dtps = number(&player(&result)["dtps"]["avg"]);
+        let dps = number(&player(&result)["dps"]["avg"]);
+        (dodge_stat, dodge_rate, dtps, dps)
+    };
+    let (stat0, rate0, mut last_dtps, dps0) = run(0);
+    for rank in 1..=5 {
+        let (stat, rate, dtps, dps) = run(rank);
+        assert_near(
+            stat - stat0,
+            f64::from(rank),
+            1e-9,
+            "lightning reflexes stat",
+        );
+        assert_near(
+            rate - rate0,
+            f64::from(rank),
+            1.0,
+            "lightning reflexes rate",
+        );
+        assert!(dtps < last_dtps, "rank {rank}: {dtps} >= {last_dtps}");
+        last_dtps = dtps;
+        // A dodge changes which random rolls follow, so the swinging damage
+        // cannot match exactly. Across ranks 0 to 5 it spread by 0.129 DPS in
+        // this fight, so 0.25 catches a change bigger than about 1% of it.
+        assert_near(dps, dps0, 0.25, "lightning reflexes swinging dps");
+    }
+    // Without a swinging target a dodge never happens, so the damage stays put.
+    let still = |rank: u32| {
+        simulate(
+            request(&format!("-32{rank}"), &[cast(SINISTER_STRIKE)], 20)
+                .to_string()
+                .as_bytes(),
+        )
+        .unwrap()
+        .dps
+        .unwrap()
+    };
+    for rank in 1..=5 {
+        assert_near(still(rank), still(0), 1e-9, "lightning reflexes dps");
+    }
+}
+
 /// "Improves your chance to hit by 1/2/3%", read on the prepared physical and spell hit.
 #[test]
 fn precision_adds_hit_a_rank() {
@@ -258,9 +316,9 @@ fn flawless_execution_cheapens_eviscerate() {
     }
 }
 
-/// The whole level 26 build runs; a talent outside the accepted list is still refused.
+/// The whole level 26 build runs, and Lightning Reflexes runs with it.
 #[test]
-fn whole_level_26_build_runs_and_lightning_reflexes_is_still_refused() {
+fn whole_level_26_build_runs_and_lightning_reflexes_now_runs() {
     let result = simulate(
         request(BUILD, &[cast(SINISTER_STRIKE)], 20)
             .to_string()
@@ -272,13 +330,8 @@ fn whole_level_26_build_runs_and_lightning_reflexes_is_still_refused() {
     // The same build at level 30, plus one point of Lightning Reflexes (position 2).
     let mut request = request("-321332001201-", &[cast(SINISTER_STRIKE)], 1);
     request["level"] = json!(30);
-    let error = simulate(request.to_string().as_bytes()).err().unwrap();
-    assert_eq!(error.code, "unsupported_talents");
-    assert!(
-        error.message.contains("Lightning Reflexes"),
-        "{}",
-        error.message
-    );
+    let result = simulate(request.to_string().as_bytes()).unwrap();
+    assert!(result.dps.is_some_and(|dps| dps > 0.0));
 }
 
 /// The `levelling` rotation: Garrote opens, Slice and Dice goes up, Shank from 24,

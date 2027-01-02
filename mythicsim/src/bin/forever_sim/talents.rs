@@ -390,6 +390,7 @@ const SUPPORTED: &[u32] = &[
     105821, // Shadow Weaving
     105708, // Coup de Grace
     105741, // Efficient Strikes
+    113398, // Lightning Reflexes
     105719, // Puncturing Wounds
     105738, // Deflection
     105737, // Precision
