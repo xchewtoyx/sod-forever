@@ -407,7 +407,7 @@ separately.
 | Shadow | Spirit Tap | 105833 |  | no sim effect |
 | Shadow | Improved Mind Blast | 105831 |  | modelled |
 | Shadow | Improved Shadow Word: Pain | 105830 |  | modelled |
-| Shadow | Shadow Reach | 105829 |  | no sim effect |
+| Shadow | Shadow Reach | 105829 |  | modelled |
 | Shadow | Improved Psychic Scream | 105828 |  | no sim effect |
 | Shadow | Mind Flay | 105826 |  | modelled |
 | Shadow | Improved Mind Flay | 105825 | yes | modelled |
@@ -415,10 +415,10 @@ separately.
 | Shadow | Vampiric Embrace | 105820 |  | modelled |
 | Shadow | Shadow Weaving | 105821 |  | modelled |
 | Shadow | Silence | 105824 |  | no sim effect |
-| Shadow | Devouring Contagion | 105819 | yes | not modelled |
+| Shadow | Devouring Contagion | 105819 | yes | modelled |
 | Shadow | Early Demise | 110854 | yes | not modelled |
 | Shadow | Darkness | 105818 |  | modelled |
-| Shadow | Shadowform | 105817 |  | not modelled |
+| Shadow | Shadowform | 105817 |  | modelled |
 
 ### Shaman
 

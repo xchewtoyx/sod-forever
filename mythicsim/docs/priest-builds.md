@@ -44,3 +44,12 @@ Fortitude uses the engine's level-aware raid buff. Inner Fire uses the class opt
 12, using the highest trained rank. A spellbook without Inner Fire grants no armor. The Priest casts Shield on self before combat.
 Extra targets share the encounter end time, so Pain needs 18, 21 or 24 seconds left
 for all its ticks. Existing level 60 presets stay separate.
+
+## Levels 27 to 44
+
+On packs, use Vampiric Embrace on the primary target from 27 if trained. From 32
+the preset uses Shadow Word: Death after the opener in the final fifth only with
+`"execute_phase":true`. Omitting the flag or setting it to false leaves the target at full health.
+At 42 a trained Shadowform goes up before Shield. These are guide thresholds, separate
+from the talent tree's legal point budget. The CLI uses the existing combat model
+for the target's health, with time remaining as the estimate of time to live.

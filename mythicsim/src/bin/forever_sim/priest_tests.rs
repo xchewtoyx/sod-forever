@@ -1,5 +1,5 @@
-//! Every rank of the Shadow Priest talents `forever-sim` accepts up to level 35, fought at
-//! level 26 or 35 and held against ForeverDB's per-rank text
+//! Every rank of the Shadow Priest talents `forever-sim` accepts through level 44, fought at
+//! levels 10 to 60 and held against ForeverDB's per-rank text
 //! (<https://foreverdb.net/data/classes.json>, read 1 January 2027).
 
 use super::warrior_tests::{action, assert_near, cast, cast_if, fight, number, player, prepare_as};
@@ -299,18 +299,18 @@ fn whole_level_26_and_35_builds_run() {
         .any(|cast| cast.spell_id == MIND_FLAY && cast.casts > 0));
 }
 
-/// A Priest talent outside the accepted nine is still refused by name.
+/// A Priest talent outside the supported set is still refused by name.
 #[test]
 fn unsupported_talents_are_still_refused_by_name() {
     let error = simulate(
-        request(26, "--05", &[cast(MIND_BLAST)], 1)
+        request(26, "1", &[cast(MIND_BLAST)], 1)
             .to_string()
             .as_bytes(),
     )
     .err()
     .unwrap();
     assert_eq!(error.code, "unsupported_talents");
-    assert_eq!(error.message, "unsupported talents: Blackout");
+    assert_eq!(error.message, "unsupported talents: Power in Light");
 }
 
 fn levelling(level: u32, talents: &str, targets: u32, seconds: u32) -> Response {
@@ -401,4 +401,128 @@ fn inner_fire_uses_the_highest_trained_rank() {
         );
     }
     assert_eq!(armor(11, json!([588])), armor(11, json!([])));
+}
+
+fn spell(talents: &str, id: u32) -> forever_engine::contracts::prepared_v2::Spell {
+    prepare_as(&request(60, talents, &[cast(id)], 1), |_| {})
+        .player
+        .spells
+        .into_iter()
+        .find(|s| {
+            s.action_id
+                .as_ref()
+                .is_some_and(|a| a.spell_id == id as i32 && a.tag == 0)
+        })
+        .unwrap()
+}
+
+fn same_damage(builds: impl IntoIterator<Item = String>) {
+    let mut baseline = None;
+    for build in builds {
+        let damage = dps(&request(60, &build, &[cast(10947), cast(10894)], 50));
+        assert!(damage > 0.0);
+        assert_eq!(*baseline.get_or_insert(damage), damage, "{build}");
+    }
+}
+
+#[test]
+fn control_and_range_do_not_change_stationary_damage() {
+    same_damage((0..=5).map(|r| format!("--0{r}")));
+    same_damage((0..=1).map(|r| format!("--505520012010{r}")));
+    same_damage((0..=2).map(|r| format!("--00500{r}")));
+    for rank in 0..=2 {
+        let blast = spell(&format!("--00500{rank}"), 10947);
+        assert_near(blast.max_range, 30.0 + 3.0 * rank as f64, 1e-6, "range");
+    }
+}
+
+#[test]
+fn darkness_and_contagion_modify_damage_and_cost() {
+    for rank in 0..=5 {
+        let blast = spell(&format!("--555522012010000{rank}"), 10947);
+        assert_near(
+            blast.damage_multiplier,
+            1.0 + 0.02 * rank as f64,
+            1e-6,
+            "Darkness",
+        );
+    }
+    for rank in 0..=2 {
+        let plague = spell(&format!("--5055200120100{rank}"), 19280);
+        assert_near(
+            plague.cost.unwrap().additive_percent_modifier,
+            1.0 - 0.25 * rank as f64,
+            1e-6,
+            "Contagion",
+        );
+    }
+}
+
+fn effect(talents: &str, kind: &str) -> Value {
+    let prepared = prepare_as(&request(60, talents, &[cast(10947)], 1), |_| {});
+    let effects = serde_json::to_value(prepared.effects).unwrap();
+    effects
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["kind"] == kind)
+        .cloned()
+        .unwrap_or_default()
+}
+
+#[test]
+fn shadow_weaving_rolls_the_published_chance() {
+    for (rank, chance) in [0.0, 0.33, 0.67, 1.0].into_iter().enumerate() {
+        let weaving = effect(&format!("--50552001200{rank}"), "shadow_weaving");
+        assert_eq!(number(&weaving["proc_chance"]), chance);
+        if rank > 0 {
+            assert_eq!(weaving["damage_per_stack"], 0.03);
+        }
+    }
+}
+
+#[test]
+fn shadowform_requires_a_point_and_level_42_in_the_preset() {
+    let bare = "--5055200120131005";
+    let form = "--50552001201310051";
+    assert!(effect(bare, "shadowform").is_null());
+    let aura = effect(form, "shadowform");
+    assert_eq!(aura["damage_percent"], 0.1);
+    assert_eq!(aura["cost_percent"], -0.5);
+    assert_eq!(aura["crit_multiplier"], 1.0);
+    for (level, talented, expected) in [(41, true, 0), (42, false, 0), (42, true, 20)] {
+        let result = levelling(level, if talented { form } else { bare }, 1, 30);
+        assert_eq!(casts_of(&result, 15473), expected);
+    }
+}
+
+#[test]
+fn embrace_is_for_packs_and_death_is_a_finisher() {
+    let build = "--00552001201";
+    for (level, targets, expected) in [(26, 2, 0), (27, 1, 0), (27, 3, 20)] {
+        assert_eq!(
+            casts_of(&levelling(level, build, targets, 30), 15286),
+            expected
+        );
+    }
+    let death = |level, seconds, execute: Option<bool>| {
+        let mut input = json!({"class":"priest","spec":"shadow","level":level,
+            "talents_string":build,"rotation":"levelling","fight_length":seconds,"iterations":20});
+        if let Some(enabled) = execute {
+            input["execute_phase"] = json!(enabled);
+        }
+        casts_of(&simulate(input.to_string().as_bytes()).unwrap(), 1309595)
+    };
+    assert_eq!(death(31, 12, Some(true)), 0);
+    assert_eq!(death(32, 4, Some(true)), 0);
+    assert_eq!(death(32, 12, None), 0);
+    assert_eq!(death(32, 12, Some(false)), 0);
+    assert!(death(32, 12, Some(true)) > 0);
+}
+
+#[test]
+fn embrace_returns_twice_the_party_share_to_the_priest() {
+    assert!(effect("--505520012", "vampiric_embrace").is_null());
+    let embrace = effect("--50552001201", "vampiric_embrace");
+    assert_eq!(embrace["heal_fraction"], 0.20);
 }
