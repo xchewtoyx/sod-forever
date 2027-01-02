@@ -409,6 +409,7 @@ impl Priest {
             SpellConfig {
                 action_id: spell_action(heal.id),
                 spell_school: school::HOLY,
+                class_flags: heal.class_flags,
                 defense_type: heal.defense_type_core(), // a crit needs it for its multiplier
                 proc_mask: ProcMask::SPELL_HEALING,
                 flags: SpellFlag::HELPFUL

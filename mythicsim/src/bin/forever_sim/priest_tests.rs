@@ -1091,6 +1091,23 @@ fn holy_nova_and_holy_reach_work_as_documented() {
     assert!(number(&action(&res, 27801)["damage"]) > 0.0);
     assert_eq!(number(&action(&res, 27801)["threat"]), 0.0);
     assert!(number(&heal_target(&res, 27805)["healing"]) + number(&heal_target(&res, 27805)["overhealing"]) > 0.0);
+    // Holy Nova self-heal (27805) scales with Holy Specialization (0..5) and Spiritual Healing (0..3).
+    for rank in 0..=5 {
+        let p = prepare_as(&healer(60, &format!("-32{rank}501"), &[cast(27801)], 1), |_| {});
+        let s = p.player.spells.iter().find(|s| s.action_id.as_ref().is_some_and(|i| i.spell_id == 27805)).unwrap();
+        assert_near(s.bonus_crit_percent, rank as f64, 1e-6, &format!("nova heal crit r{rank}"));
+    }
+    let nova_avg = |rank: u32| {
+        let mut req = healer(60, &format!("-320551030100005{rank}"), &[once(27801)], 200);
+        req["fight_length"] = json!(10);
+        let res = fight(&req, &[]);
+        let t = heal_target(&res, 27805);
+        (number(&t["healing"]) + number(&t["overhealing"])) / (number(&t["hits"]) + number(&t["crits"]))
+    };
+    let nh0 = nova_avg(0);
+    for (rank, pct) in [(1, 0.03), (2, 0.07), (3, 0.10)] {
+        assert_near(nova_avg(rank) / nh0, 1.0 + pct, 0.015, &format!("nova heal SH r{rank}"));
+    }
     let base_range = spell("-325050000", 10934).max_range;
     let base_dps = dps(&request(60, "-325050000", &[cast(10934)], 20));
     for rank in 1..=2 {
