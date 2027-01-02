@@ -536,12 +536,39 @@ fn an_imbue_uses_the_trained_rank_not_the_levels() {
     assert!(dps(50, "Windfury Weapon", Some(8232)) < dps(50, "Windfury Weapon", None));
 }
 
-/// All 50 Shaman talents are accepted by `forever-sim`, including Improved Healing Wave.
+/// Every Shaman talent in `ui/core/talents/trees/shaman.json` (all 50) is accepted by
+/// `forever-sim` without an `unsupported_talents` refusal.
 #[test]
 fn all_shaman_talents_are_accepted() {
-    let mut request = request("--1", &[cast(LIGHTNING_BOLT)], 1);
-    request["level"] = json!(20);
-    assert!(simulate(request.to_string().as_bytes()).is_ok());
+    let trees: Value =
+        serde_json::from_str(include_str!("../../../../ui/core/talents/trees/shaman.json")).unwrap();
+    let mut checked = 0usize;
+    for tree in trees.as_array().unwrap() {
+        let tree_name = tree["name"].as_str().unwrap();
+        for talent in tree["talents"].as_array().unwrap() {
+            let name = talent["name"].as_str().unwrap();
+            let id = talent["id"].as_u64().unwrap();
+            let row = talent["location"]["rowIdx"].as_u64().unwrap();
+            let req = json!({
+                "class": "shaman", "level": 60, "iterations": 1,
+                "rotation": [cast(LIGHTNING_BOLT)],
+                "talents": [{"tree": tree_name, "talent": name, "id": id, "ranks": 1}],
+            });
+            match simulate(req.to_string().as_bytes()) {
+                Ok(_) => {}
+                Err(err) => {
+                    assert!(row > 0, "tier-1 Shaman talent {name} ({id}) failed: {err:?}");
+                    assert_ne!(err.code, "unsupported_talents", "{name} ({id}): {err:?}");
+                    assert!(
+                        !err.message.contains("unsupported talents"),
+                        "{name} ({id}): {err:?}"
+                    );
+                }
+            }
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 50);
 }
 
 fn at_level(level: u32, talents: &str, rotation: &[Value], iterations: u32) -> Value {
